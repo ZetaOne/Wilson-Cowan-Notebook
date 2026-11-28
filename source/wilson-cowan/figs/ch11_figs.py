@@ -110,7 +110,8 @@ def hopfield():
     N = xi.shape[1]
     Wm = (xi.T @ xi) / N
     np.fill_diagonal(Wm, 0)
-    tab = K.DATA / "ch11_hopfield_w.tab"
+    import tempfile                                          # XPPAUT reads table paths up to the first space
+    tab = Path(tempfile.mkdtemp()) / "ch11_hopfield_w.tab"
     with open(tab, "w") as fh:
         fh.write(f"{N * N}\n0\n{N * N - 1}\n" + "\n".join(f"{v:.8g}" for v in Wm.ravel()) + "\n")
     txt = f"""# continuous Hopfield network: u_i' = -u_i + sum_j W_ij tanh(b u_j)

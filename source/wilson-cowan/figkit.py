@@ -14,6 +14,8 @@ from matplotlib.animation import FuncAnimation, PillowWriter
 from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
 
+import figtheme
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BOOK = ROOT / "rendered-anims" / "wilson-cowan" / "book"
@@ -84,9 +86,15 @@ def save(fig, name, wide=False, tight=True, labels=True):
     """Vector SVG for the book (crisp on screen and in the PDF) plus a 220-dpi PNG."""
     if labels:
         panel_labels(fig)
-    kw = dict(bbox_inches="tight", pad_inches=0.04) if tight else {}
-    fig.savefig(FIGS / f"{name}.svg", facecolor="white", **kw)
-    fig.savefig(FIGS / f"{name}.png", facecolor="white", **kw)
+    kw = dict(bbox_inches="tight", pad_inches=0.04, transparent=True) if tight else dict(transparent=True)
+    fig.canvas.draw()                      # ticks exist before they are thickened
+    figtheme.thicken(fig)
+    fig.savefig(FIGS / f"{name}.svg", **kw)            # light themes (and the PDF)
+    fig.savefig(FIGS / f"{name}.png", **kw)
+    figtheme.darken(fig)
+    (FIGS / "dark").mkdir(exist_ok=True)
+    fig.savefig(FIGS / "dark" / f"{name}.svg", **kw)   # dark themes
+    fig.savefig(FIGS / "dark" / f"{name}.png", **kw)
     plt.close(fig)
     _register(name, {"file": f"{name}.svg", "png": f"{name}.png", "wide": wide})
     print("fig", name)

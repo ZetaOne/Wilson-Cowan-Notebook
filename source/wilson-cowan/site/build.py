@@ -522,7 +522,7 @@ BOOK_CSS = r"""
 body { font-size: 1.0625rem }
 :root[data-font='system'] body, :root:not([data-font]) body { font-family: Charter, 'Bitstream Charter', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif }
 #side { font-size: .875rem }
-main img { background: #fff; border-radius: 4px }
+main img { border-radius: 4px }   /* figures are transparent, in a light and a dark version */
 main table { display: block; max-width: 100%; overflow-x: auto }
 """
 
@@ -540,6 +540,7 @@ def book_page():
   {M.DISPLAY_BUTTON}
 </header>
 <script>{M.display_js()}</script>
+{book_theme.fig_swap(OUT / "figs")}
 <script src="reader.js"></script>
 """
     s = re.sub(r"<title>[^<]*</title>", f"<title>{TITLE}</title>", s, count=1)

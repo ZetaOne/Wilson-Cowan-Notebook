@@ -84,3 +84,29 @@ def css(c):
 
 if __name__ == "__main__":
     print(css(COVERS["wilson-cowan"]))
+
+
+def fig_swap(figs_dir):
+    """<script> for the reader: figures that have a dark version (figs/dark/<name>) are shown in it under
+    dark themes (any theme whose color-scheme is dark, and System on a dark device)."""
+    import json
+    from pathlib import Path
+    d = Path(figs_dir) / "dark"
+    names = sorted(p.name for p in d.iterdir()) if d.is_dir() else []
+    return """<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const D = new Set(%s);
+  const imgs = [...document.querySelectorAll('img[src^="figs/"]')].filter(i => D.has(i.getAttribute('src').slice(5)));
+  imgs.forEach(i => i.dataset.light = i.getAttribute('src'));
+  const apply = () => {
+    const dark = getComputedStyle(document.documentElement).colorScheme.split(' ')[0] === 'dark';
+    for (const i of imgs) {
+      const s = dark ? 'figs/dark/' + i.dataset.light.slice(5) : i.dataset.light;
+      if (i.getAttribute('src') !== s) i.setAttribute('src', s);
+    }
+  };
+  apply();
+  new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
+});
+</script>""" % json.dumps(names)

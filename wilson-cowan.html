@@ -467,7 +467,7 @@ code, pre, kbd, samp { font-family: var(--font-mono) }
 body { font-size: 1.0625rem }
 :root[data-font='system'] body, :root:not([data-font]) body { font-family: Charter, 'Bitstream Charter', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif }
 #side { font-size: .875rem }
-main img { background: #fff; border-radius: 4px }
+main img { border-radius: 4px }   /* figures are transparent, in a light and a dark version */
 main table { display: block; max-width: 100%; overflow-x: auto }
 
 
@@ -3016,6 +3016,23 @@ c-16-25.333-24-45-24-59z"/></svg></span></span></span></span><span class="vlist-
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && menus().some(d => d.open)) { e.preventDefault(); closeMenus(true) } });
   document.addEventListener('pointerdown', e => { for (const d of menus()) if (d.open && !d.contains(e.target)) d.open = false });
 })();
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const D = new Set(["ch01_fi.png", "ch01_fi.svg", "ch01_raster.png", "ch01_raster.svg", "ch02_cusp.png", "ch02_cusp.svg", "ch02_graphical.png", "ch02_graphical.svg", "ch02_hysteresis.png", "ch02_hysteresis.svg", "ch02_switch.png", "ch02_switch.svg", "ch03_gain.png", "ch03_gain.svg", "ch03_refractory.png", "ch03_refractory.svg", "ch03_thresholds.png", "ch03_thresholds.svg", "ch04_circuit.png", "ch04_circuit.svg", "ch04_equiv.png", "ch04_equiv.svg", "ch05_evoked.png", "ch05_evoked.svg", "ch05_fig4.png", "ch05_fig4.svg", "ch05_nullgeom.png", "ch05_nullgeom.svg", "ch05_strength.png", "ch05_strength.svg", "ch06_auto.png", "ch06_auto.svg", "ch06_fig11.png", "ch06_fig11.svg", "ch06_phase.png", "ch06_phase.svg", "ch07_fig5.png", "ch07_fig5.svg", "ch07_fig67.png", "ch07_fig67.svg", "ch07_nullslide.png", "ch07_nullslide.svg", "ch07_twopar.png", "ch07_twopar.svg", "ch08_bump.png", "ch08_bump.svg", "ch08_front.png", "ch08_front.svg", "ch08_kernel.png", "ch08_kernel.svg", "ch08_pulse.png", "ch08_pulse.svg", "ch09_2d.png", "ch09_2d.svg", "ch09_dispersion.png", "ch09_dispersion.svg", "ch09_logpolar.png", "ch09_logpolar.svg", "ch09_ring.png", "ch09_ring.svg", "ch10_beurle.png", "ch10_beurle.svg", "ch10_griffith.png", "ch10_griffith.svg", "ch10_mcp.png", "ch10_mcp.svg", "ch10_timeline.png", "ch10_timeline.svg", "ch11_asym.png", "ch11_asym.svg", "ch11_energy.png", "ch11_energy.svg", "ch11_hopfield.png", "ch11_hopfield.svg", "ch12_srm.png", "ch12_srm.svg", "ch12_transient.png", "ch12_transient.svg", "ch13_density.png", "ch13_density.svg", "ch13_gain.png", "ch13_gain.svg", "ch13_mpr.png", "ch13_mpr.svg", "ch14_finite.png", "ch14_finite.svg", "ch14_switch.png", "ch14_switch.svg", "ch15_diagrams.png", "ch15_diagrams.svg", "ch15_laplace.png", "ch15_laplace.svg", "ch15_oneloop.png", "ch15_oneloop.svg", "ch16_family.png", "ch16_family.svg"]);
+  const imgs = [...document.querySelectorAll('img[src^="figs/"]')].filter(i => D.has(i.getAttribute('src').slice(5)));
+  imgs.forEach(i => i.dataset.light = i.getAttribute('src'));
+  const apply = () => {
+    const dark = getComputedStyle(document.documentElement).colorScheme.split(' ')[0] === 'dark';
+    for (const i of imgs) {
+      const s = dark ? 'figs/dark/' + i.dataset.light.slice(5) : i.dataset.light;
+      if (i.getAttribute('src') !== s) i.setAttribute('src', s);
+    }
+  };
+  apply();
+  new MutationObserver(apply).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
+});
 </script>
 <script src="reader.js"></script>
 </body></html>
