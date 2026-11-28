@@ -19,8 +19,8 @@ C. C. Chow and Y. Karimipanah, *Before and beyond the Wilson&ndash;Cowan equatio
 
 Every simulation is computed by Bard Ermentrout's
 [XPPAUT](https://sites.pitt.edu/~phase/bard/bardware/xpp/xpp.html) through [pyauto-xpp](https://zetaone.github.io/pyauto-xpp/); the
-models can also be explored in the browser with [XPPAUT-Web](https://zetaone.github.io/XPPAUT-Web/). Its sister book:
-[Isochrons-Notebook](https://zetaone.github.io/Isochrons-Notebook/).
+models can also be explored in the browser with [XPPAUT-Web](https://zetaone.github.io/XPPAUT-Web/). It is one of the
+[Books on NLD-Computational-Neuroscience](https://zetaone.github.io/NLD-Computational-Neuroscience/).
 
 ## About this repository
 

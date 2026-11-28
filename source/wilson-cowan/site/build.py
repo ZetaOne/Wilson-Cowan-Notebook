@@ -42,7 +42,7 @@ PAPER_REF = ("C. C. Chow and Y. Karimipanah, <i>Before and beyond the Wilson&nda
              "J. Neurophysiol. 123 (2020) 1645&ndash;1656")
 PYX, XWEB, GH = "https://zetaone.github.io/pyauto-xpp/", "https://zetaone.github.io/XPPAUT-Web/", \
     "https://github.com/ZetaOne/Wilson-Cowan-Notebook"
-ISO = "https://zetaone.github.io/Isochrons-Notebook/"     # the sister book
+BOOKS = "https://zetaone.github.io/NLD-Computational-Neuroscience/"   # all the books of the series
 EDITOR = PYX + "editor/"                                   # pyauto-xpp's editor (runs on the reader's computer)
 
 
@@ -338,7 +338,7 @@ def page(title, body, rel="", desc="", code=False, math=False, extra_head="", ex
      Every simulation is computed by Bard Ermentrout's
      <a href="https://sites.pitt.edu/~phase/bard/bardware/xpp/xpp.html" target="_blank" rel="noopener">XPPAUT</a>
      through <a href="{PYX}">pyauto-xpp</a>.</p>
-  <p><a href="{PYX}">pyauto-xpp</a> &middot; <a href="{XWEB}">XPPAUT-Web</a> &middot; <a href="{ISO}">Isochrons-Notebook</a></p>
+  <p><a href="{PYX}">pyauto-xpp</a> &middot; <a href="{XWEB}">XPPAUT-Web</a> &middot; <a href="{BOOKS}">More books</a></p>
   <p>Made by Jeevan Kumar Gochhayat (<a href="https://github.com/ZetaOne">github.com/ZetaOne</a>) &middot; <a href="{GH}">Source of this site</a></p>
 </div></footer>
 {prism_js if code else ""}
@@ -692,8 +692,8 @@ C. C. Chow and Y. Karimipanah, *Before and beyond the Wilson&ndash;Cowan equatio
 
 Every simulation is computed by Bard Ermentrout's
 [XPPAUT](https://sites.pitt.edu/~phase/bard/bardware/xpp/xpp.html) through [pyauto-xpp]({PYX}); the
-models can also be explored in the browser with [XPPAUT-Web]({XWEB}). Its sister book:
-[Isochrons-Notebook]({ISO}).
+models can also be explored in the browser with [XPPAUT-Web]({XWEB}). It is one of the
+[Books on NLD-Computational-Neuroscience]({BOOKS}).
 
 ## About this repository
 
