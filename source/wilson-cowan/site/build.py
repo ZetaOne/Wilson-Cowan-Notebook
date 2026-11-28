@@ -339,7 +339,7 @@ def page(title, body, rel="", desc="", code=False, math=False, extra_head="", ex
      <a href="https://sites.pitt.edu/~phase/bard/bardware/xpp/xpp.html" target="_blank" rel="noopener">XPPAUT</a>
      through <a href="{PYX}">pyauto-xpp</a>.</p>
   <p><a href="{PYX}">pyauto-xpp</a> &middot; <a href="{XWEB}">XPPAUT-Web</a> &middot; <a href="{BOOKS}">More books</a></p>
-  <p>Made by Jeevan Kumar Gochhayat (<a href="https://github.com/ZetaOne">github.com/ZetaOne</a>) &middot; <a href="{GH}">Source of this site</a></p>
+  <p>Made by <a href="https://github.com/ZetaOne">JKG</a> + Claude &middot; <a href="{GH}">Source of this site</a></p>
 </div></footer>
 {prism_js if code else ""}
 <script>{M.display_js()}</script>
@@ -709,7 +709,7 @@ The sources are in [`source/wilson-cowan/`](source/wilson-cowan/), copied in on 
 - `study/`: the XPP `.ode` files of the study kit and `make_notebooks.py`, which writes its notebooks
 - `site/`: this website's builder (`build.py`) and its page assets
 
-Made by Jeevan Kumar Gochhayat ([github.com/ZetaOne](https://github.com/ZetaOne)).
+Made by [JKG](https://github.com/ZetaOne) + Claude.
 """)
     print(f"built {OUT}: {sum(len(p['chapters']) for p in parts)} chapters, {len(STUDY)} study items")
 

@@ -36,4 +36,4 @@ The sources are in [`source/wilson-cowan/`](source/wilson-cowan/), copied in on 
 - `study/`: the XPP `.ode` files of the study kit and `make_notebooks.py`, which writes its notebooks
 - `site/`: this website's builder (`build.py`) and its page assets
 
-Made by Jeevan Kumar Gochhayat ([github.com/ZetaOne](https://github.com/ZetaOne)).
+Made by [JKG](https://github.com/ZetaOne) + Claude.
