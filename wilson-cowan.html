@@ -128,6 +128,15 @@ figure.missing .ph { padding: 3rem 1rem; background: repeating-linear-gradient(4
   a.code { display: none; }
   .animtag { display: none; }
 }
+
+/* the disclaimer: on the PDF's title page only (on screen the site shows it as a card or a note) */
+.cover-note { display: none }
+@media print {
+  .cover-note { display: block; margin: 1.6rem auto 0; max-width: 34rem; padding: .8rem 1.1rem; border: 1px solid #c9cdd2;
+    border-left: 4px solid var(--accent2); border-radius: 6px; font-size: 9.6pt; line-height: 1.45; text-align: left; color: #333 }
+  .cover-note p { margin: 0 0 .5em }
+  .cover-note-h { font: 600 8.5pt/1.2 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--accent2); margin-bottom: .45rem }
+}
 </style>
 <script>
   // apply the saved display choices before the page is drawn (no flash of the wrong colours or size);
@@ -553,7 +562,7 @@ main table { display: block; max-width: 100%; overflow-x: auto }
 :root[data-theme='light'] .deckicon, :root[data-theme='dark'] .deckicon, :root:not([data-theme]) .deckicon,
 :root[data-theme='light'] .decklink a, :root[data-theme='dark'] .decklink a, :root:not([data-theme]) .decklink a { color: var(--accent-fg) }
 :root[data-theme='light'] .part, :root[data-theme='dark'] .part, :root:not([data-theme]) .part { border-top-color: var(--book-kicker) }
-:root[data-theme='light'] main a, :root[data-theme='dark'] main a, :root:not([data-theme]) main a { color: var(--link) }
+:root[data-theme='light'] main a:not([class]), :root[data-theme='dark'] main a:not([class]), :root:not([data-theme]) main a:not([class]) { color: var(--link) }
 :root[data-theme='light'] .chap-head h1 a.decklink-h, :root[data-theme='dark'] .chap-head h1 a.decklink-h,
 :root:not([data-theme]) .chap-head h1 a.decklink-h { color: var(--accent) }
 :root[data-theme='light'] .cover-title, :root[data-theme='dark'] .cover-title, :root:not([data-theme]) .cover-title { color: var(--accent) }
@@ -568,6 +577,13 @@ main table { display: block; max-width: 100%; overflow-x: auto }
   <p class="cover-sub">From spiking networks to activity equations and beyond mean field: a guided reading of Chow & Karimipanah (2020)</p>
   <div class="cover-art"><img src="figs/ch06_fig11.png" alt=""></div>
   <p class="cover-meta">Companion to C. C. Chow and Y. Karimipanah, “Before and beyond the Wilson–Cowan equations”, J. Neurophysiol. 123 (2020) 1645–1656, and to H. R. Wilson and J. D. Cowan (1972). Every simulation in this book is computed by XPPAUT through pyauto-xpp; the code behind each figure is one click away.</p>
+  <aside class="cover-note"><div class="cover-note-h">A note before you read</div>
+    <p>I made these notebooks to teach myself topics I found hard. I come from a pure biology background, and writing them,
+    working through the papers with Claude (an AI assistant) as my study partner, was how I learned.</p>
+    <p>Nothing here has been checked by experts in the field: only by me and Claude. There will be mistakes, simplifications
+    and gaps, and I can't take responsibility for them. Please treat these as one learner's notes, not as an authority, and
+    go to the original papers for anything that matters.</p>
+    <p>If you spot an error, I'd be glad to hear about it (report a problem on GitHub: <a href="https://github.com/ZetaOne/Wilson-Cowan-Notebook/issues">github.com/ZetaOne/Wilson-Cowan-Notebook/issues</a>).</p></aside>
 </section>
 <section class="toc-page"><h1>Contents</h1><ol class="toc big"><li class="toc-part"><a href="#part1">From Spikes to Populations</a><ol><li><a href="#ch01"><span class="tocnum">1</span> Why Populations?</a></li><li><a href="#ch02"><span class="tocnum">2</span> One Population</a></li><li><a href="#ch03"><span class="tocnum">3</span> Where the Sigmoid Comes From</a></li></ol></li><li class="toc-part"><a href="#part2">The Wilson–Cowan Equations</a><ol><li><a href="#ch04"><span class="tocnum">4</span> Deriving the Equations</a></li><li><a href="#ch05"><span class="tocnum">5</span> The E–I Phase Plane</a></li><li><a href="#ch06"><span class="tocnum">6</span> Oscillations</a></li><li><a href="#ch07"><span class="tocnum">7</span> Multistability and Two-Parameter Maps</a></li><li><a href="#ch08"><span class="tocnum">8</span> Neural Fields</a></li><li><a href="#ch09"><span class="tocnum">9</span> Patterns and Hallucinations</a></li></ol></li><li class="toc-part"><a href="#part3">Before and Around Wilson–Cowan</a><ol><li><a href="#ch10"><span class="tocnum">10</span> Before Wilson and Cowan</a></li><li><a href="#ch11"><span class="tocnum">11</span> Short-Term Memory Models</a></li><li><a href="#ch12"><span class="tocnum">12</span> When Rate Models Fail</a></li></ol></li><li class="toc-part"><a href="#part4">Beyond Mean Field</a><ol><li><a href="#ch13"><span class="tocnum">13</span> Mean Field Theory for Spiking Networks</a></li><li><a href="#ch14"><span class="tocnum">14</span> Fluctuations and Finite Size</a></li><li><a href="#ch15"><span class="tocnum">15</span> Effective Action and Path Integrals</a></li><li><a href="#ch16"><span class="tocnum">16</span> What It Means and What Came Next</a></li></ol></li><li class="toc-part"><a href="#appx">Tools and Reference</a><ol><li><a href="#appA"><span class="tocnum">A</span> Mathematical Toolkit</a></li><li><a href="#appB"><span class="tocnum">B</span> The Code</a></li><li><a href="#appC"><span class="tocnum">C</span> Notation and Reading List</a></li></ol></li></ol></section>
 <section class="part" id="part1"><div class="part-kicker">Part I</div><h1 class="part-title">From Spikes to Populations</h1><p class="part-blurb">Why we describe groups of neurons by a single number, their activity; what one recurrent population can do on its own (switch, remember, jump); and where the S-shaped gain function at the heart of every activity equation comes from.</p></section><section class="chapter" id="ch01"><header class="chap-head"><div class="chap-kicker">Chapter 1</div><h1><a class="decklink-h" href="decks/ch01/wc-ch01_deck.html" target="_blank" title="Open the slide deck for this chapter">Why Populations?<span class="deckicon"> ▶ slides</span></a></h1><p class="chap-sub">Coarse-graining, mean fields, and the population rate</p></header><p>A square millimetre of cortex holds about a hundred thousand neurons. Each one fires brief electrical spikes, each spike nudges thousands of other neurons, and the whole tangle changes from millisecond to millisecond. If we wanted to follow every spike we would need hundreds of thousands of coupled equations, and we would drown in detail before learning anything. The Wilson–Cowan equations are the most famous answer to a simple question: <strong>can we describe a whole population of neurons by one number, its activity, and still understand what it does?</strong> This chapter explains the idea of a population activity, why it can work, and what it throws away. It sets the scene for the rest of the book.</p>
@@ -3035,4 +3051,5 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <script src="reader.js"></script>
+<script src="disclaimer.js" data-key="wilson-cowan" data-mode="strip" data-report="https://github.com/ZetaOne/Wilson-Cowan-Notebook/issues" defer></script>
 </body></html>

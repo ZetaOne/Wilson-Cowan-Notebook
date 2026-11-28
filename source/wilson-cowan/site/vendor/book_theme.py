@@ -75,7 +75,7 @@ def css(c):
 :root[data-theme='light'] .deckicon, :root[data-theme='dark'] .deckicon, :root:not([data-theme]) .deckicon,
 :root[data-theme='light'] .decklink a, :root[data-theme='dark'] .decklink a, :root:not([data-theme]) .decklink a {{ color: var(--accent-fg) }}
 :root[data-theme='light'] .part, :root[data-theme='dark'] .part, :root:not([data-theme]) .part {{ border-top-color: var(--book-kicker) }}
-:root[data-theme='light'] main a, :root[data-theme='dark'] main a, :root:not([data-theme]) main a {{ color: var(--link) }}
+:root[data-theme='light'] main a:not([class]), :root[data-theme='dark'] main a:not([class]), :root:not([data-theme]) main a:not([class]) {{ color: var(--link) }}
 :root[data-theme='light'] .chap-head h1 a.decklink-h, :root[data-theme='dark'] .chap-head h1 a.decklink-h,
 :root:not([data-theme]) .chap-head h1 a.decklink-h {{ color: var(--accent) }}
 :root[data-theme='light'] .cover-title, :root[data-theme='dark'] .cover-title, :root:not([data-theme]) .cover-title {{ color: var(--accent) }}

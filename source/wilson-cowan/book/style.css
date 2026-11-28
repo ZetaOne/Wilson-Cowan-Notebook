@@ -123,3 +123,12 @@ figure.missing .ph { padding: 3rem 1rem; background: repeating-linear-gradient(4
   a.code { display: none; }
   .animtag { display: none; }
 }
+
+/* the disclaimer: on the PDF's title page only (on screen the site shows it as a card or a note) */
+.cover-note { display: none }
+@media print {
+  .cover-note { display: block; margin: 1.6rem auto 0; max-width: 34rem; padding: .8rem 1.1rem; border: 1px solid #c9cdd2;
+    border-left: 4px solid var(--accent2); border-radius: 6px; font-size: 9.6pt; line-height: 1.45; text-align: left; color: #333 }
+  .cover-note p { margin: 0 0 .5em }
+  .cover-note-h { font: 600 8.5pt/1.2 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--accent2); margin-bottom: .45rem }
+}

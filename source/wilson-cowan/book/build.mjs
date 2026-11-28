@@ -145,6 +145,13 @@ const page = `<!doctype html>
   <p class="cover-sub">${book.subtitle}</p>
   <div class="cover-art"><img src="figs/${(manifest["cover"] || {}).file || "ch06_fig11.png"}" alt=""></div>
   <p class="cover-meta">${book.meta}</p>
+  <aside class="cover-note"><div class="cover-note-h">A note before you read</div>
+    <p>I made these notebooks to teach myself topics I found hard. I come from a pure biology background, and writing them,
+    working through the papers with Claude (an AI assistant) as my study partner, was how I learned.</p>
+    <p>Nothing here has been checked by experts in the field: only by me and Claude. There will be mistakes, simplifications
+    and gaps, and I can't take responsibility for them. Please treat these as one learner's notes, not as an authority, and
+    go to the original papers for anything that matters.</p>
+    <p>If you spot an error, I'd be glad to hear about it${book.report ? ` (report a problem on GitHub: <a href="${book.report}">${book.report.replace(/^https?:\/\//, "")}</a>)` : ""}.</p></aside>
 </section>
 <section class="toc-page"><h1>Contents</h1><ol class="toc big">${toc}</ol></section>
 ${body}

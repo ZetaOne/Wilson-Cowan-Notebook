@@ -291,7 +291,12 @@ for (const b of document.querySelectorAll('.cb-copy')) b.addEventListener('click
 """
 
 
-def page(title, body, rel="", desc="", code=False, math=False, extra_head="", extra_js=""):
+def note(rel, mode="strip"):
+    """The disclaimer (vendor/disclaimer.js): a card on the first visit to the home page, a note at the bottom elsewhere."""
+    return f'<script src="{rel}disclaimer.js" data-key="wilson-cowan" data-mode="{mode}" data-report="{GH}/issues" defer></script>'
+
+
+def page(title, body, rel="", desc="", code=False, math=False, extra_head="", extra_js="", mode="strip"):
     prism_css = "".join(f'<link rel="stylesheet" data-code="{k}" href="{M.CDN}{f}" integrity="{sri}" '
                         f'crossorigin="anonymous" referrerpolicy="no-referrer">' for k, (f, sri) in M.PRISM_CSS.items())
     prism_js = "".join(f'<script src="{M.CDN}{f}" integrity="{sri}" crossorigin="anonymous" '
@@ -317,7 +322,8 @@ def page(title, body, rel="", desc="", code=False, math=False, extra_head="", ex
 {M.TOOLBAR_CSS}
 {M.DISPLAY_CSS}
 {SITE_CSS}
-{CODE_CSS if (code or math) else ""}</style>
+{CODE_CSS if (code or math) else ""}
+{book_theme.css(book_theme.COVERS["wilson-cowan"])}</style>
 {extra_head}
 </head><body>
 <a class="skip" href="#main">Skip to content</a>
@@ -347,6 +353,7 @@ def page(title, body, rel="", desc="", code=False, math=False, extra_head="", ex
 {"<script>" + ODE_GRAMMAR + "</script>" if code else ""}
 {katex_js}
 {extra_js}
+{note(rel, mode)}
 </body></html>
 """
 
@@ -542,6 +549,7 @@ def book_page():
 <script>{M.display_js()}</script>
 {book_theme.fig_swap(OUT / "figs")}
 <script src="reader.js"></script>
+{note("")}
 """
     s = re.sub(r"<title>[^<]*</title>", f"<title>{TITLE}</title>", s, count=1)
     s = re.sub(r'(<h1 class="cover-title">)[^<]*(</h1>)', rf"\g<1>{TITLE}\g<2>", s, count=1)
@@ -562,7 +570,7 @@ def decks(parts):
             t = f"Chapter {c['num']}: {c['title']} (slides)"
             s = s.replace("<title>Manim Slides</title>", f'<title>{esc(t)}</title><link rel="icon" href="../../icon-32.png">', 1)
             i = s.rindex("</body>")
-            s = (s[:i] + f'<script src="../../deck.js" data-deck="{c["id"]}" data-title="{esc(t)}"></script>\n' + s[i:])
+            s = (s[:i] + f'<script src="../../deck.js" data-deck="{c["id"]}" data-title="{esc(t)}"></script>\n{note("../../")}\n' + s[i:])
             f.write_text(s)
 
 
@@ -653,7 +661,7 @@ def index(parts, names):
 """
     head = f'<link rel="stylesheet" href="library.css">'
     js = f'<script>window.ISO_CHAPTERS = {json.dumps({k: v for k, v in names.items()})};</script><script src="library.js"></script>'
-    (OUT / "index.html").write_text(page(TITLE, body, "", "A book, slide decks, code and a study kit on the Wilson–Cowan equations", extra_head=head, extra_js=js))
+    (OUT / "index.html").write_text(page(TITLE, body, "", "A book, slide decks, code and a study kit on the Wilson–Cowan equations", extra_head=head, extra_js=js, mode="banner"))
 
 
 def main():
@@ -666,6 +674,7 @@ def main():
     logo()
     for f in WEB.iterdir():
         shutil.copy2(f, OUT / f.name)
+    shutil.copy2(HERE / "vendor" / "disclaimer.js", OUT / "disclaimer.js")
     book_page()
     decks(parts)
     book_code()
