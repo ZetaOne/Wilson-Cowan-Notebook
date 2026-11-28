@@ -34,6 +34,7 @@ REMOTE = "user@host:path/to/your/book/"   # where the book is made (an rsync sou
 DOCS = ROOT / "rendered-anims" / "wilson-cowan" / "study"
 sys.path.insert(0, str(HERE / "vendor"))
 import make_site as M  # noqa: E402  (the pyauto-xpp site: themes, Display panel, Prism)
+import book_theme  # noqa: E402  (the reader's Light/Dark themes in the cover's colours)
 
 TITLE = "Wilson-Cowan-Notebook"
 SITE = "https://zetaone.github.io/Wilson-Cowan-Notebook/"
@@ -530,7 +531,7 @@ def book_page():
     p = OUT / "wilson-cowan.html"
     s = (SRC / "wc-book.html").read_text()
     head = (f'{display_head()}\n<meta name="theme-color" content="#ffffff">'
-            f'<link rel="icon" href="icon-32.png">\n<style>{M.theme_css()}\n{M.TOOLBAR_CSS}\n{M.DISPLAY_CSS}\n{BOOK_CSS}</style>\n'
+            f'<link rel="icon" href="icon-32.png">\n<style>{M.theme_css()}\n{M.TOOLBAR_CSS}\n{M.DISPLAY_CSS}\n{BOOK_CSS}\n{book_theme.css(book_theme.COVERS["wilson-cowan"])}</style>\n'
             f'<link rel="stylesheet" href="reader.css">\n')
     tools = f"""<header class="rtools hl-ui" aria-label="Reading tools">
   <a class="rt" href="index.html" title="Book, slides, code and study kit">&larr; Library</a>
