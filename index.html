@@ -569,29 +569,42 @@ footer a { color: var(--fg) }
 
 <section class="hero" id="book"><div class="wrap">
   <div class="htext">
-    <div class="kicker">A book in four parts, with slides, code and a study kit</div>
+    <div class="kicker">A primer and five parts, with slides, code and a study kit</div>
     <h1>Wilson-Cowan-Notebook</h1>
-    <p class="sub">From spiking networks to activity equations and beyond mean field: a guided reading of
-      C. C. Chow and Y. Karimipanah, <i>Before and beyond the Wilson&ndash;Cowan equations</i>, J. Neurophysiol. 123 (2020) 1645&ndash;1656, and of Wilson &amp; Cowan (1972).</p>
+    <p class="sub">Neuronal population dynamics from single neurons to the stochastic cortex: the Wilson&ndash;Cowan
+      equations from basics to current research, following C. C. Chow and Y. Karimipanah, <i>Before and beyond the Wilson&ndash;Cowan equations</i>, J. Neurophysiol. 123 (2020) 1645&ndash;1656, Wilson &amp; Cowan (1972, 1973) and
+      Cowan, Neuman &amp; van Drongelen (2016).</p>
     <div class="row">
       <a class="btn read-pulse" href="wilson-cowan.html">Read the book</a>
       <a class="btn" id="resume" href="wilson-cowan.html#resume" hidden>Continue reading</a>
-      <a class="btn ghost" href="wilson-cowan.pdf">PDF <small>6 MB</small></a>
+      <a class="btn ghost" href="wilson-cowan.pdf">PDF <small>8 MB</small></a>
       <a class="btn ghost" href="https://doi.org/10.1152/jn.00404.2019" target="_blank" rel="noopener">The review &#8599;</a>
     </div>
-    <p class="hstats">19 chapters &middot; 16 slide decks &middot; every figure's code &middot; a study kit of
+    <p class="hstats">26 chapters &middot; 23 slide decks &middot; every figure's code &middot; a study kit of
       scripts, XPP files and notebooks. Highlights and notes you make in the book stay in this browser.
       Theme, text size and font: the &#9680; button at the top.</p>
   </div>
-  <a class="cover" href="wilson-cowan.html"><img class="fig-bg" src="figs/ch06_fig11.png" alt="Cover: the Wilson–Cowan limit cycle"></a>
+  <a class="cover" href="wilson-cowan.html"><img class="fig-bg" src="figs/ch07_fig11.png" alt="Cover: the Wilson–Cowan limit cycle"></a>
 </div></section>
 
 <div class="wrap">
 <h2 id="chapters">Chapters</h2>
 <p class="lead">Each chapter has its slide deck (arrow keys or space to step; the deck remembers where you stopped),
   the code behind its figures, and the study material that goes with it.</p>
-<section class="part" id="p-part1">
-  <div class="pkick">Part I</div><h3 class="ptitle">From Spikes to Populations</h3><p class="lead">Why we describe groups of neurons by a single number, their activity; what one recurrent population can do on its own (switch, remember, jump); and where the S-shaped gain function at the heart of every activity equation comes from.</p>
+<section class="part" id="p-part0">
+  <div class="pkick">Primer</div><h3 class="ptitle">Before We Start</h3><p class="lead">The few ideas from dynamical systems and probability that the rest of the book uses, each with a picture: flows on a line, the phase plane, linear stability, bifurcations, and random processes. Statistical mechanics is summarised here and treated fully in the companion book.</p>
+  <div class="chaps"><article class="chap" id="c-ch00">
+  <a class="thumb" href="wilson-cowan.html#ch00" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch00.webp" alt=""></a>
+  <div class="ctext">
+    <div class="ckick">Chapter 0 <span class="cstat" data-hlc="ch00"></span><span class="cstat" data-deck="ch00" data-n="17"></span></div>
+    <h3><a href="wilson-cowan.html#ch00">A Dynamics Primer</a></h3>
+    <p>Flows, phase planes, bifurcations and noise, in pictures</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch00">Read</a><a class="act" href="decks/ch00/wc-ch00_deck.html">Slides <small>17</small></a><a class="act" href="code/ch00_figs.html">Code</a></div>
+    
+  </div>
+</article></div>
+</section><section class="part" id="p-part1">
+  <div class="pkick">Part I</div><h3 class="ptitle">From Spikes to Populations</h3><p class="lead">From one neuron to many: how a single neuron turns input into spikes, why we describe groups of neurons by a single number, what one recurrent population can do on its own, and where the S-shaped gain function comes from.</p>
   <div class="chaps"><article class="chap" id="c-ch01">
   <a class="thumb" href="wilson-cowan.html#ch01" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch01.webp" alt=""></a>
   <div class="ctext">
@@ -604,145 +617,202 @@ footer a { color: var(--fg) }
 </article><article class="chap" id="c-ch02">
   <a class="thumb" href="wilson-cowan.html#ch02" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch02.webp" alt=""></a>
   <div class="ctext">
-    <div class="ckick">Chapter 2 <span class="cstat" data-hlc="ch02"></span><span class="cstat" data-deck="ch02" data-n="20"></span></div>
-    <h3><a href="wilson-cowan.html#ch02">One Population</a></h3>
-    <p>A flow on a line: bistability, hysteresis and saddle-node bifurcations</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch02">Read</a><a class="act" href="decks/ch02/wc-ch02_deck.html">Slides <small>20</small></a><a class="act" href="code/ch02_figs.html">Code</a></div>
-    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-pop1.html">one_population.ode</a><a class="tag" href="study/nb1.html">Notebook 1: one population</a></div>
+    <div class="ckick">Chapter 2 <span class="cstat" data-hlc="ch02"></span><span class="cstat" data-deck="ch02" data-n="16"></span></div>
+    <h3><a href="wilson-cowan.html#ch02">One Neuron</a></h3>
+    <p>Excitability, f–I curves and the two ways to start firing</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch02">Read</a><a class="act" href="decks/ch02/wc-ch02_deck.html">Slides <small>16</small></a><a class="act" href="code/ch02_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-hh.html">hodgkin_huxley.ode</a><a class="tag" href="study/ode-fhn.html">fitzhugh_nagumo.ode</a></div>
   </div>
 </article><article class="chap" id="c-ch03">
   <a class="thumb" href="wilson-cowan.html#ch03" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch03.webp" alt=""></a>
   <div class="ctext">
-    <div class="ckick">Chapter 3 <span class="cstat" data-hlc="ch03"></span><span class="cstat" data-deck="ch03" data-n="18"></span></div>
-    <h3><a href="wilson-cowan.html#ch03">Where the Sigmoid Comes From</a></h3>
+    <div class="ckick">Chapter 3 <span class="cstat" data-hlc="ch03"></span><span class="cstat" data-deck="ch03" data-n="20"></span></div>
+    <h3><a href="wilson-cowan.html#ch03">One Population</a></h3>
+    <p>A flow on a line: bistability, hysteresis and saddle-node bifurcations</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch03">Read</a><a class="act" href="decks/ch03/wc-ch03_deck.html">Slides <small>20</small></a><a class="act" href="code/ch03_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-pop1.html">one_population.ode</a><a class="tag" href="study/nb1.html">Notebook 1: one population</a></div>
+  </div>
+</article><article class="chap" id="c-ch04">
+  <a class="thumb" href="wilson-cowan.html#ch04" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch04.webp" alt=""></a>
+  <div class="ctext">
+    <div class="ckick">Chapter 4 <span class="cstat" data-hlc="ch04"></span><span class="cstat" data-deck="ch04" data-n="18"></span></div>
+    <h3><a href="wilson-cowan.html#ch04">Where the Sigmoid Comes From</a></h3>
     <p>Threshold distributions, f–I curves and the refractory factor</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch03">Read</a><a class="act" href="decks/ch03/wc-ch03_deck.html">Slides <small>18</small></a><a class="act" href="code/ch03_figs.html">Code</a></div>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch04">Read</a><a class="act" href="decks/ch04/wc-ch04_deck.html">Slides <small>18</small></a><a class="act" href="code/ch04_figs.html">Code</a></div>
     
   </div>
 </article></div>
 </section><section class="part" id="p-part2">
   <div class="pkick">Part II</div><h3 class="ptitle">The Wilson–Cowan Equations</h3><p class="lead">Excitatory and inhibitory populations together: the 1972 derivation, the phase plane, oscillations, multistability, and the 1973 extension to space with its bumps, waves and hallucination patterns.</p>
-  <div class="chaps"><article class="chap" id="c-ch04">
-  <a class="thumb" href="wilson-cowan.html#ch04" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch04.webp" alt=""></a>
-  <div class="ctext">
-    <div class="ckick">Chapter 4 <span class="cstat" data-hlc="ch04"></span><span class="cstat" data-deck="ch04" data-n="22"></span></div>
-    <h3><a href="wilson-cowan.html#ch04">Deriving the Equations</a></h3>
-    <p>From sensitive fractions to two coupled ODEs (Wilson & Cowan 1972)</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch04">Read</a><a class="act" href="decks/ch04/wc-ch04_deck.html">Slides <small>22</small></a><a class="act" href="code/ch04_figs.html">Code</a></div>
-    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-stm.html">stm_form.ode</a></div>
-  </div>
-</article><article class="chap" id="c-ch05">
+  <div class="chaps"><article class="chap" id="c-ch05">
   <a class="thumb" href="wilson-cowan.html#ch05" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch05.webp" alt=""></a>
   <div class="ctext">
-    <div class="ckick">Chapter 5 <span class="cstat" data-hlc="ch05"></span><span class="cstat" data-deck="ch05" data-n="16"></span></div>
-    <h3><a href="wilson-cowan.html#ch05">The E–I Phase Plane</a></h3>
-    <p>Nullclines, fixed points and excitability</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch05">Read</a><a class="act" href="decks/ch05/wc-ch05_deck.html">Slides <small>16</small></a><a class="act" href="code/ch05_figs.html">Code</a></div>
-    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-osc.html">wc_oscillator.ode</a><a class="tag" href="study/ode-hys.html">wc_hysteresis.ode</a><a class="tag" href="study/nb2.html">Notebook 2: the E&ndash;I phase plane</a></div>
+    <div class="ckick">Chapter 5 <span class="cstat" data-hlc="ch05"></span><span class="cstat" data-deck="ch05" data-n="22"></span></div>
+    <h3><a href="wilson-cowan.html#ch05">Deriving the Equations</a></h3>
+    <p>From sensitive fractions to two coupled ODEs (Wilson & Cowan 1972)</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch05">Read</a><a class="act" href="decks/ch05/wc-ch05_deck.html">Slides <small>22</small></a><a class="act" href="code/ch05_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-stm.html">stm_form.ode</a></div>
   </div>
 </article><article class="chap" id="c-ch06">
   <a class="thumb" href="wilson-cowan.html#ch06" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch06.webp" alt=""></a>
   <div class="ctext">
-    <div class="ckick">Chapter 6 <span class="cstat" data-hlc="ch06"></span><span class="cstat" data-deck="ch06" data-n="15"></span></div>
-    <h3><a href="wilson-cowan.html#ch06">Oscillations</a></h3>
-    <p>Hopf bifurcations, limit cycles, frequency and phase</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch06">Read</a><a class="act" href="decks/ch06/wc-ch06_deck.html">Slides <small>15</small></a><a class="act" href="code/ch06_figs.html">Code</a></div>
-    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-osc.html">wc_oscillator.ode</a><a class="tag" href="study/nb2.html">Notebook 2: the E&ndash;I phase plane</a></div>
+    <div class="ckick">Chapter 6 <span class="cstat" data-hlc="ch06"></span><span class="cstat" data-deck="ch06" data-n="16"></span></div>
+    <h3><a href="wilson-cowan.html#ch06">The E–I Phase Plane</a></h3>
+    <p>Nullclines, fixed points and excitability</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch06">Read</a><a class="act" href="decks/ch06/wc-ch06_deck.html">Slides <small>16</small></a><a class="act" href="code/ch06_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-osc.html">wc_oscillator.ode</a><a class="tag" href="study/ode-hys.html">wc_hysteresis.ode</a><a class="tag" href="study/nb2.html">Notebook 2: the E&ndash;I phase plane</a></div>
   </div>
 </article><article class="chap" id="c-ch07">
   <a class="thumb" href="wilson-cowan.html#ch07" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch07.webp" alt=""></a>
   <div class="ctext">
     <div class="ckick">Chapter 7 <span class="cstat" data-hlc="ch07"></span><span class="cstat" data-deck="ch07" data-n="15"></span></div>
-    <h3><a href="wilson-cowan.html#ch07">Multistability and Two-Parameter Maps</a></h3>
-    <p>Hysteresis loops, cusps and Bogdanov–Takens points</p>
+    <h3><a href="wilson-cowan.html#ch07">Oscillations</a></h3>
+    <p>Hopf bifurcations, limit cycles, frequency and phase</p>
     <div class="acts"><a class="act" href="wilson-cowan.html#ch07">Read</a><a class="act" href="decks/ch07/wc-ch07_deck.html">Slides <small>15</small></a><a class="act" href="code/ch07_figs.html">Code</a></div>
-    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-hys.html">wc_hysteresis.ode</a><a class="tag" href="study/nb2.html">Notebook 2: the E&ndash;I phase plane</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-osc.html">wc_oscillator.ode</a><a class="tag" href="study/nb2.html">Notebook 2: the E&ndash;I phase plane</a></div>
   </div>
 </article><article class="chap" id="c-ch08">
   <a class="thumb" href="wilson-cowan.html#ch08" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch08.webp" alt=""></a>
   <div class="ctext">
     <div class="ckick">Chapter 8 <span class="cstat" data-hlc="ch08"></span><span class="cstat" data-deck="ch08" data-n="15"></span></div>
-    <h3><a href="wilson-cowan.html#ch08">Neural Fields</a></h3>
-    <p>Wilson–Cowan 1973 and Amari: bumps, fronts and waves</p>
+    <h3><a href="wilson-cowan.html#ch08">Multistability and Two-Parameter Maps</a></h3>
+    <p>Hysteresis loops, cusps and Bogdanov–Takens points</p>
     <div class="acts"><a class="act" href="wilson-cowan.html#ch08">Read</a><a class="act" href="decks/ch08/wc-ch08_deck.html">Slides <small>15</small></a><a class="act" href="code/ch08_figs.html">Code</a></div>
-    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-field.html">amari_bump.ode</a><a class="tag" href="study/nb3.html">Notebook 3: neural fields</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-hys.html">wc_hysteresis.ode</a><a class="tag" href="study/nb2.html">Notebook 2: the E&ndash;I phase plane</a></div>
   </div>
 </article><article class="chap" id="c-ch09">
   <a class="thumb" href="wilson-cowan.html#ch09" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch09.webp" alt=""></a>
   <div class="ctext">
-    <div class="ckick">Chapter 9 <span class="cstat" data-hlc="ch09"></span><span class="cstat" data-deck="ch09" data-n="17"></span></div>
-    <h3><a href="wilson-cowan.html#ch09">Patterns and Hallucinations</a></h3>
+    <div class="ckick">Chapter 9 <span class="cstat" data-hlc="ch09"></span><span class="cstat" data-deck="ch09" data-n="15"></span></div>
+    <h3><a href="wilson-cowan.html#ch09">Neural Fields</a></h3>
+    <p>Wilson–Cowan 1973 and Amari: bumps, fronts and waves</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch09">Read</a><a class="act" href="decks/ch09/wc-ch09_deck.html">Slides <small>15</small></a><a class="act" href="code/ch09_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-field.html">amari_bump.ode</a><a class="tag" href="study/nb3.html">Notebook 3: neural fields</a></div>
+  </div>
+</article><article class="chap" id="c-ch10">
+  <a class="thumb" href="wilson-cowan.html#ch10" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch10.webp" alt=""></a>
+  <div class="ctext">
+    <div class="ckick">Chapter 10 <span class="cstat" data-hlc="ch10"></span><span class="cstat" data-deck="ch10" data-n="17"></span></div>
+    <h3><a href="wilson-cowan.html#ch10">Patterns and Hallucinations</a></h3>
     <p>Turing instabilities and the Ermentrout–Cowan theory</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch09">Read</a><a class="act" href="decks/ch09/wc-ch09_deck.html">Slides <small>17</small></a><a class="act" href="code/ch09_figs.html">Code</a></div>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch10">Read</a><a class="act" href="decks/ch10/wc-ch10_deck.html">Slides <small>17</small></a><a class="act" href="code/ch10_figs.html">Code</a></div>
     <div class="kit"><span>Study:</span> <a class="tag" href="study/nb3.html">Notebook 3: neural fields</a></div>
   </div>
 </article></div>
 </section><section class="part" id="p-part3">
-  <div class="pkick">Part III</div><h3 class="ptitle">Before and Around Wilson–Cowan</h3><p class="lead">The history the review tells: the statistical neurodynamics that led to the equations, the parallel line of short-term-memory models and energy functions, and the spike-response formalism that shows when rate equations fail.</p>
-  <div class="chaps"><article class="chap" id="c-ch10">
-  <a class="thumb" href="wilson-cowan.html#ch10" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch10.webp" alt=""></a>
-  <div class="ctext">
-    <div class="ckick">Chapter 10 <span class="cstat" data-hlc="ch10"></span><span class="cstat" data-deck="ch10" data-n="15"></span></div>
-    <h3><a href="wilson-cowan.html#ch10">Before Wilson and Cowan</a></h3>
-    <p>McCulloch–Pitts, Shimbel–Rapoport, Beurle and Griffith</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch10">Read</a><a class="act" href="decks/ch10/wc-ch10_deck.html">Slides <small>15</small></a><a class="act" href="code/ch10_figs.html">Code</a></div>
-    
-  </div>
-</article><article class="chap" id="c-ch11">
+  <div class="pkick">Part III</div><h3 class="ptitle">Before and Around Wilson–Cowan</h3><p class="lead">The history behind the equations: the statistical neurodynamics that led to them, the parallel line of short-term-memory models and energy functions, and the spike-response formalism that shows when rate equations fail.</p>
+  <div class="chaps"><article class="chap" id="c-ch11">
   <a class="thumb" href="wilson-cowan.html#ch11" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch11.webp" alt=""></a>
   <div class="ctext">
-    <div class="ckick">Chapter 11 <span class="cstat" data-hlc="ch11"></span><span class="cstat" data-deck="ch11" data-n="17"></span></div>
-    <h3><a href="wilson-cowan.html#ch11">Short-Term Memory Models</a></h3>
-    <p>Grossberg, Cohen–Grossberg Lyapunov functions and Hopfield</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch11">Read</a><a class="act" href="decks/ch11/wc-ch11_deck.html">Slides <small>17</small></a><a class="act" href="code/ch11_figs.html">Code</a></div>
-    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-stm.html">stm_form.ode</a></div>
+    <div class="ckick">Chapter 11 <span class="cstat" data-hlc="ch11"></span><span class="cstat" data-deck="ch11" data-n="15"></span></div>
+    <h3><a href="wilson-cowan.html#ch11">Before Wilson and Cowan</a></h3>
+    <p>McCulloch–Pitts, Shimbel–Rapoport, Beurle and Griffith</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch11">Read</a><a class="act" href="decks/ch11/wc-ch11_deck.html">Slides <small>15</small></a><a class="act" href="code/ch11_figs.html">Code</a></div>
+    
   </div>
 </article><article class="chap" id="c-ch12">
   <a class="thumb" href="wilson-cowan.html#ch12" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch12.webp" alt=""></a>
   <div class="ctext">
-    <div class="ckick">Chapter 12 <span class="cstat" data-hlc="ch12"></span><span class="cstat" data-deck="ch12" data-n="14"></span></div>
-    <h3><a href="wilson-cowan.html#ch12">When Rate Models Fail</a></h3>
+    <div class="ckick">Chapter 12 <span class="cstat" data-hlc="ch12"></span><span class="cstat" data-deck="ch12" data-n="17"></span></div>
+    <h3><a href="wilson-cowan.html#ch12">Short-Term Memory Models</a></h3>
+    <p>Grossberg, Cohen–Grossberg Lyapunov functions and Hopfield</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch12">Read</a><a class="act" href="decks/ch12/wc-ch12_deck.html">Slides <small>17</small></a><a class="act" href="code/ch12_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-stm.html">stm_form.ode</a></div>
+  </div>
+</article><article class="chap" id="c-ch13">
+  <a class="thumb" href="wilson-cowan.html#ch13" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch13.webp" alt=""></a>
+  <div class="ctext">
+    <div class="ckick">Chapter 13 <span class="cstat" data-hlc="ch13"></span><span class="cstat" data-deck="ch13" data-n="14"></span></div>
+    <h3><a href="wilson-cowan.html#ch13">When Rate Models Fail</a></h3>
     <p>Gerstner's spike-response formalism and fast transients</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch12">Read</a><a class="act" href="decks/ch12/wc-ch12_deck.html">Slides <small>14</small></a><a class="act" href="code/ch12_figs.html">Code</a></div>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch13">Read</a><a class="act" href="decks/ch13/wc-ch13_deck.html">Slides <small>14</small></a><a class="act" href="code/ch13_figs.html">Code</a></div>
     <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-theta.html">theta_network.ode</a><a class="tag" href="study/nb4.html">Notebook 4: spiking networks and their mean field</a></div>
   </div>
 </article></div>
 </section><section class="part" id="p-part4">
-  <div class="pkick">Part IV</div><h3 class="ptitle">Beyond Mean Field</h3><p class="lead">Where the review goes past Wilson and Cowan: an exact population description of a spiking network, the fluctuations that mean field theory throws away, and the field-theory machinery that puts them back.</p>
-  <div class="chaps"><article class="chap" id="c-ch13">
-  <a class="thumb" href="wilson-cowan.html#ch13" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch13.webp" alt=""></a>
-  <div class="ctext">
-    <div class="ckick">Chapter 13 <span class="cstat" data-hlc="ch13"></span><span class="cstat" data-deck="ch13" data-n="18"></span></div>
-    <h3><a href="wilson-cowan.html#ch13">Mean Field Theory for Spiking Networks</a></h3>
-    <p>θ-neurons, the Klimontovich equation, and where the gain function comes from</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch13">Read</a><a class="act" href="decks/ch13/wc-ch13_deck.html">Slides <small>18</small></a><a class="act" href="code/ch13_figs.html">Code</a></div>
-    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-mpr.html">mpr_mean_field.ode</a><a class="tag" href="study/nb4.html">Notebook 4: spiking networks and their mean field</a></div>
-  </div>
-</article><article class="chap" id="c-ch14">
+  <div class="pkick">Part IV</div><h3 class="ptitle">Beyond Mean Field</h3><p class="lead">Past the deterministic equations: an exact population description of a spiking network, the fluctuations that mean field theory throws away, and the field-theory machinery that puts them back.</p>
+  <div class="chaps"><article class="chap" id="c-ch14">
   <a class="thumb" href="wilson-cowan.html#ch14" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch14.webp" alt=""></a>
   <div class="ctext">
-    <div class="ckick">Chapter 14 <span class="cstat" data-hlc="ch14"></span><span class="cstat" data-deck="ch14" data-n="14"></span></div>
-    <h3><a href="wilson-cowan.html#ch14">Fluctuations and Finite Size</a></h3>
-    <p>Moment hierarchies, Fokker–Planck and the linear noise approximation</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch14">Read</a><a class="act" href="decks/ch14/wc-ch14_deck.html">Slides <small>14</small></a><a class="act" href="code/ch14_figs.html">Code</a></div>
-    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-lang.html">langevin_population.ode</a><a class="tag" href="study/nb5.html">Notebook 5: finite size</a></div>
+    <div class="ckick">Chapter 14 <span class="cstat" data-hlc="ch14"></span><span class="cstat" data-deck="ch14" data-n="18"></span></div>
+    <h3><a href="wilson-cowan.html#ch14">Mean Field Theory for Spiking Networks</a></h3>
+    <p>θ-neurons, the Klimontovich equation, and where the gain function comes from</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch14">Read</a><a class="act" href="decks/ch14/wc-ch14_deck.html">Slides <small>18</small></a><a class="act" href="code/ch14_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-mpr.html">mpr_mean_field.ode</a><a class="tag" href="study/nb4.html">Notebook 4: spiking networks and their mean field</a></div>
   </div>
 </article><article class="chap" id="c-ch15">
   <a class="thumb" href="wilson-cowan.html#ch15" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch15.webp" alt=""></a>
   <div class="ctext">
-    <div class="ckick">Chapter 15 <span class="cstat" data-hlc="ch15"></span><span class="cstat" data-deck="ch15" data-n="17"></span></div>
-    <h3><a href="wilson-cowan.html#ch15">Effective Action and Path Integrals</a></h3>
-    <p>MSRJD, the loop expansion and generalized activity equations</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch15">Read</a><a class="act" href="decks/ch15/wc-ch15_deck.html">Slides <small>17</small></a><a class="act" href="code/ch15_figs.html">Code</a></div>
-    <div class="kit"><span>Study:</span> <a class="tag" href="study/nb5.html">Notebook 5: finite size</a></div>
+    <div class="ckick">Chapter 15 <span class="cstat" data-hlc="ch15"></span><span class="cstat" data-deck="ch15" data-n="14"></span></div>
+    <h3><a href="wilson-cowan.html#ch15">Fluctuations and Finite Size</a></h3>
+    <p>Moment hierarchies, Fokker–Planck and the linear noise approximation</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch15">Read</a><a class="act" href="decks/ch15/wc-ch15_deck.html">Slides <small>14</small></a><a class="act" href="code/ch15_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-lang.html">langevin_population.ode</a><a class="tag" href="study/nb5.html">Notebook 5: finite size</a></div>
   </div>
 </article><article class="chap" id="c-ch16">
   <a class="thumb" href="wilson-cowan.html#ch16" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch16.webp" alt=""></a>
   <div class="ctext">
-    <div class="ckick">Chapter 16 <span class="cstat" data-hlc="ch16"></span><span class="cstat" data-deck="ch16" data-n="8"></span></div>
-    <h3><a href="wilson-cowan.html#ch16">What It Means and What Came Next</a></h3>
-    <p>The legacy of the Wilson–Cowan equations</p>
-    <div class="acts"><a class="act" href="wilson-cowan.html#ch16">Read</a><a class="act" href="decks/ch16/wc-ch16_deck.html">Slides <small>8</small></a><a class="act" href="code/ch16_figs.html">Code</a></div>
+    <div class="ckick">Chapter 16 <span class="cstat" data-hlc="ch16"></span><span class="cstat" data-deck="ch16" data-n="17"></span></div>
+    <h3><a href="wilson-cowan.html#ch16">Effective Action and Path Integrals</a></h3>
+    <p>MSRJD, the loop expansion and generalized activity equations</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch16">Read</a><a class="act" href="decks/ch16/wc-ch16_deck.html">Slides <small>17</small></a><a class="act" href="code/ch16_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/nb5.html">Notebook 5: finite size</a></div>
+  </div>
+</article></div>
+</section><section class="part" id="p-part5">
+  <div class="pkick">Part V</div><h3 class="ptitle">The Stochastic Cortex</h3><p class="lead">What large-scale recordings of neocortex show, and how a stochastic, Markov version of the Wilson–Cowan equations explains it: master equations, the system-size expansion, balanced amplification near a Bogdanov–Takens point, avalanches and directed percolation, following Cowan, Neuman and van Drongelen (2016).</p>
+  <div class="chaps"><article class="chap" id="c-ch17">
+  <a class="thumb" href="wilson-cowan.html#ch17" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch17.webp" alt=""></a>
+  <div class="ctext">
+    <div class="ckick">Chapter 17 <span class="cstat" data-hlc="ch17"></span><span class="cstat" data-deck="ch17" data-n="16"></span></div>
+    <h3><a href="wilson-cowan.html#ch17">What Cortex Does at Rest and When Driven</a></h3>
+    <p>EEG spectra, avalanches, travelling waves and correlations</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch17">Read</a><a class="act" href="decks/ch17/wc-ch17_deck.html">Slides <small>16</small></a><a class="act" href="code/ch17_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-eeg.html">synthetic_eeg.ode</a></div>
+  </div>
+</article><article class="chap" id="c-ch18">
+  <a class="thumb" href="wilson-cowan.html#ch18" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch18.webp" alt=""></a>
+  <div class="ctext">
+    <div class="ckick">Chapter 18 <span class="cstat" data-hlc="ch18"></span><span class="cstat" data-deck="ch18" data-n="15"></span></div>
+    <h3><a href="wilson-cowan.html#ch18">A Markov Wilson–Cowan Model</a></h3>
+    <p>Two-state neurons, the master equation and its mean field</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch18">Read</a><a class="act" href="decks/ch18/wc-ch18_deck.html">Slides <small>15</small></a><a class="act" href="code/ch18_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/nb6.html">Notebook 6: the stochastic Wilson&ndash;Cowan model</a></div>
+  </div>
+</article><article class="chap" id="c-ch19">
+  <a class="thumb" href="wilson-cowan.html#ch19" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch19.webp" alt=""></a>
+  <div class="ctext">
+    <div class="ckick">Chapter 19 <span class="cstat" data-hlc="ch19"></span><span class="cstat" data-deck="ch19" data-n="22"></span></div>
+    <h3><a href="wilson-cowan.html#ch19">The System-Size Expansion</a></h3>
+    <p>Linear noise, balanced amplification and the Bogdanov–Takens point</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch19">Read</a><a class="act" href="decks/ch19/wc-ch19_deck.html">Slides <small>22</small></a><a class="act" href="code/ch19_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/ode-eeg.html">synthetic_eeg.ode</a><a class="tag" href="study/nb6.html">Notebook 6: the stochastic Wilson&ndash;Cowan model</a></div>
+  </div>
+</article><article class="chap" id="c-ch20">
+  <a class="thumb" href="wilson-cowan.html#ch20" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch20.webp" alt=""></a>
+  <div class="ctext">
+    <div class="ckick">Chapter 20 <span class="cstat" data-hlc="ch20"></span><span class="cstat" data-deck="ch20" data-n="15"></span></div>
+    <h3><a href="wilson-cowan.html#ch20">Criticality and Directed Percolation</a></h3>
+    <p>Absorbing states, avalanches and the Buice–Cowan field theory</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch20">Read</a><a class="act" href="decks/ch20/wc-ch20_deck.html">Slides <small>15</small></a><a class="act" href="code/ch20_figs.html">Code</a></div>
+    <div class="kit"><span>Study:</span> <a class="tag" href="study/nb6.html">Notebook 6: the stochastic Wilson&ndash;Cowan model</a></div>
+  </div>
+</article><article class="chap" id="c-ch21">
+  <a class="thumb" href="wilson-cowan.html#ch21" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch21.webp" alt=""></a>
+  <div class="ctext">
+    <div class="ckick">Chapter 21 <span class="cstat" data-hlc="ch21"></span><span class="cstat" data-deck="ch21" data-n="16"></span></div>
+    <h3><a href="wilson-cowan.html#ch21">Modelling the Data</a></h3>
+    <p>Random bursts, pair correlations, and weak versus strong stimuli</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch21">Read</a><a class="act" href="decks/ch21/wc-ch21_deck.html">Slides <small>16</small></a><a class="act" href="code/ch21_figs.html">Code</a></div>
+    
+  </div>
+</article><article class="chap" id="c-ch22">
+  <a class="thumb" href="wilson-cowan.html#ch22" tabindex="-1" aria-hidden="true"><img class="fig-bg" loading="lazy" src="thumbs/ch22.webp" alt=""></a>
+  <div class="ctext">
+    <div class="ckick">Chapter 22 <span class="cstat" data-hlc="ch22"></span><span class="cstat" data-deck="ch22" data-n="8"></span></div>
+    <h3><a href="wilson-cowan.html#ch22">What It Means and What Came Next</a></h3>
+    <p>The legacy of the Wilson–Cowan equations, and open questions</p>
+    <div class="acts"><a class="act" href="wilson-cowan.html#ch22">Read</a><a class="act" href="decks/ch22/wc-ch22_deck.html">Slides <small>8</small></a><a class="act" href="code/ch22_figs.html">Code</a></div>
     
   </div>
 </article></div>
@@ -782,19 +852,23 @@ footer a { color: var(--fg) }
 <p class="lead">XPP files, scripts and notebooks for working through the Wilson&ndash;Cowan equations yourself. The tags show the chapters each
   item goes with.</p>
 <div class="kit-grid"><div class="kgroup"><h3>XPP files</h3><p class="lead">Open these in XPPAUT (or load them with pyauto-xpp). Each one is a model from the book, ready to run.</p><ul class="klist"><li><a class="kt" href="study/ode-pop1.html">one_population.ode</a> <span class="kk">XPP .ode</span>
-  <p>One excitatory population: bistable for inputs between &minus;1.8 and 1.8.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch02">2</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/one_population.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-osc.html">wc_oscillator.ode</a> <span class="kk">XPP .ode</span>
-  <p>The Wilson&ndash;Cowan pair with the parameters of their Figure 11: a limit cycle.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch05">5</a> <a class="tag" href="wilson-cowan.html#ch06">6</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/wc_oscillator.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-hys.html">wc_hysteresis.ode</a> <span class="kk">XPP .ode</span>
-  <p>Their Figure 4/5 parameters: three steady states and hysteresis in <code>p</code>.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch05">5</a> <a class="tag" href="wilson-cowan.html#ch07">7</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/wc_hysteresis.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-stm.html">stm_form.ode</a> <span class="kk">XPP .ode</span>
-  <p>The same network written for the inputs (the STM form).</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch04">4</a> <a class="tag" href="wilson-cowan.html#ch11">11</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/stm_form.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-field.html">amari_bump.ode</a> <span class="kk">XPP .ode</span>
-  <p>Amari's field on a ring of 240 points with a Mexican-hat kernel (XPP's <code>conv</code>): a bump that outlives its stimulus.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch08">8</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/amari_bump.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-theta.html">theta_network.ode</a> <span class="kk">XPP .ode</span>
-  <p>200 &theta;-neurons with Lorentzian excitabilities and shared synapses.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch01">1</a> <a class="tag" href="wilson-cowan.html#ch12">12</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/theta_network.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-mpr.html">mpr_mean_field.ode</a> <span class="kk">XPP .ode</span>
-  <p>The exact Montbri&oacute;&ndash;Paz&oacute;&ndash;Roxin mean field.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch13">13</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/mpr_mean_field.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-lang.html">langevin_population.ode</a> <span class="kk">XPP .ode</span>
-  <p>Langevin approximation of a finite stochastic population: noise-driven switching.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch14">14</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/langevin_population.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li></ul></div><div class="kgroup"><h3>Notebooks</h3><p class="lead">Five executed notebooks, geometry first, each with a 'Try' exercise. Every simulation runs XPPAUT through pyauto-xpp.</p><ul class="klist"><li><a class="kt" href="study/nb1.html">Notebook 1: one population</a> <span class="kk">notebook</span>
-  <p>Crossings with the diagonal, the S-curve, hysteresis by ramping, folds with AUTO.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch01">1</a> <a class="tag" href="wilson-cowan.html#ch02">2</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/01_one_population.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/nb2.html">Notebook 2: the E&ndash;I phase plane</a> <span class="kk">notebook</span>
-  <p>Nullclines, three steady states, the limit cycle, the Hopf point and frequency against input with AUTO.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch05">5</a> <a class="tag" href="wilson-cowan.html#ch06">6</a> <a class="tag" href="wilson-cowan.html#ch07">7</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/02_wc_phase_plane.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/nb3.html">Notebook 3: neural fields</a> <span class="kk">notebook</span>
-  <p>Amari's bump condition and a bump that remembers where the stimulus was.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch08">8</a> <a class="tag" href="wilson-cowan.html#ch09">9</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/03_neural_fields.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/nb4.html">Notebook 4: spiking networks and their mean field</a> <span class="kk">notebook</span>
-  <p>A &theta;-neuron raster and rate, and the exact MPR mean field: volleys versus smooth responses.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch12">12</a> <a class="tag" href="wilson-cowan.html#ch13">13</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/04_spiking_mean_field.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/nb5.html">Notebook 5: finite size</a> <span class="kk">notebook</span>
-  <p>Gillespie simulations, 1/N fluctuations and noise-driven switching.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch14">14</a> <a class="tag" href="wilson-cowan.html#ch15">15</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/05_finite_size.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li></ul></div></div>
+  <p>One excitatory population: bistable for inputs between &minus;1.8 and 1.8.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch03">3</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/one_population.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-osc.html">wc_oscillator.ode</a> <span class="kk">XPP .ode</span>
+  <p>The Wilson&ndash;Cowan pair with the parameters of their Figure 11: a limit cycle.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch06">6</a> <a class="tag" href="wilson-cowan.html#ch07">7</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/wc_oscillator.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-hys.html">wc_hysteresis.ode</a> <span class="kk">XPP .ode</span>
+  <p>Their Figure 4/5 parameters: three steady states and hysteresis in <code>p</code>.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch06">6</a> <a class="tag" href="wilson-cowan.html#ch08">8</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/wc_hysteresis.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-stm.html">stm_form.ode</a> <span class="kk">XPP .ode</span>
+  <p>The same network written for the inputs (the STM form).</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch05">5</a> <a class="tag" href="wilson-cowan.html#ch12">12</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/stm_form.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-field.html">amari_bump.ode</a> <span class="kk">XPP .ode</span>
+  <p>Amari's field on a ring of 240 points with a Mexican-hat kernel (XPP's <code>conv</code>): a bump that outlives its stimulus.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch09">9</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/amari_bump.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-theta.html">theta_network.ode</a> <span class="kk">XPP .ode</span>
+  <p>200 &theta;-neurons with Lorentzian excitabilities and shared synapses.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch01">1</a> <a class="tag" href="wilson-cowan.html#ch13">13</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/theta_network.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-mpr.html">mpr_mean_field.ode</a> <span class="kk">XPP .ode</span>
+  <p>The exact Montbri&oacute;&ndash;Paz&oacute;&ndash;Roxin mean field.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch14">14</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/mpr_mean_field.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-lang.html">langevin_population.ode</a> <span class="kk">XPP .ode</span>
+  <p>Langevin approximation of a finite stochastic population: noise-driven switching.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch15">15</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/langevin_population.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-hh.html">hodgkin_huxley.ode</a> <span class="kk">XPP .ode</span>
+  <p>The Hodgkin&ndash;Huxley neuron with a current pulse: threshold, spike and repetitive firing.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch02">2</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/hodgkin_huxley.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-fhn.html">fitzhugh_nagumo.ode</a> <span class="kk">XPP .ode</span>
+  <p>FitzHugh&ndash;Nagumo: excitability in the phase plane.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch02">2</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/fitzhugh_nagumo.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/ode-eeg.html">synthetic_eeg.ode</a> <span class="kk">XPP .ode</span>
+  <p>Slow noise plus a noise-driven 10 Hz damped oscillator: a Lorentzian spectrum with an alpha peak.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch17">17</a> <a class="tag" href="wilson-cowan.html#ch19">19</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/synthetic_eeg.ode" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li></ul></div><div class="kgroup"><h3>Notebooks</h3><p class="lead">Six executed notebooks, geometry first, each with a 'Try' exercise. Every simulation runs XPPAUT through pyauto-xpp.</p><ul class="klist"><li><a class="kt" href="study/nb1.html">Notebook 1: one population</a> <span class="kk">notebook</span>
+  <p>Crossings with the diagonal, the S-curve, hysteresis by ramping, folds with AUTO.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch01">1</a> <a class="tag" href="wilson-cowan.html#ch03">3</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/01_one_population.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/nb2.html">Notebook 2: the E&ndash;I phase plane</a> <span class="kk">notebook</span>
+  <p>Nullclines, three steady states, the limit cycle, the Hopf point and frequency against input with AUTO.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch06">6</a> <a class="tag" href="wilson-cowan.html#ch07">7</a> <a class="tag" href="wilson-cowan.html#ch08">8</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/02_wc_phase_plane.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/nb3.html">Notebook 3: neural fields</a> <span class="kk">notebook</span>
+  <p>Amari's bump condition and a bump that remembers where the stimulus was.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch09">9</a> <a class="tag" href="wilson-cowan.html#ch10">10</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/03_neural_fields.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/nb4.html">Notebook 4: spiking networks and their mean field</a> <span class="kk">notebook</span>
+  <p>A &theta;-neuron raster and rate, and the exact MPR mean field: volleys versus smooth responses.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch13">13</a> <a class="tag" href="wilson-cowan.html#ch14">14</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/04_spiking_mean_field.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/nb5.html">Notebook 5: finite size</a> <span class="kk">notebook</span>
+  <p>Gillespie simulations, 1/N fluctuations and noise-driven switching.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch15">15</a> <a class="tag" href="wilson-cowan.html#ch16">16</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/05_finite_size.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li><li><a class="kt" href="study/nb6.html">Notebook 6: the stochastic Wilson&ndash;Cowan model</a> <span class="kk">notebook</span>
+  <p>A balanced E&ndash;I Markov network (Benayoun et al. 2010): Gillespie simulation, bursts and avalanche sizes.</p><div class="ktags"><span>Chapters</span> <a class="tag" href="wilson-cowan.html#ch18">18</a> <a class="tag" href="wilson-cowan.html#ch19">19</a> <a class="tag" href="wilson-cowan.html#ch20">20</a><a class="kopen" href="https://zetaone.github.io/pyauto-xpp/editor/?open=https://zetaone.github.io/Wilson-Cowan-Notebook/study/files/06_stochastic_wilson_cowan.ipynb" target="_blank" rel="noopener" title="Open it in the pyauto-xpp editor, which runs it on your computer">Open in editor</a></div></li></ul></div></div>
 
 <h2 id="highlights">My highlights</h2>
 <p class="lead">Select text in the book and pick a colour; click a highlight to add a note. They are kept in this
@@ -901,6 +975,6 @@ footer a { color: var(--fg) }
 </script>
 
 
-<script>window.ISO_CHAPTERS = {"ch01": ["1", "Why Populations?"], "ch02": ["2", "One Population"], "ch03": ["3", "Where the Sigmoid Comes From"], "ch04": ["4", "Deriving the Equations"], "ch05": ["5", "The E\u2013I Phase Plane"], "ch06": ["6", "Oscillations"], "ch07": ["7", "Multistability and Two-Parameter Maps"], "ch08": ["8", "Neural Fields"], "ch09": ["9", "Patterns and Hallucinations"], "ch10": ["10", "Before Wilson and Cowan"], "ch11": ["11", "Short-Term Memory Models"], "ch12": ["12", "When Rate Models Fail"], "ch13": ["13", "Mean Field Theory for Spiking Networks"], "ch14": ["14", "Fluctuations and Finite Size"], "ch15": ["15", "Effective Action and Path Integrals"], "ch16": ["16", "What It Means and What Came Next"], "appA": ["A", "Mathematical Toolkit"], "appB": ["B", "The Code"], "appC": ["C", "Notation and Reading List"]};</script><script src="library.js"></script>
+<script>window.ISO_CHAPTERS = {"ch00": ["0", "A Dynamics Primer"], "ch01": ["1", "Why Populations?"], "ch02": ["2", "One Neuron"], "ch03": ["3", "One Population"], "ch04": ["4", "Where the Sigmoid Comes From"], "ch05": ["5", "Deriving the Equations"], "ch06": ["6", "The E\u2013I Phase Plane"], "ch07": ["7", "Oscillations"], "ch08": ["8", "Multistability and Two-Parameter Maps"], "ch09": ["9", "Neural Fields"], "ch10": ["10", "Patterns and Hallucinations"], "ch11": ["11", "Before Wilson and Cowan"], "ch12": ["12", "Short-Term Memory Models"], "ch13": ["13", "When Rate Models Fail"], "ch14": ["14", "Mean Field Theory for Spiking Networks"], "ch15": ["15", "Fluctuations and Finite Size"], "ch16": ["16", "Effective Action and Path Integrals"], "ch17": ["17", "What Cortex Does at Rest and When Driven"], "ch18": ["18", "A Markov Wilson\u2013Cowan Model"], "ch19": ["19", "The System-Size Expansion"], "ch20": ["20", "Criticality and Directed Percolation"], "ch21": ["21", "Modelling the Data"], "ch22": ["22", "What It Means and What Came Next"], "appA": ["A", "Mathematical Toolkit"], "appB": ["B", "The Code"], "appC": ["C", "Notation and Reading List"]};</script><script src="library.js"></script>
 <script src="disclaimer.js" data-key="wilson-cowan" data-mode="banner" data-report="https://github.com/ZetaOne/Wilson-Cowan-Notebook/issues" defer></script>
 </body></html>

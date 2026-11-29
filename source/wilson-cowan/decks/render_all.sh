@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Render every chapter deck (ManimGX -> Manim Slides HTML via sciviz) and copy it next to the book:
 #   rendered-anims/wc-chNN/wc-chNN_deck.html  ->  rendered-anims/wilson-cowan/book/decks/chNN/
-# Usage: scripts/wilson-cowan/decks/render_all.sh [ch01 ch02 ...]     (default: all that exist)
+# Usage: scripts/wilson-cowan/decks/render_all.sh [ch01 ch03 ...]     (default: all that exist)
 # Set CPU=1 to force the CPU renderer (lavapipe) if the GPU runs out of memory.
 set -u
 cd "$(dirname "$0")/../../.."

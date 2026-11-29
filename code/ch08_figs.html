@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch08_figs.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch08">Read chapter</a>
 <a class="btn ghost" href="raw/ch08_figs.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch08_figs.py &middot; 208 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch08_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch08_figs.py &middot; 209 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch08_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -818,212 +818,214 @@ footer a { color: var(--fg) }
 205
 206
 207
-208</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 8 figures: neural fields (Wilson-Cowan 1973, Amari 1977): bumps, fronts, travelling pulses.
-All fields are simulated in XPPAUT (arrays + the conv() special for the spatial integral).
+208
+209</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 8 figures: multistability and hysteresis (Wilson &amp; Cowan 1972, Figs. 5-8) and two-parameter maps.
 Run:  .venv/bin/python scripts/wilson-cowan/figs/ch08_figs.py [name ...]&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import re
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.integrate import quad
 import wc_lib as W
 import figkit as K
 
-# Mexican-hat kernel for bumps: w(x) = A exp(-x^2) - C exp(-(x/3)^2)
-A_MH, C_MH = 1.5, 0.6
-THETA_B = 0.3
+EG = np.linspace(0.0005, 0.49, 1500)
 
 
-def w_mh(x):
-    return A_MH * np.exp(-x ** 2) - C_MH * np.exp(-(x / 3) ** 2)
+def turning(P):
+    &quot;&quot;&quot;indices where the finite sequence P turns around (folds), ignoring NaNs&quot;&quot;&quot;
+    dP = np.diff(P)
+    sg = np.sign(dP)
+    ok = np.isfinite(dP[:-1]) &amp; np.isfinite(dP[1:])
+    return np.where((sg[:-1] * sg[1:] &lt; 0) &amp; ok)[0] + 1
 
 
-def field_text(N, dx, M, kernel, rhs_u, extra=&quot;&quot;, init=&quot;&quot;, total=60, dt=0.02, boundary=&quot;periodic&quot;):
-    &quot;&quot;&quot;XPP text for a 1-D field u[0..N-1] with  k_j = sum_m w(m dx) dx f(u_{j+m}),  i.e. the convolution of the
-    kernel with the firing rate.  `kernel` is an expression in the distance x; `rhs_u` uses k([j]), u[j], x=[j]*dx.&quot;&quot;&quot;
-    return f&quot;&quot;&quot;# 1-D neural field
-f(z)=1/(1+exp(-b*(z-th)))
-table w % {2 * M + 1} {-M} {M} ({dx})*{re.sub(r&#x27;\bx\b&#x27;, f&#x27;(t*{dx})&#x27;, kernel)}
-fu[0..{N - 1}]=f(u[j])
-special k=conv({boundary},{N},{M},w,fu0)
-u[0..{N - 1}]&#x27;={rhs_u}
-{extra}
-{init}
-@ meth=rk4,dt={dt},total={total},maxstor=20000,bound=1e6
+def crossings(x, mask):
+    ok = np.isfinite(x[:-1]) &amp; np.isfinite(x[1:])
+    return np.where((np.sign(x[:-1]) * np.sign(x[1:]) &lt; 0) &amp; ok &amp; mask[:-1])[0]
+
+
+def branch(pars, emax=0.49, n=5000):
+    eg = np.linspace(-0.02, min(emax, W.wc_emax(pars) - 1e-4), n)
+    P, I, tr, det = W.wc_branch_in_P(pars, eg)
+    stab = (tr &lt; 0) &amp; (det &gt; 0)
+    folds = [(eg[j], P[j]) for j in turning(P)]
+    hopf = [(eg[j], P[j]) for j in crossings(tr, det &gt; 0)]
+    return eg, P, I, stab, folds, hopf
+
+
+def plot_branch(ax, pars, xlim, title, emax=0.49):
+    eg, P, I, stab, folds, hopf = branch(pars, emax)
+    ax.plot(np.where(stab, P, np.nan), eg, color=K.INK, lw=2.4, label=&quot;stable&quot;)
+    ax.plot(np.where(~stab, P, np.nan), eg, &quot;--&quot;, color=K.INK, lw=1.3, label=&quot;unstable&quot;)
+    for e, p in folds:
+        ax.plot(p, e, &quot;D&quot;, color=K.BLUE, ms=6, zorder=6)
+    for e, p in hopf:
+        ax.plot(p, e, &quot;s&quot;, color=K.ORANGE, ms=7, zorder=6)
+    ax.set_xlim(*xlim); ax.set_ylim(-0.02, emax); ax.set_xlabel(&quot;input $P$&quot;); ax.set_ylabel(&quot;steady-state $E$&quot;)
+    ax.set_title(title)
+    return folds, hopf
+
+
+def nullslide():
+    &quot;&quot;&quot;Raising P lifts the E-nullcline by P/c2: the number of crossings goes 1 -&gt; 3 -&gt; 1.&quot;&quot;&quot;
+    pars = dict(W.WC_HYST)
+    Ps = [-0.6, 0.0, 0.6]
+    fig, axs = plt.subplots(1, 3, figsize=(12.6, 4.3), sharey=True)
+    for ax, P in zip(axs, Ps):
+        q = dict(pars); q[&quot;p&quot;] = P
+        F, ke, ki = W.wc_rhs(q)
+        eg = EG[EG &lt; ke]
+        ie, ii = W.wc_nullclines(q, eg)
+        q0 = dict(pars); ie0, _ = W.wc_nullclines(q0, eg)
+        if P != 0:
+            ax.plot(eg, ie0, color=K.NULL_X, lw=1.2, alpha=0.35, ls=&quot;--&quot;)
+        ax.plot(eg, ie, color=K.NULL_X, lw=2.4, label=&quot;$\\dot E = 0$&quot;)
+        ax.plot(eg, ii, color=K.NULL_Y, lw=2.4, label=&quot;$\\dot I = 0$&quot;)
+        for e, i, tr, det, st in W.wc_steady_states_fast(q):
+            ax.plot(e, i, &quot;o&quot;, ms=10, mfc=K.ACC if st else &quot;white&quot;, mec=K.INK, mew=1.6, zorder=6)
+        ax.set_xlim(0, 0.5); ax.set_ylim(0, 0.5); ax.set_xlabel(&quot;$E$&quot;)
+        n = len(W.wc_steady_states_fast(q))
+        ax.set_title(f&quot;$P = {P:+.1f}$: {n} steady state{&#x27;s&#x27; if n &gt; 1 else &#x27;&#x27;}&quot;)
+    axs[0].set_ylabel(&quot;$I$&quot;); axs[0].legend(loc=&quot;upper left&quot;, fontsize=9)
+    fig.tight_layout()
+    K.save(fig, &quot;ch08_nullslide&quot;, wide=True)
+
+
+def nullslide_gif():
+    pars = dict(W.WC_HYST)
+    Ps = np.r_[np.linspace(-0.8, 0.8, 40), np.linspace(0.8, -0.8, 40)]
+    fig, ax = plt.subplots(figsize=(6.4, 5.2))
+    F, ke, ki = W.wc_rhs(pars)
+    eg = EG[EG &lt; ke]
+    _, ii = W.wc_nullclines(pars, eg)
+    ax.plot(eg, ii, color=K.NULL_Y, lw=2.2)
+    ln, = ax.plot([], [], color=K.NULL_X, lw=2.2)
+    dots = []
+    lab = ax.text(0.03, 0.96, &quot;&quot;, transform=ax.transAxes, va=&quot;top&quot;, fontsize=12, bbox=K.BOX)
+    ax.set_xlim(0, 0.5); ax.set_ylim(0, 0.5); ax.set_xlabel(&quot;$E$&quot;); ax.set_ylabel(&quot;$I$&quot;)
+    ax.set_title(&quot;input $P$ slides the $E$-nullcline up and down&quot;)
+
+    def upd(k):
+        for d in dots:
+            d.remove()
+        dots.clear()
+        q = dict(pars); q[&quot;p&quot;] = float(Ps[k])
+        ie, _ = W.wc_nullclines(q, eg)
+        ln.set_data(eg, ie)
+        for e, i, tr, det, st in W.wc_steady_states_fast(q, n=1500):
+            dots.append(ax.plot(e, i, &quot;o&quot;, ms=10, mfc=K.ACC if st else &quot;white&quot;, mec=K.INK, mew=1.6, zorder=6)[0])
+        lab.set_text(f&quot;$P = {Ps[k]:+.2f}$&quot;)
+    K.save_gif(fig, upd, len(Ps), &quot;ch08_slidegif&quot;, fps=10)
+
+
+def ramp(pars, p0, p1, Tr=400.0):
+    &quot;&quot;&quot;Slow triangular ramp of P from p0 to p1 and back; returns t, P(t), E(t).&quot;&quot;&quot;
+    q = dict(W.WC_OSC); q.update(pars)
+    txt = W.LOGISTIC + f&quot;&quot;&quot;ke=1-1/(1+exp(ae*the))
+ki=1-1/(1+exp(ai*thi))
+pp(t)=p0+(p1-p0)*(1-abs(t/tr-1))
+e&#x27;=-e+(ke-re*e)*S(c1*e-c2*i+pp(t),ae,the)
+i&#x27;=-i+(ki-ri*i)*S(c3*e-c4*i+q,ai,thi)
+aux pin=pp(t)
+par c1={q[&#x27;c1&#x27;]},c2={q[&#x27;c2&#x27;]},c3={q[&#x27;c3&#x27;]},c4={q[&#x27;c4&#x27;]},ae={q[&#x27;ae&#x27;]},the={q[&#x27;the&#x27;]},ai={q[&#x27;ai&#x27;]},thi={q[&#x27;thi&#x27;]}
+par re=1,ri=1,q={q[&#x27;q&#x27;]},p0={p0},p1={p1},tr={Tr}
+init e=0,i=0
+@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.1,total={2 * Tr},maxstor=100000
 done
 &quot;&quot;&quot;
+    m = W.load_text(txt)
+    # start on the steady state at p0
+    m.set(p1=p0); m.run(total=200); m.run_last(total=10); m.set(p1=p1)
+    tr = m.run(total=2 * Tr, dt=0.1)
+    return np.asarray(tr.t), np.asarray(tr[&quot;pin&quot;]), np.asarray(tr[&quot;e&quot;])
 
 
-def run_field(text, N, names=(&quot;u&quot;,), total=60, dt=0.02, nout=1, **pars):
-    m = W.load_text(text)
-    if pars:
-        m.set(**pars)
-    tr = m.run(total=total, dt=dt)
-    t = np.asarray(tr.t)[::nout]
-    out = {nm: np.array([np.asarray(tr[f&quot;{nm}{j}&quot;])[::nout] for j in range(N)]) for nm in names}
-    return t, out
-
-
-def bump_width_curve():
-    d = np.linspace(0.005, 6, 600)
-    Wd = np.array([quad(w_mh, 0, x)[0] for x in d])
-    return d, Wd
-
-
-def kernel_fig():
-    &quot;&quot;&quot;Amari&#x27;s construction: a bump of width a exists where W(a) = int_0^a w = theta (the input at its edge).&quot;&quot;&quot;
-    x = np.linspace(-8, 8, 800)
-    d, Wd = bump_width_curve()
-    k = np.where(np.diff(np.sign(Wd - THETA_B)) != 0)[0]
-    roots = d[k]
-    K.savedata(&quot;ch08_kernel&quot;, x=x, w=w_mh(x), d=d, Wd=Wd, roots=roots)
-    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2))
+def fig5():
+    &quot;&quot;&quot;Wilson &amp; Cowan Fig. 5: a hysteresis loop in E against P.&quot;&quot;&quot;
+    pars = dict(W.WC_HYST)
+    t, P, E = ramp(pars, -0.8, 0.8)
+    K.savedata(&quot;ch08_fig5&quot;, t=t, P=P, E=E)
+    fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.4), gridspec_kw={&quot;width_ratios&quot;: [1.25, 1]})
     ax = axs[0]
-    ax.fill_between(x, 0, w_mh(x), where=w_mh(x) &gt; 0, color=K.ACC2, alpha=0.25)
-    ax.fill_between(x, 0, w_mh(x), where=w_mh(x) &lt; 0, color=K.BLUE, alpha=0.25)
-    ax.plot(x, w_mh(x), color=K.INK, lw=2.2)
-    ax.axhline(0, color=K.GREY, lw=0.8)
-    ax.text(0, 0.55, &quot;near: excite&quot;, ha=&quot;center&quot;, color=K.ACC2, fontsize=11)
-    ax.text(4.2, -0.32, &quot;far: inhibit&quot;, ha=&quot;center&quot;, color=K.BLUE, fontsize=11)
-    ax.set_xlabel(&quot;distance $x - y$&quot;); ax.set_ylabel(&quot;$w(x - y)$&quot;); ax.set_title(&quot;a ‘Mexican hat’ connectivity&quot;)
+    folds, _ = plot_branch(ax, pars, (-0.8, 0.8), &quot;Wilson &amp; Cowan&#x27;s Figure 5: a hysteresis loop&quot;, emax=0.47)
+    up = slice(0, len(t) // 2); dn = slice(len(t) // 2, None)
+    ax.plot(P[up], E[up], color=K.ACC2, lw=1.6, alpha=0.85, label=&quot;slow ramp up&quot;)
+    ax.plot(P[dn], E[dn], color=K.BLUE, lw=1.6, alpha=0.85, label=&quot;slow ramp down&quot;)
+    for e, p in folds:
+        ax.annotate(f&quot;fold $P={p:.2f}$&quot;, (p, e), (p + (0.08 if p &gt; 0 else -0.05), e + (0.12 if p &gt; 0 else -0.1)),
+                    fontsize=9.5, color=K.BLUE, ha=&quot;left&quot; if p &gt; 0 else &quot;right&quot;,
+                    arrowprops=dict(arrowstyle=&quot;-&quot;, color=K.BLUE))
+    ax.legend(fontsize=8.5, loc=&quot;lower right&quot;)
     ax = axs[1]
-    ax.plot(d, Wd, color=K.INK, lw=2.2, label=&quot;$W(a) = \\int_0^{a} w(x)\\,dx$&quot;)
-    ax.axhline(THETA_B, color=K.ORANGE, lw=1.6, ls=&quot;--&quot;, label=f&quot;threshold $\\theta = {THETA_B}$&quot;)
-    for r, lab, col in zip(roots, [&quot;unstable (too narrow)&quot;, &quot;stable bump&quot;], [K.GREY, K.ACC2]):
-        ax.plot(r, THETA_B, &quot;o&quot;, ms=10, mfc=&quot;white&quot; if col == K.GREY else col, mec=K.INK, zorder=6)
-        ax.annotate(f&quot;{lab}\n$a = {r:.2f}$&quot;, (r, THETA_B), (r + 0.35, THETA_B - 0.27), fontsize=9.5, color=col,
-                    arrowprops=dict(arrowstyle=&quot;-&quot;, color=col))
-    ax.axhline(0, color=K.GREY, lw=0.8)
-    ax.set_xlabel(&quot;width of the active region $a$&quot;); ax.set_ylabel(&quot;input at the edge of the bump&quot;)
-    ax.set_title(&quot;Amari&#x27;s condition: $W(a) = \\theta$&quot;); ax.legend(fontsize=9, loc=&quot;upper right&quot;)
+    ax.plot(t, E, color=K.ACC2, lw=2, label=&quot;$E(t)$&quot;)
+    ax2 = ax.twinx()
+    ax2.plot(t, P, color=K.ORANGE, lw=1.4, ls=&quot;--&quot;); ax2.set_ylabel(&quot;input $P(t)$&quot;, color=K.ORANGE)
+    ax2.spines[&quot;right&quot;].set_visible(True)
+    ax.set_xlabel(&quot;time (units of $\\tau$)&quot;); ax.set_ylabel(&quot;$E$&quot;); ax.set_title(&quot;the same ramp in time&quot;)
     fig.tight_layout()
-    K.save(fig, &quot;ch08_kernel&quot;, wide=True)
-    print(&quot;bump widths&quot;, roots)
-    return roots
+    K.save(fig, &quot;ch08_fig5&quot;, wide=True)
+    print(&quot;fig5 folds&quot;, folds)
 
 
-def bump():
-    &quot;&quot;&quot;A brief localised stimulus leaves a self-sustained bump (working memory); a weaker one dies away.&quot;&quot;&quot;
-    N, L = 240, 30.0
-    dx = L / N; M = int(9 / dx)
-    rhs = &quot;-u[j]+k([j])+s*exp(-(([j]-120)*%g)^2)*heav(ton-t)&quot; % dx
-    txt = field_text(N, dx, M, f&quot;({A_MH}*exp(-x^2)-{C_MH}*exp(-(x/3)^2))&quot;, rhs,
-                     extra=f&quot;par b=50,th={THETA_B},s=1,ton=5&quot;, total=40, dt=0.02)
-    res = {}
-    for s in (0.12, 1.0):
-        t, o = run_field(txt, N, total=40, dt=0.02, nout=10, s=s)
-        res[s] = o[&quot;u&quot;]
-    xs = (np.arange(N) - N // 2) * dx
-    K.savedata(&quot;ch08_bump&quot;, t=t, x=xs, weak=res[0.12], strong=res[1.0])
-    fig, axs = plt.subplots(1, 3, figsize=(12.6, 4.2), gridspec_kw={&quot;width_ratios&quot;: [1, 1, 1.05]})
-    for ax, s, ttl in [(axs[0], 0.12, &quot;weak stimulus: fades&quot;), (axs[1], 1.0, &quot;strong stimulus: a bump persists&quot;)]:
-        im = ax.pcolormesh(t, xs, res[s], cmap=&quot;magma&quot;, shading=&quot;auto&quot;, vmin=-0.3, vmax=0.6, rasterized=True)
-        ax.axvline(5, color=&quot;w&quot;, lw=1, ls=&quot;--&quot;)
-        ax.set_xlabel(&quot;time&quot;); ax.set_title(ttl); ax.set_ylim(-8, 8)
-    axs[0].set_ylabel(&quot;position $x$&quot;)
-    fig.colorbar(im, ax=axs[1], label=&quot;$u(x, t)$&quot;, pad=0.02)
-    ax = axs[2]
-    u = res[1.0][:, -1]
-    ax.plot(xs, u, color=K.ACC2, lw=2.4, label=&quot;$u(x)$ at $t = 40$&quot;)
-    ax.axhline(THETA_B, color=K.ORANGE, ls=&quot;--&quot;, lw=1.4, label=&quot;threshold $\\theta$&quot;)
-    act = xs[u &gt; THETA_B]
-    if len(act):
-        ax.axvspan(act.min(), act.max(), color=K.ACC2, alpha=0.12)
-        print(&quot;simulated bump width&quot;, act.max() - act.min() + (x_dx := xs[1] - xs[0]))
-    ax.set_xlim(-8, 8); ax.set_xlabel(&quot;position $x$&quot;); ax.set_title(&quot;the bump: active where $u &gt; \\theta$&quot;); ax.legend(fontsize=9)
+def fig67():
+    &quot;&quot;&quot;Wilson &amp; Cowan Figs. 6-7: two hysteresis loops, and overlapping loops with three stable states.&quot;&quot;&quot;
+    fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.4))
+    f6, h6 = plot_branch(axs[0], W.WC_FIG6, (-0.6, 1.6), &quot;Figure 6: two separate loops&quot;, emax=0.49)
+    f7, h7 = plot_branch(axs[1], W.WC_FIG7, (-0.7, 1.0), &quot;Figure 7: three stable states at once&quot;, emax=0.49)
+    axs[0].legend(fontsize=9, loc=&quot;lower right&quot;)
+    eg, P, I, stab, _, _ = branch(W.WC_FIG7)
+    grid = np.linspace(-0.7, 1.0, 341)
+    counts = [sum(stab[j] for j in crossings(P - g, np.ones_like(P, bool))) for g in grid]
+    good = grid[np.array(counts) == 3]
+    print(&quot;P with three stable states:&quot;, good.min() if len(good) else None, good.max() if len(good) else None)
+    P0 = float(good[len(good) // 2]) if len(good) else 0.0
+    nst = 3 if len(good) else counts[len(grid) // 2]
+    axs[1].axvspan(good.min(), good.max(), color=K.ACC, alpha=0.12) if len(good) else None
+    axs[1].axvline(P0, color=K.GREY, lw=0.8, ls=&quot;:&quot;)
+    axs[1].text(0.23, 0.36, f&quot;{nst} stable states&quot;, fontsize=9.5, color=K.GREY, va=&quot;top&quot;)
     fig.tight_layout()
-    K.save(fig, &quot;ch08_bump&quot;, wide=True)
+    K.save(fig, &quot;ch08_fig67&quot;, wide=True)
+    print(&quot;fig6 folds&quot;, f6, &quot;hopf&quot;, h6); print(&quot;fig7 folds&quot;, f7, &quot;hopf&quot;, h7, &quot;stable at P=0&quot;, nst)
+    K.savedata(&quot;ch08_fig67&quot;, f6=np.array(f6), f7=np.array(f7), h7=np.array(h7) if h7 else np.zeros((0, 2)))
 
 
-def front():
-    &quot;&quot;&quot;Purely excitatory exponential kernel w = exp(-|x|)/2: a bistable field supports a travelling front with
-    speed c = (1 - 2 theta)/(2 theta) (Heaviside limit).&quot;&quot;&quot;
-    N, L = 400, 80.0
-    dx = L / N; M = int(12 / dx)
-    rhs = &quot;-u[j]+k([j])&quot;
-    txt = field_text(N, dx, M, &quot;0.5*exp(-abs(x))&quot;, rhs, extra=&quot;par b=200,th=0.3\ninit u[0..40]=1&quot;,
-                     total=30, dt=0.01, boundary=&quot;even&quot;)
-    thetas = [0.2, 0.25, 0.3, 0.35, 0.4]
-    speeds = []
-    xs = np.arange(N) * dx
-    keep = None
-    for th in thetas:
-        t, o = run_field(txt, N, total=30, dt=0.01, nout=10, th=th)
-        u = o[&quot;u&quot;]
-        pos = np.array([xs[np.where(u[:, k] &gt; th)[0].max()] if (u[:, k] &gt; th).any() else np.nan for k in range(len(t))])
-        sel = (t &gt; 8) &amp; (pos &lt; L - 10)
-        c = np.polyfit(t[sel], pos[sel], 1)[0]
-        speeds.append(c)
-        if th == 0.3:
-            keep = (t, u, pos)
-    speeds = np.array(speeds)
-    K.savedata(&quot;ch08_front&quot;, thetas=np.array(thetas), speeds=speeds, t=keep[0], x=xs, u=keep[1])
-    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2), gridspec_kw={&quot;width_ratios&quot;: [1.2, 1]})
-    ax = axs[0]
-    ax.pcolormesh(keep[0], xs, keep[1], cmap=&quot;magma&quot;, shading=&quot;auto&quot;, rasterized=True)
-    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;position $x$&quot;); ax.set_title(&quot;a front invades the resting field ($\\theta = 0.3$)&quot;)
-    ax = axs[1]
-    th = np.linspace(0.15, 0.45, 100)
-    ax.plot(th, (1 - 2 * th) / (2 * th), color=K.INK, lw=2, label=&quot;theory $c = (1 - 2\\theta)/2\\theta$&quot;)
-    ax.plot(thetas, speeds, &quot;o&quot;, ms=9, color=K.ACC2, mec=&quot;k&quot;, label=&quot;XPPAUT simulation&quot;)
-    ax.set_xlabel(&quot;threshold $\\theta$&quot;); ax.set_ylabel(&quot;front speed $c$&quot;); ax.legend(fontsize=9)
-    ax.set_title(&quot;front speed: theory and simulation&quot;)
-    fig.tight_layout()
-    K.save(fig, &quot;ch08_front&quot;, wide=True)
-    print(&quot;front speeds&quot;, dict(zip(thetas, speeds.round(3))), &quot;theory&quot;, [(1 - 2 * a) / (2 * a) for a in thetas])
-
-
-def pulse():
-    &quot;&quot;&quot;Add slow negative feedback (adaptation) v: the front&#x27;s back is pulled up and a travelling pulse forms
-    (Pinto &amp; Ermentrout 2001).&quot;&quot;&quot;
-    N, L = 400, 100.0
-    dx = L / N; M = int(12 / dx)
-    rhs = &quot;-u[j]+k([j])-v[j]&quot;
-    extra = f&quot;v[0..{N - 1}]&#x27;=eps*(bet*u[j]-v[j])\npar b=100,th=0.2,eps=0.03,bet=5\ninit u[0..20]=1&quot;
-    txt = field_text(N, dx, M, &quot;0.5*exp(-abs(x))&quot;, rhs, extra=extra, total=80, dt=0.02, boundary=&quot;even&quot;)
-    t, o = run_field(txt, N, names=(&quot;u&quot;, &quot;v&quot;), total=80, dt=0.02, nout=10)
-    xs = np.arange(N) * dx
-    K.savedata(&quot;ch08_pulse&quot;, t=t, x=xs, u=o[&quot;u&quot;], v=o[&quot;v&quot;])
-    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2), gridspec_kw={&quot;width_ratios&quot;: [1.2, 1]})
-    ax = axs[0]
-    ax.pcolormesh(t, xs, o[&quot;u&quot;], cmap=&quot;magma&quot;, shading=&quot;auto&quot;, rasterized=True)
-    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;position $x$&quot;); ax.set_title(&quot;with adaptation: a travelling pulse&quot;)
-    ax = axs[1]
-    k = int(0.6 * len(t))
-    ax.plot(xs, o[&quot;u&quot;][:, k], color=K.ACC2, lw=2.2, label=&quot;activity $u$&quot;)
-    ax.plot(xs, o[&quot;v&quot;][:, k], color=K.BLUE, lw=2.2, label=&quot;adaptation $v$&quot;)
-    ax.axhline(0.2, color=K.ORANGE, ls=&quot;--&quot;, lw=1.2, label=&quot;threshold&quot;)
-    ax.set_xlabel(&quot;position $x$&quot;); ax.set_title(f&quot;snapshot at $t = {t[k]:.0f}$: the pulse moves right&quot;); ax.legend(fontsize=9)
-    fig.tight_layout()
-    K.save(fig, &quot;ch08_pulse&quot;, wide=True)
-    act = (o[&quot;u&quot;] &gt; 0.2)
-    print(&quot;pulse active at end:&quot;, act[:, -1].sum(), &quot;cells; max u&quot;, o[&quot;u&quot;][:, -1].max())
-
-
-def bump_gif():
-    d = K.loaddata(&quot;ch08_bump&quot;)
-    t, x, U = d[&quot;t&quot;], d[&quot;x&quot;], d[&quot;strong&quot;]
-    fig, ax = plt.subplots(figsize=(6.6, 4.2))
-    ln, = ax.plot([], [], color=K.ACC2, lw=2.4)
-    ax.axhline(THETA_B, color=K.ORANGE, ls=&quot;--&quot;, lw=1.2)
-    stim, = ax.plot([], [], color=K.BLUE, lw=1.4, ls=&quot;:&quot;)
-    lab = ax.text(0.03, 0.95, &quot;&quot;, transform=ax.transAxes, va=&quot;top&quot;, fontsize=11, bbox=K.BOX)
-    ax.set_xlim(-8, 8); ax.set_ylim(-0.4, 1.3); ax.set_xlabel(&quot;position $x$&quot;); ax.set_ylabel(&quot;$u(x, t)$&quot;)
-    ax.set_title(&quot;a bump outlives its stimulus&quot;)
-    idx = np.r_[np.arange(0, len(t), 2)]
-
-    def upd(f):
-        k = idx[f]
-        ln.set_data(x, U[:, k])
-        stim.set_data(x, np.exp(-x ** 2) if t[k] &lt; 5 else np.full_like(x, np.nan))
-        lab.set_text(f&quot;$t = {t[k]:.1f}$&quot; + (&quot;  stimulus on&quot; if t[k] &lt; 5 else &quot;  stimulus off&quot;))
-    K.save_gif(fig, upd, len(idx), &quot;ch08_bumpgif&quot;, fps=12)
+def twopar():
+    &quot;&quot;&quot;Two-parameter map in (P, Q) for the oscillator parameters: fold curves (number of steady states changes)
+    and the Hopf curve (a steady state changes stability with complex eigenvalues).  Computed exactly from the
+    steady-state curve P(E) at each Q.&quot;&quot;&quot;
+    base = dict(W.WC_OSC)
+    Qs = np.linspace(-3.0, 1.5, 181)
+    eg = np.linspace(-0.02, min(0.48, W.wc_emax(base) - 1e-4), 3000)
+    F1, H = [], []
+    for Q in Qs:
+        q = dict(base); q[&quot;q&quot;] = float(Q)
+        P, I, tr, det = W.wc_branch_in_P(q, eg)
+        for j in turning(P):
+            F1.append((P[j], Q, eg[j]))
+        for j in crossings(tr, det &gt; 0):
+            H.append((P[j], Q, eg[j]))
+    F1 = np.array(F1); H = np.array(H)
+    K.savedata(&quot;ch08_twopar&quot;, folds=F1, hopf=H, Qs=Qs)
+    fig, ax = plt.subplots(figsize=(7.4, 5.6))
+    ax.plot(F1[:, 0], F1[:, 1], &quot;.&quot;, ms=2.5, color=K.BLUE, label=&quot;fold (saddle-node) curve&quot;)
+    ax.plot(H[:, 0], H[:, 1], &quot;.&quot;, ms=2.5, color=K.ORANGE, label=&quot;Hopf curve&quot;)
+    ax.plot(1.25, 0, &quot;*&quot;, ms=14, color=K.ACC2, mec=&quot;k&quot;, zorder=6, label=&quot;Figure 11 ($P = 1.25,\\ Q = 0$)&quot;)
+    for (px, py, txt, col) in [(1.45, -0.35, &quot;oscillations&quot;, K.ACC2), (-0.3, -1.6, &quot;three\nsteady states&quot;, K.BLUE),
+                               (2.8, -1.8, &quot;one stable\nsteady state&quot;, K.INK), (-0.6, 0.6, &quot;one stable\nsteady state (rest)&quot;, K.INK)]:
+        ax.text(px, py, txt, fontsize=10.5, color=col, ha=&quot;center&quot;, va=&quot;center&quot;)
+    ax.set_xlabel(&quot;input to excitatory cells $P$&quot;); ax.set_ylabel(&quot;input to inhibitory cells $Q$&quot;)
+    ax.set_title(&quot;a two-parameter map of the Wilson–Cowan oscillator&quot;)
+    ax.legend(fontsize=9, loc=&quot;lower right&quot;)
+    ax.set_xlim(-1, 5); ax.set_ylim(Qs[0], Qs[-1])
+    K.save(fig, &quot;ch08_twopar&quot;)
+    print(&quot;fold points&quot;, len(F1), &quot;hopf points&quot;, len(H))
+    print(&quot;hopf P range&quot;, H[:, 0].min() if len(H) else None, H[:, 0].max() if len(H) else None)
+    print(&quot;fold Q range&quot;, F1[:, 1].min(), F1[:, 1].max())
 
 
 if __name__ == &quot;__main__&quot;:
-    which = sys.argv[1:] or [&quot;kernel_fig&quot;, &quot;bump&quot;, &quot;front&quot;, &quot;pulse&quot;, &quot;bump_gif&quot;]
+    which = sys.argv[1:] or [&quot;nullslide&quot;, &quot;nullslide_gif&quot;, &quot;fig5&quot;, &quot;fig67&quot;, &quot;twopar&quot;]
     for w in which:
         globals()[w]()
 </code></pre></div></div>

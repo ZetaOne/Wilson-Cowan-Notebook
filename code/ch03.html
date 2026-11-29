@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch03.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch03">Read chapter</a>
 <a class="btn ghost" href="raw/ch03.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch03.py &middot; 102 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch03.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch03.py &middot; 153 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch03.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -712,107 +712,209 @@ footer a { color: var(--fg) }
 99
 100
 101
-102</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 3: Where the sigmoid comes from.&quot;&quot;&quot;
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 3: One population (flow on a line, bistability, hysteresis, saddle-nodes).&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import manimgx as m
 from deckkit import *  # noqa: F401,F403
-from scipy.stats import norm
+
+W, BETA, TH = 10.0, 1.0, 5.0
+
+
+def f(x):
+    return 1 / (1 + np.exp(-BETA * (x - TH)))
+
+
+def F(a, I):
+    return -a + f(W * a + I)
+
+
+def roots(I):
+    a = np.linspace(-0.05, 1.05, 4001)
+    v = F(a, I)
+    out = []
+    for k in np.where(np.diff(np.sign(v)) != 0)[0]:
+        lo, hi = a[k], a[k + 1]
+        for _ in range(50):
+            mid = 0.5 * (lo + hi)
+            if np.sign(F(lo, I)) * np.sign(F(mid, I)) &lt;= 0:
+                hi = mid
+            else:
+                lo = mid
+        r = 0.5 * (lo + hi)
+        slope = -1 + W * BETA * f(W * r + I) * (1 - f(W * r + I))
+        out.append((r, slope &lt; 0))
+    return out
 
 
 class Deck03(GeoDeck):
     chapter = &quot;Chapter 3&quot;
-    title = &quot;Where the Sigmoid Comes From&quot;
-    subtitle = &quot;Threshold distributions, f–I curves and the refractory factor&quot;
+    title = &quot;One Population&quot;
+    subtitle = &quot;A flow on a line: bistability, hysteresis and saddle-nodes&quot;
 
     def construct(self):
         self.title_card()
-        self.area_picture()
-        self.show_figure(&quot;ch03_thresholds&quot;, &quot;The shape of the threshold density sets the shape of the gain&quot;,
-                         &quot;One peak: one S. Two groups of cells: two steps.&quot;)
-        self.show_figure(&quot;ch03_gain&quot;, &quot;Checked on 150 simulated θ-neurons (XPPAUT)&quot;,
-                         &quot;The population rate is the average of the single-cell f–I curves.&quot;)
-        self.refractory_steps()
-        self.window()
-        self.show_figure(&quot;ch03_refractory&quot;, &quot;Wilson and Cowan&#x27;s Figure 3: integral equation vs ODE&quot;,
-                         &quot;The ODE (coarse-grained) misses the fast ringing but gets the steady state.&quot;)
-        self.recap([&quot;Cells have different thresholds; $f(x)$ = fraction whose threshold is below $x$&quot;,
-                    &quot;So the sigmoid is the cumulative distribution of thresholds: an area&quot;,
-                    &quot;Peaks of the density give inflection points of $f$&quot;,
-                    &quot;Refractory cells cannot fire: multiply by the sensitive fraction $1 - rE$&quot;])
+        self.equation()
+        self.crossings()
+        self.phase_line()
+        self.slide_input()
+        self.s_curve()
+        self.show_figure(&quot;ch03_switch&quot;, &quot;A memory: a pulse switches the population on, and it stays on&quot;)
+        self.show_figure(&quot;ch03_cusp&quot;, &quot;Two knobs, $I$ and $w$: the cusp&quot;,
+                         &quot;Inside the wedge: two stable states. The wedge closes at the cusp, $w = 4/\\beta$.&quot;)
+        self.recap([&quot;One population: $\\dot a = -a + f(wa + I)$, a flow on a line&quot;,
+                    &quot;Steady states: where $f(wa+I)$ crosses the diagonal $a$&quot;,
+                    &quot;Stable where the curve crosses from above to below; stable and unstable alternate&quot;,
+                    &quot;Changing $I$ slides the curve: pairs of steady states are born or die (saddle-node)&quot;,
+                    &quot;S-shaped curve of steady states $\\Rightarrow$ hysteresis: a memory of past input&quot;])
 
-    def area_picture(self):
-        h = heading(&quot;The gain function is an area&quot;)
-        top = plane((0, 10, 2), (0, 0.4, 0.2), width=9.0, height=2.3, at=pt(-0.6, 1.4), xlabel=&quot;\\theta&quot;, ylabel=&quot;p(\\theta)&quot;)
-        bot = plane((0, 10, 2), (0, 1, 0.5), width=9.0, height=2.3, at=pt(-0.6, -2.0), xlabel=&quot;x&quot;, ylabel=&quot;f(x)&quot;)
-        xs = np.linspace(0, 10, 400)
-        dens = norm.pdf(xs, 5, 1.2)
-        dcur = curve(top, np.column_stack([xs, dens]), color=TEAL, width=4)
-        self.play(m.FadeIn(h), m.Create(top), m.Create(bot), m.Create(dcur), run_time=1.2)
-        t1 = prose(&quot;thresholds vary\nfrom cell to cell&quot;, font_size=24, color=TEAL).move_to(pt(5.4, 1.6))
-        self.play(m.FadeIn(t1))
-        self.next_slide(&quot;density&quot;)
-        x = m.ValueTracker(0.5)
+    def equation(self):
+        self.steps(&quot;One excitatory population talking to itself&quot;, [
+            (r&quot;\dot a = -a + f(w\,a + I)&quot;, &quot;self-excitation $w$, outside input $I$&quot;),
+            (r&quot;\dot a = 0 \iff a = f(wa + I)&quot;, &quot;steady state: activity reproduces itself&quot;),
+            (r&quot;a \;=\; f(wa+I)&quot;, &quot;intersection of a line and an S-curve: draw both&quot;),
+        ])
 
-        def shade():
-            xv = x.get_value()
-            sel = xs &lt;= xv
-            if sel.sum() &lt; 2:
-                return m.VGroup()
-            pts = [top.c2p(xs[0], 0)] + [top.c2p(a, b) for a, b in zip(xs[sel], dens[sel])] + [top.c2p(xs[sel][-1], 0)]
-            return m.Polygon(*pts, fill_color=MAGENTA, fill_opacity=0.45, stroke_width=0)
-        sh = m.always_redraw(shade)
-        line = m.always_redraw(lambda: m.DashedLine(top.c2p(x.get_value(), 0), bot.c2p(x.get_value(), norm.cdf(x.get_value(), 5, 1.2)),
-                                                    color=YELLOW, stroke_width=2))
-        fc = m.always_redraw(lambda: curve(bot, np.column_stack([xs[xs &lt;= x.get_value()], norm.cdf(xs[xs &lt;= x.get_value()], 5, 1.2)]),
-                                           color=MAGENTA, width=4) if (xs &lt;= x.get_value()).sum() &gt; 1 else m.VGroup())
-        dd = m.always_redraw(lambda: dot(bot, (x.get_value(), norm.cdf(x.get_value(), 5, 1.2)), color=MAGENTA, r=0.09))
-        self.add(sh, line, fc, dd)
-        t2 = prose(&quot;input $x$: every cell whose\nthreshold is below $x$ fires.\nShaded area = $f(x)$&quot;, font_size=22, color=MAGENTA, width=3.4).move_to(pt(5.3, -1.6))
+    def crossings(self):
+        h = heading(&quot;Steady states: where the S-curve meets the diagonal&quot;)
+        ax = plane((0, 1, 0.5), (0, 1, 0.5), width=5.4, height=5.4, at=pt(-3.3, -0.5), xlabel=&quot;a&quot;, ylabel=&quot;&quot;)
+        diag = curve(ax, np.array([[0, 0], [1, 1]]), color=MUTED, width=3)
+        lab_d = prose(&quot;$a$&quot;, font_size=26, color=MUTED).next_to(ax.c2p(1, 1), m.RIGHT, buff=0.1)
+        aa = np.linspace(0, 1, 300)
+        S = curve(ax, np.column_stack([aa, f(W * aa + 0.0)]), color=TEAL, width=4)
+        lab_s = prose(&quot;$f(wa+I)$&quot;, font_size=26, color=TEAL).next_to(ax.c2p(0.95, 1.0), m.UP, buff=0.05)
+        self.play(m.FadeIn(h), m.Create(ax), m.Create(diag), m.FadeIn(lab_d), run_time=1.0)
+        self.play(m.Create(S), m.FadeIn(lab_s), run_time=1.2)
+        dots = m.VGroup(*[m.Dot(ax.c2p(r, r), radius=0.11, color=YELLOW if st else m.BLACK, stroke_color=YELLOW, stroke_width=3)
+                          for r, st in roots(0.0)])
+        self.play(m.FadeIn(dots))
+        t = prose(&quot;three crossings at $I = 0$:\nlow, middle, high.\nWhich are stable?&quot;, font_size=28).move_to(pt(3.4, 1.2))
+        self.play(m.FadeIn(t))
+        self.next_slide(&quot;three crossings&quot;)
+        t2 = prose(&quot;Above the diagonal: $f &gt; a$, so $a$ grows.\nBelow: $a$ shrinks.\nFilled = stable, open = unstable.&quot;, font_size=26, color=YELLOW).move_to(pt(3.4, -1.4))
         self.play(m.FadeIn(t2))
-        self.play(x.animate.set_value(9.8), run_time=7, rate_func=m.linear)
-        self.wait(BEAT)
-        self.next_slide(&quot;area grows into a sigmoid&quot;)
-        msg = prose(&quot;steepest where the\ndensity peaks:\nthe inflection point&quot;, font_size=22, color=YELLOW).move_to(pt(5.3, 0.0))
-        self.play(m.FadeIn(msg))
         self.wait(HOLD)
-        self.next_slide(&quot;inflection&quot;)
+        self.next_slide(&quot;stability rule&quot;)
         self.clear()
 
-    def refractory_steps(self):
-        self.steps(&quot;Who is able to fire? The refractory factor&quot;, [
-            (r&quot;\int_{t-r}^{t} E(t&#x27;)\,dt&#x27;&quot;, &quot;fraction that fired in the last $r$: still refractory&quot;),
-            (r&quot;1 - \int_{t-r}^{t} E(t&#x27;)\,dt&#x27;&quot;, &quot;the sensitive fraction&quot;),
-            (r&quot;E(t+\tau) = \Big[1 - \int_{t-r}^{t}E\Big]\,\mathcal S(x)&quot;, &quot;sensitive $\\times$ above threshold&quot;),
-            (r&quot;\approx (1 - rE)\,\mathcal S(x)&quot;, &quot;if $E$ changes slowly over $r$ (next slide)&quot;),
-        ], eq_size=38)
-
-    def window(self):
-        h = heading(&quot;Why the integral becomes $r\\,E(t)$: area = height $\\times$ width&quot;)
-        ax = plane((0, 10, 2), (0, 1, 0.5), width=9.0, height=4.0, at=pt(-0.6, -0.2), xlabel=&quot;t&quot;, ylabel=&quot;E&quot;)
-        ts = np.linspace(0, 10, 500)
-        E = 0.45 + 0.25 * np.sin(0.45 * ts) + 0.05 * np.sin(2.3 * ts)
-        self.play(m.FadeIn(h), m.Create(ax), m.Create(curve(ax, np.column_stack([ts, E]), color=TEAL, width=4)), run_time=1.2)
-        r = 1.2
-        tt = m.ValueTracker(2.0)
-
-        def area():
-            t1 = tt.get_value(); sel = (ts &gt;= t1 - r) &amp; (ts &lt;= t1)
-            pts = [ax.c2p(t1 - r, 0)] + [ax.c2p(a, b) for a, b in zip(ts[sel], E[sel])] + [ax.c2p(t1, 0)]
-            return m.Polygon(*pts, fill_color=MAGENTA, fill_opacity=0.45, stroke_width=0)
-        def rect():
-            t1 = tt.get_value(); e = np.interp(t1, ts, E)
-            return m.Polygon(ax.c2p(t1 - r, 0), ax.c2p(t1, 0), ax.c2p(t1, e), ax.c2p(t1 - r, e), stroke_color=YELLOW, stroke_width=3, fill_opacity=0)
-        A = m.always_redraw(area); R = m.always_redraw(rect)
-        self.add(A); self.next_slide(&quot;area&quot;)
-        self.add(R)
-        t = prose(&quot;magenta: the exact area. yellow box: $r \\times E(t)$.\nThey agree when $E$ barely changes during $r$ (quasi-stationarity).&quot;, font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+    def phase_line(self):
+        h = heading(&quot;The same thing as a flow on a line: $\\dot a$ against $a$&quot;)
+        ax = plane((0, 1, 0.5), (-0.4, 0.4, 0.2), width=9.0, height=4.0, at=pt(-0.6, -0.1), xlabel=&quot;a&quot;, ylabel=&quot;\\dot a&quot;)
+        aa = np.linspace(0, 1, 400)
+        g = curve(ax, np.column_stack([aa, F(aa, 0.0)]), color=TEAL, width=4)
+        self.play(m.FadeIn(h), m.Create(ax), m.Create(g), run_time=1.2)
+        arr = flow_arrows(ax, np.linspace(0.04, 0.96, 18), lambda a: F(a, 0.0))
+        self.play(m.LaggedStart(*[m.GrowArrow(a) for a in arr], lag_ratio=0.05), run_time=1.6)
+        dots = m.VGroup(*[m.Dot(ax.c2p(r, 0), radius=0.12, color=YELLOW if st else m.BLACK, stroke_color=YELLOW, stroke_width=3)
+                          for r, st in roots(0.0)])
+        self.play(m.FadeIn(dots))
+        t = prose(&quot;arrows point towards the outer crossings and away from the middle one:\nthe middle state is a threshold between the low and high states&quot;, font_size=26, color=YELLOW).to_edge(m.DOWN, buff=0.2)
         self.play(m.FadeIn(t))
-        self.play(tt.animate.set_value(9.5), run_time=6, rate_func=m.linear)
         self.wait(HOLD)
-        self.next_slide(&quot;window slides&quot;)
+        self.next_slide(&quot;phase line&quot;)
+        self.clear()
+
+    def slide_input(self):
+        h = heading(&quot;Turn the input knob: the S-curve slides sideways&quot;)
+        ax = plane((0, 1, 0.5), (0, 1, 0.5), width=5.4, height=5.4, at=pt(-3.3, -0.5), xlabel=&quot;a&quot;, ylabel=&quot;&quot;)
+        diag = curve(ax, np.array([[0, 0], [1, 1]]), color=MUTED, width=3)
+        self.play(m.FadeIn(h), m.Create(ax), m.Create(diag), run_time=1.0)
+        I = m.ValueTracker(-4.0)
+        aa = np.linspace(0, 1, 300)
+        S = m.always_redraw(lambda: curve(ax, np.column_stack([aa, f(W * aa + I.get_value())]), color=TEAL, width=4))
+        dots = m.always_redraw(lambda: m.VGroup(*[m.Dot(ax.c2p(r, r), radius=0.11, color=YELLOW if st else m.BLACK,
+                                                        stroke_color=YELLOW, stroke_width=3) for r, st in roots(I.get_value())]))
+        lab = m.always_redraw(lambda: prose(f&quot;$I = {I.get_value():+.2f}$, {len(roots(I.get_value()))} steady state&quot; +
+                                            (&quot;s&quot; if len(roots(I.get_value())) &gt; 1 else &quot;&quot;), font_size=30).move_to(pt(3.5, 1.5)))
+        self.add(S, dots, lab)
+        self.next_slide(&quot;start low input&quot;)
+        self.play(I.animate.set_value(4.0), run_time=7, rate_func=m.linear)
+        self.next_slide(&quot;slide up&quot;)
+        t = prose(&quot;At $I \\approx \\pm 1.8$ the curve just touches the diagonal:\ntwo steady states merge and vanish.\nThis is a saddle-node (fold) bifurcation.&quot;, font_size=26, color=YELLOW).move_to(pt(3.5, -1.2))
+        self.play(m.FadeIn(t))
+        self.play(I.animate.set_value(-4.0), run_time=7, rate_func=m.linear)
+        self.wait(BEAT)
+        self.next_slide(&quot;saddle node&quot;)
+        self.clear()
+
+    def s_curve(self):
+        d = data(&quot;ch03_ramp&quot;)
+        h = heading(&quot;Stack the steady states for every $I$: the S-curve, and hysteresis&quot;)
+        ax = plane((-4, 4, 2), (0, 1, 0.5), width=8.0, height=4.2, at=pt(-1.4, -0.1), xlabel=&quot;I&quot;, ylabel=&quot;a^*&quot;)
+        a = np.linspace(1e-4, 1 - 1e-4, 3000)
+        Ia = TH - np.log(1 / a - 1) / BETA - W * a
+        st = W * BETA * a * (1 - a) &lt; 1
+        stab = curve(ax, np.column_stack([np.where(st, Ia, np.nan), a]), color=INK, width=4)
+        uns = m.DashedVMobject(curve(ax, np.column_stack([np.where(~st, Ia, np.nan), a]), color=INK, width=2.5), num_dashes=40)
+        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
+        # stable branches drawn piecewise (np.nan splits)
+        lo = a &lt; 0.5
+        b1 = curve(ax, np.column_stack([Ia[st &amp; lo], a[st &amp; lo]]), color=INK, width=4)
+        b2 = curve(ax, np.column_stack([Ia[st &amp; ~lo], a[st &amp; ~lo]]), color=INK, width=4)
+        mid = m.DashedVMobject(curve(ax, np.column_stack([Ia[~st], a[~st]]), color=INK, width=2.5), num_dashes=30)
+        self.play(m.Create(b1), m.Create(b2), m.Create(mid), run_time=1.6)
+        t = prose(&quot;solid: stable\ndashed: unstable\n(thresholds)&quot;, font_size=24, color=MUTED).move_to(pt(5.4, 0.6))
+        self.play(m.FadeIn(t))
+        self.next_slide(&quot;S curve&quot;)
+        X = np.column_stack([d[&quot;I&quot;], d[&quot;A&quot;]])[::10]
+        self.trace(ax, X, color=MAGENTA, run_time=8, width=3)
+        t2 = prose(&quot;ramp $I$ up: stay low until the low state dies, then jump up.\nramp down: stay high until the high state dies.\nIn between, the state remembers the past.&quot;, font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.1)
+        self.play(m.FadeIn(t2))
+        self.wait(HOLD)
+        self.next_slide(&quot;hysteresis&quot;)
         self.clear()
 </code></pre></div></div>
 </div>

@@ -48,7 +48,7 @@
           c ? "Chapter " + esc(c[0]) + " · " + esc(c[1]) : esc(h.chapter)) + "</div>");
         last = ch;
       }
-      out.push('<a class="hli b-' + esc(h.color) + '" href="notebook.html#hl-' + esc(h.id) + '"><span class="q">' +
+      out.push('<a class="hli b-' + esc(h.color) + '" href="wilson-cowan.html#hl-' + esc(h.id) + '"><span class="q">' +
         esc(h.exact.length > 260 ? h.exact.slice(0, 260) + "…" : h.exact) + "</span>" +
         (h.note ? '<span class="n">' + esc(h.note) + "</span>" : "") + "</a>");
     });

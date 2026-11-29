@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>deckkit.py</h1><p></p>
 <div class="row">
 <a class="btn ghost" href="raw/deckkit.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>deckkit.py &middot; 333 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/deckkit.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>deckkit.py &middot; 334 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/deckkit.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -943,7 +943,8 @@ footer a { color: var(--fg) }
 330
 331
 332
-333</pre><pre><code class="language-python">&quot;&quot;&quot;Shared helpers for the Wilson–Cowan chapter decks (ManimGX + Manim Slides via sciviz).
+333
+334</pre><pre><code class="language-python">&quot;&quot;&quot;Shared helpers for the Wilson–Cowan chapter decks (ManimGX + Manim Slides via sciviz).
 
 Each chapter deck is one Scene in scripts/wilson-cowan/decks/chNN.py, rendered with
     .venv/bin/python -m sciviz render wc-chNN scripts/wilson-cowan/decks/chNN.py DeckNN
@@ -998,9 +999,10 @@ def tex(*parts: str, font_size: float = 40, **kw) -&gt; m.MathTex:
 
 def prose(text: str, font_size: float = 28, color=INK, width: float | None = None) -&gt; m.VGroup:
     &quot;&quot;&quot;Left-aligned lines that may contain $maths$ (lines split at \\n).&quot;&quot;&quot;
-    lines = [m.Tex(line, font_size=1.3 * font_size, color=color) for line in text.split(&quot;\n&quot;)]
+    lines = [m.Tex(line, font_size=1.3 * font_size, color=color) for line in text.split(&quot;\n&quot;) if line.strip()]
     g = m.VGroup(*lines).arrange(m.DOWN, aligned_edge=m.LEFT, buff=0.14)
-    if width and g.width &gt; width:
+    width = width or 13.0
+    if g.width &gt; width:
         g.scale_to_fit_width(width)
     return g
 

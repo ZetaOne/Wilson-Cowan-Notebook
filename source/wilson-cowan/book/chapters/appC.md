@@ -3,35 +3,35 @@
 | symbol | meaning | first used |
 |---|---|---|
 | $a_i$, $a(t)$ | activity of population $i$ (fraction active, or rate) | 1 |
-| $s_i$ | input (synaptic drive) to population $i$ | 1, 4 |
-| $f$, $\mathcal S$ | gain (activation) function; Wilson–Cowan's shifted logistic $\mathcal S(x) = 1/(1+e^{-a(x-\theta)}) - 1/(1+e^{a\theta})$ | 1, 3 |
-| $\beta$ or $a$, $\theta$ | steepness and threshold of a sigmoid | 2, 3 |
+| $s_i$ | input (synaptic drive) to population $i$ | 1, 5 |
+| $f$, $\mathcal S$ | gain (activation) function; Wilson–Cowan's shifted logistic $\mathcal S(x) = 1/(1+e^{-a(x-\theta)}) - 1/(1+e^{a\theta})$ | 1, 4 |
+| $\beta$ or $a$, $\theta$ | steepness and threshold of a sigmoid | 3, 4 |
 | $w_{ij}$, $W$ | connection weight from population $j$ to $i$ | 1 |
-| $r$, $k$ | refractory period; maximum of the sigmoid ($k = \max\mathcal S$) | 3, 4 |
-| $E$, $I$ | excitatory and inhibitory activities | 4 |
-| $c_1, c_2, c_3, c_4$ | E→E, I→E, E→I, I→I connection strengths | 4 |
-| $P$, $Q$ | external inputs to $E$ and $I$ | 4 |
-| $\tau$, $\tau_E$, $\tau_I$ | time constants | 1, 4 |
-| $J$, $\operatorname{tr}J$, $\det J$ | Jacobian, its trace and determinant | 5 |
-| $T$, $\vartheta$ | period of a limit cycle; phase | 6 |
-| $u(x, t)$, $w(x - y)$ | neural field; spatial connectivity kernel | 8 |
-| $W(a) = \int_0^a w$ | integrated kernel (Amari's bump condition) | 8 |
-| $\hat w(k)$, $\lambda(k)$, $k_c$ | Fourier transform of $w$; growth rate; critical wavenumber | 9 |
-| $\gamma = f'(u_0)$ | gain at a uniform state | 9 |
-| $L(\vec u)$ | Lyapunov (energy) function | 11 |
-| $\vec\xi^{\,\mu}$, $m_\mu$ | stored pattern; overlap with it | 11 |
-| $\eta(s)$, $\kappa(s)$, $\hat t$ | refractory and response kernels; last spike time | 12 |
-| $A(t)$ | population activity (spikes per neuron per unit time) | 12 |
-| $\theta_i$, $F(\theta, s)$ | phase of a spiking neuron; its speed | 13 |
-| $\eta_i(\theta, t)$ | phase density (Klimontovich) | 13 |
-| $\eta_0$, $\Delta$ | centre and half-width of the Lorentzian distribution of excitabilities | 12, 13 |
-| $r$, $v$ | rate and mean voltage in the MPR equations | 13 |
-| $N$ | number of neurons | 1, 14 |
-| $F(a)$, $G(a)$ | drift and diffusion of the stochastic population | 14 |
-| $C$, $\sigma^2$ | covariance / variance | 14, 15 |
-| $\Phi(a)$ | quasi-potential | 14 |
-| $S$, $\epsilon$ | action; small parameter ($1/N$) | 15 |
-| $\Gamma[a]$, $\Gamma[a, C]$ | effective actions | 15 |
+| $r$, $k$ | refractory period; maximum of the sigmoid ($k = \max\mathcal S$) | 4, 5 |
+| $E$, $I$ | excitatory and inhibitory activities | 5 |
+| $c_1, c_2, c_3, c_4$ | E→E, I→E, E→I, I→I connection strengths | 5 |
+| $P$, $Q$ | external inputs to $E$ and $I$ | 5 |
+| $\tau$, $\tau_E$, $\tau_I$ | time constants | 1, 5 |
+| $J$, $\operatorname{tr}J$, $\det J$ | Jacobian, its trace and determinant | 6 |
+| $T$, $\vartheta$ | period of a limit cycle; phase | 7 |
+| $u(x, t)$, $w(x - y)$ | neural field; spatial connectivity kernel | 9 |
+| $W(a) = \int_0^a w$ | integrated kernel (Amari's bump condition) | 9 |
+| $\hat w(k)$, $\lambda(k)$, $k_c$ | Fourier transform of $w$; growth rate; critical wavenumber | 10 |
+| $\gamma = f'(u_0)$ | gain at a uniform state | 10 |
+| $L(\vec u)$ | Lyapunov (energy) function | 12 |
+| $\vec\xi^{\,\mu}$, $m_\mu$ | stored pattern; overlap with it | 12 |
+| $\eta(s)$, $\kappa(s)$, $\hat t$ | refractory and response kernels; last spike time | 13 |
+| $A(t)$ | population activity (spikes per neuron per unit time) | 13 |
+| $\theta_i$, $F(\theta, s)$ | phase of a spiking neuron; its speed | 14 |
+| $\eta_i(\theta, t)$ | phase density (Klimontovich) | 14 |
+| $\eta_0$, $\Delta$ | centre and half-width of the Lorentzian distribution of excitabilities | 13, 14 |
+| $r$, $v$ | rate and mean voltage in the MPR equations | 14 |
+| $N$ | number of neurons | 1, 15 |
+| $F(a)$, $G(a)$ | drift and diffusion of the stochastic population | 15 |
+| $C$, $\sigma^2$ | covariance / variance | 15, 16 |
+| $\Phi(a)$ | quasi-potential | 15 |
+| $S$, $\epsilon$ | action; small parameter ($1/N$) | 16 |
+| $\Gamma[a]$, $\Gamma[a, C]$ | effective actions | 16 |
 
 ## Glossary
 

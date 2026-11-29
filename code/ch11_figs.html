@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch11_figs.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch11">Read chapter</a>
 <a class="btn ghost" href="raw/ch11_figs.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch11_figs.py &middot; 163 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch11_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch11_figs.py &middot; 162 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch11_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -772,168 +772,166 @@ footer a { color: var(--fg) }
 159
 160
 161
-162
-163</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 11 figures: STM models, the Cohen-Grossberg/Hopfield energy, and associative memory.
+162</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 11 figures: before Wilson and Cowan (McCulloch-Pitts, Shimbel-Rapoport, Beurle, Griffith).
 Run:  .venv/bin/python scripts/wilson-cowan/figs/ch11_figs.py [name ...]&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, FancyArrowPatch
 import wc_lib as W
 import figkit as K
 
-# two-unit STM network  u&#x27; = -u + W f(u) + I,  f logistic, W symmetric (mutual inhibition)
-B = 1.0
-W2 = np.array([[0.0, -8.0], [-8.0, 0.0]])
-I2 = np.array([4.0, 4.0])
+MILESTONES = [
+    (1943, &quot;McCulloch &amp; Pitts&quot;, &quot;threshold neurons compute logic&quot;),
+    (1948, &quot;Shimbel &amp; Rapoport&quot;, &quot;statistical theory\nof the nervous system&quot;),
+    (1956, &quot;Beurle&quot;, &quot;first neural field\n(excitatory only)&quot;),
+    (1963, &quot;Griffith&quot;, &quot;inhibition stabilises activity;\nreaction–diffusion field&quot;),
+    (1966, &quot;Grossberg&quot;, &quot;continuous memory\nmodels (STM)&quot;),
+    (1972, &quot;Wilson &amp; Cowan&quot;, &quot;E and I populations&quot;),
+    (1973, &quot;Wilson &amp; Cowan&quot;, &quot;the spatial version&quot;),
+    (1975, &quot;Feldman &amp; Cowan&quot;, &quot;derivation under\nquasi-stationarity&quot;),
+    (1977, &quot;Amari&quot;, &quot;local excitation,\nlateral inhibition&quot;),
+    (1983, &quot;Cohen &amp; Grossberg&quot;, &quot;Lyapunov function&quot;),
+    (1995, &quot;Gerstner&quot;, &quot;spike-response formalism&quot;),
+    (2007, &quot;Buice, Chow, Cowan&quot;, &quot;beyond mean field:\nfluctuations&quot;),
+]
 
 
-def f(u):
-    return 1 / (1 + np.exp(-B * u))
+def timeline():
+    fig, ax = plt.subplots(figsize=(12.6, 5.6))
+    ax.axhline(0, color=K.INK, lw=2)
+    levels = {1943: 1.0, 1948: -1.0, 1956: 1.0, 1963: -1.0, 1966: 1.9, 1972: -1.9, 1973: 2.8, 1975: -2.8,
+              1977: 1.0, 1983: -1.0, 1995: 1.0, 2007: -1.0}
+    for k, (yr, who, what) in enumerate(MILESTONES):
+        h = levels[yr]; up = 1 if h &gt; 0 else -1
+        xt = yr + {1972: -4.5, 1975: 2.0}.get(yr, 0)
+        col = K.ACC2 if &quot;Wilson&quot; in who else (K.BLUE if yr &lt; 1972 else K.ORANGE)
+        ax.plot([yr, yr], [0, h - 0.08 * up], color=col, lw=1.2)
+        ax.plot(yr, 0, &quot;o&quot;, color=col, ms=7, zorder=5)
+        ax.text(xt, h, f&quot;{yr}  {who}\n{what}&quot;, ha=&quot;center&quot;, va=&quot;bottom&quot; if up &gt; 0 else &quot;top&quot;, fontsize=8.6, color=col)
+    ax.set_xlim(1936, 2014); ax.set_ylim(-3.9, 3.9); ax.axis(&quot;off&quot;)
+    ax.set_title(&quot;milestones on the way to (and beyond) the activity equations (after the review&#x27;s Table 1)&quot;)
+    K.save(fig, &quot;ch11_timeline&quot;, wide=True)
 
 
-def energy2(u1, u2):
-    a1, a2 = f(u1), f(u2)
-    ent = lambda a: (a * np.log(a) + (1 - a) * np.log(1 - a)) / B   # int_0^a f^{-1}, up to a constant
-    return -0.5 * (W2[0, 1] * a1 * a2 * 2) - I2[0] * a1 - I2[1] * a2 + ent(a1) + ent(a2)
+def mcculloch_pitts():
+    &quot;&quot;&quot;Threshold units as logic gates: output 1 if  sum w_i x_i &gt;= h.&quot;&quot;&quot;
+    fig, axs = plt.subplots(1, 3, figsize=(12.0, 3.8))
+    gates = [(&quot;AND&quot;, [1, 1], 2), (&quot;OR&quot;, [1, 1], 1), (&quot;NOT&quot;, [-1], 0)]
+    for ax, (name, w, h) in zip(axs, gates):
+        ax.add_patch(Circle((2.2, 1.0), 0.45, fc=K.ACC2, alpha=0.15, ec=K.ACC2, lw=2))
+        ax.text(2.2, 1.0, f&quot;$h={h}$&quot;, ha=&quot;center&quot;, va=&quot;center&quot;, fontsize=12)
+        ys = [1.6, 0.4] if len(w) == 2 else [1.0]
+        for y, wi, lab in zip(ys, w, [&quot;$x_1$&quot;, &quot;$x_2$&quot;]):
+            ax.add_patch(FancyArrowPatch((0.5, y), (1.75, 1.0 + (y - 1.0) * 0.3), arrowstyle=&quot;-|&gt;&quot; if wi &gt; 0 else &quot;-[&quot;,
+                                         mutation_scale=14, lw=1.8, color=K.ACC2 if wi &gt; 0 else K.BLUE))
+            ax.text(0.35, y, lab, ha=&quot;right&quot;, va=&quot;center&quot;, fontsize=13)
+            ax.text(1.05, y + (0.12 if y &gt;= 1 else -0.18), f&quot;$w={wi:+d}$&quot;, fontsize=10, color=K.GREY)
+        ax.add_patch(FancyArrowPatch((2.65, 1.0), (3.4, 1.0), arrowstyle=&quot;-|&gt;&quot;, mutation_scale=14, lw=1.8, color=K.INK))
+        ax.text(3.5, 1.0, &quot;$y$&quot;, va=&quot;center&quot;, fontsize=13)
+        # truth table
+        rows = [(a, b) for a in (0, 1) for b in (0, 1)] if len(w) == 2 else [(0,), (1,)]
+        txt = (&quot;$x_1\\ x_2\\ |\\ y$\n&quot; if len(w) == 2 else &quot;$x\\ |\\ y$\n&quot;)
+        for r in rows:
+            y = int(sum(wi * xi for wi, xi in zip(w, r)) &gt;= h)
+            txt += &quot;  &quot;.join(str(v) for v in r) + f&quot;  |  {y}\n&quot;
+        ax.text(4.2, 1.0, txt, va=&quot;center&quot;, fontsize=10.5, family=&quot;monospace&quot;)
+        ax.set_xlim(0, 5.6); ax.set_ylim(0, 2.1); ax.axis(&quot;off&quot;); ax.set_title(name)
+    fig.suptitle(&quot;McCulloch–Pitts units: fire ($y = 1$) when $\\sum_i w_i x_i \\geq h$&quot;, fontsize=12.5)
+    fig.tight_layout()
+    K.save(fig, &quot;ch11_mcp&quot;, wide=True)
 
 
-TWO = f&quot;&quot;&quot;# two-unit STM network with symmetric mutual inhibition
-f(u)=1/(1+exp(-b*u))
-u1&#x27;=-u1+w12*f(u2)+i1
-u2&#x27;=-u2+w21*f(u1)+i2
-par b={B},w12={W2[0, 1]},w21={W2[1, 0]},i1={I2[0]},i2={I2[1]}
-init u1=0.1,u2=0
-@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.02,total=20
+BEURLE = &quot;&quot;&quot;# Beurle: purely excitatory, a cell needs q coincident inputs (Hill-type accelerating gain), refractory factor
+g(a)=(k*a)^q/(1+(k*a)^q)
+a&#x27;=-a+(1-a)*g(a)
+par k=4,q=4
+init a=0.1
+@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.02,total=15
+done
+&quot;&quot;&quot;
+GRIFFITH = &quot;&quot;&quot;# Griffith: a sigmoidal gain with a spontaneous level; stable low activity is possible
+g(a)=1/(1+exp(-b*(w*a-th)))
+a&#x27;=-a+(1-a)*g(a)
+par b=8,w=1.6,th=0.45
+init a=0.1
+@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.02,total=15
 done
 &quot;&quot;&quot;
 
 
-def energy_fig():
-    m = W.load_text(TWO)
-    g = np.linspace(-6, 6, 300)
-    U1, U2 = np.meshgrid(g, g)
-    E = energy2(U1, U2)
-    starts = [(-4, -3), (-3, -4.5), (5, 4.5), (4.5, 5.5), (0.5, -5), (-5, 0.4), (2, 2.3), (-1, -1.2), (5.5, -1), (-1, 5.5)]
-    paths = []
-    for u0 in starts:
-        m.set(u1=float(u0[0]), u2=float(u0[1]), w12=W2[0, 1], w21=W2[1, 0])
-        tr = m.run(total=20, dt=0.02)
-        paths.append(np.column_stack([tr.t, tr[&quot;u1&quot;], tr[&quot;u2&quot;]]))
-    K.savedata(&quot;ch11_energy&quot;, g=g, E=E, paths=np.array([p for p in paths]))
-    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.8), gridspec_kw={&quot;width_ratios&quot;: [1.1, 1]})
-    ax = axs[0]
-    cs = ax.contourf(g, g, E, levels=30, cmap=&quot;Blues_r&quot;, alpha=0.85)
-    ax.contour(g, g, E, levels=30, colors=&quot;w&quot;, linewidths=0.3)
-    fig.colorbar(cs, ax=ax, label=&quot;energy $L(\\vec u)$&quot;, pad=0.02)
-    for p, col in zip(paths, plt.cm.autumn(np.linspace(0, 0.9, len(paths)))):
-        ax.plot(p[:, 1], p[:, 2], color=col, lw=1.8)
-        ax.plot(p[0, 1], p[0, 2], &quot;o&quot;, ms=4, color=col)
-    ax.set_xlabel(&quot;$u_1$&quot;); ax.set_ylabel(&quot;$u_2$&quot;); ax.set_title(&quot;symmetric weights: trajectories run downhill&quot;)
-    ax.set_xlim(-6, 6); ax.set_ylim(-6, 6)
-    ax = axs[1]
-    for p, col in zip(paths, plt.cm.autumn(np.linspace(0, 0.9, len(paths)))):
-        ax.plot(p[:, 0], energy2(p[:, 1], p[:, 2]), color=col, lw=1.8)
-    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;$L(\\vec u(t))$&quot;); ax.set_title(&quot;the energy never increases&quot;)
+def beurle_griffith():
+    fig, axs = plt.subplots(2, 2, figsize=(11.4, 7.6))
+    aa = np.linspace(0, 0.6, 600)
+    for col, (txt, name, gfun) in enumerate([
+            (BEURLE, &quot;Beurle (1956): excitation only&quot;, lambda a: (4 * a) ** 4 / (1 + (4 * a) ** 4)),
+            (GRIFFITH, &quot;Griffith (1963): a stable spontaneous state&quot;, lambda a: 1 / (1 + np.exp(-8 * (1.6 * a - 0.45))))]):
+        ax = axs[0, col]
+        rhs = -aa + (1 - aa) * gfun(aa)
+        ax.plot(aa, rhs, color=K.INK, lw=2.2)
+        ax.axhline(0, color=K.GREY, lw=0.8)
+        z = np.where(np.diff(np.sign(rhs)) != 0)[0]
+        pts = [aa[j] for j in z]
+        if rhs[0] == 0 or abs(rhs[0]) &lt; 1e-9:
+            pts = [0.0] + pts
+        for p in pts:
+            j = min(int(np.searchsorted(aa, p)) + 1, len(aa) - 2)
+            slope = (rhs[j + 1] - rhs[j - 1]) / (aa[j + 1] - aa[j - 1]) if p &gt; 0 else -1
+            ax.plot(p, 0, &quot;o&quot;, ms=10, mfc=K.ACC if slope &lt; 0 else &quot;white&quot;, mec=K.INK, mew=1.6, zorder=6)
+        # flow arrows on the axis
+        for xa in np.linspace(0.03, 0.57, 10):
+            v = np.interp(xa, aa, rhs)
+            ax.annotate(&quot;&quot;, (xa + 0.025 * np.sign(v), 0), (xa, 0), arrowprops=dict(arrowstyle=&quot;-|&gt;&quot;, color=K.ORANGE, lw=1.4))
+        ax.set_xlabel(&quot;activity $A$&quot;); ax.set_ylabel(&quot;$\\dot A = -A + (1 - A)\\,g(A)$&quot;); ax.set_title(name)
+        m = W.load_text(txt)
+        ax = axs[1, col]
+        for a0 in np.linspace(0.0, 0.5, 11):
+            m.set(a=float(a0)); tr = m.run(total=15, dt=0.02)
+            ax.plot(tr.t, tr[&quot;a&quot;], color=plt.cm.viridis(a0 / 0.5), lw=1.4)
+        ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;$A(t)$&quot;)
+        ax.set_title(&quot;activity dies or saturates&quot; if col == 0 else &quot;small activity settles at a low level&quot;)
+        print(name, &quot;fixed points&quot;, np.round(pts, 4))
     fig.tight_layout()
-    K.save(fig, &quot;ch11_energy&quot;, wide=True)
+    K.save(fig, &quot;ch11_beurle&quot;, wide=True)
 
 
-def asymmetric():
-    &quot;&quot;&quot;The E-I oscillator in STM form: weights are not symmetric (E excites I, I inhibits E). The same energy
-    formula is not a Lyapunov function: it oscillates along the limit cycle.&quot;&quot;&quot;
-    pars = dict(c1=16, c2=12, c3=15, c4=3, ae=1.3, the=4, ai=2, thi=3.7, p=1.25, q=0)
-    m = W.load(&quot;stm&quot;, **pars)
-    m.set(ue=0.5, ui=0.2)
-    tr = m.run(total=60, dt=0.01)
-    t = np.asarray(tr.t); ue = np.asarray(tr[&quot;ue&quot;]); ui = np.asarray(tr[&quot;ui&quot;])
-
-    def S(x, a, th):
-        return 1 / (1 + np.exp(-a * (x - th))) - 1 / (1 + np.exp(a * th))
-    fe, fi = S(ue, 1.3, 4), S(ui, 2, 3.7)
-    # symmetrised energy  -1/2 a^T W_sym a - I.a  (entropy terms omitted: they don&#x27;t change the picture)
-    Wm = np.array([[16, -12], [15, -3]], float)
-    Ws = 0.5 * (Wm + Wm.T)
-    a = np.vstack([fe, fi])
-    Lsym = -0.5 * np.einsum(&quot;it,ij,jt-&gt;t&quot;, a, Ws, a) - 1.25 * fe
-    K.savedata(&quot;ch11_asym&quot;, t=t, ue=ue, ui=ui, L=Lsym)
-    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2))
-    axs[0].plot(ue, ui, color=K.ACC2, lw=1.6)
-    axs[0].set_xlabel(&quot;$s_E$&quot;); axs[0].set_ylabel(&quot;$s_I$&quot;); axs[0].set_title(&quot;E–I network (STM form): $w_{EI} \\neq w_{IE}$, a limit cycle&quot;)
-    axs[1].plot(t, Lsym, color=K.BLUE, lw=1.8)
-    axs[1].set_xlabel(&quot;time&quot;); axs[1].set_ylabel(&quot;symmetric-weight ‘energy’&quot;)
-    axs[1].set_title(&quot;no Lyapunov function: the ‘energy’ goes up and down&quot;)
-    fig.tight_layout()
-    K.save(fig, &quot;ch11_asym&quot;, wide=True)
-
-
-# ---------------- Hopfield network ----------------
-def patterns():
-    P = np.zeros((3, 8, 8))
-    P[0][3:5, :] = 1; P[0][:, 3:5] = 1                      # plus
-    P[1][[0, 7], :] = 1; P[1][:, [0, 7]] = 1                 # square
-    for i in range(8):                                       # diagonal cross
-        P[2][i, i] = 1; P[2][i, 7 - i] = 1
-        if i &lt; 7:
-            P[2][i, i + 1] = 1; P[2][i + 1, i] = 1
-    return 2 * P.reshape(3, 64) - 1                          # +-1 patterns
-
-
-def hopfield():
-    xi = patterns()
-    N = xi.shape[1]
-    Wm = (xi.T @ xi) / N
-    np.fill_diagonal(Wm, 0)
-    tab = K.DATA / &quot;ch11_hopfield_w.tab&quot;
-    with open(tab, &quot;w&quot;) as fh:
-        fh.write(f&quot;{N * N}\n0\n{N * N - 1}\n&quot; + &quot;\n&quot;.join(f&quot;{v:.8g}&quot; for v in Wm.ravel()) + &quot;\n&quot;)
-    txt = f&quot;&quot;&quot;# continuous Hopfield network: u_i&#x27; = -u_i + sum_j W_ij tanh(b u_j)
-table w {tab}
-g[0..{N - 1}]=tanh(b*u[j])
-special k=mmult({N},{N},w,g0)
-u[0..{N - 1}]&#x27;=-u[j]+k([j])
-par b=4
-@ meth=rk4,dt=0.02,total=12,maxstor=5000
+def griffith_front():
+    &quot;&quot;&quot;Griffith&#x27;s reaction-diffusion field  s_t = s_xx - mu s + f(s)  (bistable f): a travelling front.&quot;&quot;&quot;
+    N, L = 200, 100.0
+    dx = L / N
+    txt = f&quot;&quot;&quot;# Griffith reaction-diffusion field
+f(s)=2/(1+exp(-6*(s-0.7)))
+par mu=1,d={1 / dx ** 2}
+s0&#x27;=d*(s1-s0)-mu*s0+f(s0)
+s[1..{N - 2}]&#x27;=d*(s[j+1]-2*s[j]+s[j-1])-mu*s[j]+f(s[j])
+s{N - 1}&#x27;=d*(s{N - 2}-s{N - 1})-mu*s{N - 1}+f(s{N - 1})
+init s[0..15]=2
+@ meth=rk4,dt=0.02,total=60,maxstor=10000
 done
 &quot;&quot;&quot;
     m = W.load_text(txt)
-    rng = np.random.default_rng(4)
-    cue = xi[0].copy()
-    flip = rng.choice(N, 18, replace=False); cue[flip] *= -1   # 28% of pixels wrong
-    m.set(**{f&quot;u{j}&quot;: float(0.3 * cue[j]) for j in range(N)})
-    tr = m.run(total=12, dt=0.02)
-    t = np.asarray(tr.t)
-    U = np.array([np.asarray(tr[f&quot;u{j}&quot;]) for j in range(N)])
-    Gs = np.tanh(4 * U)
-    overlaps = xi @ Gs / N
-    En = -0.5 * np.einsum(&quot;it,ij,jt-&gt;t&quot;, Gs, Wm, Gs)
-    K.savedata(&quot;ch11_hopfield&quot;, t=t, U=U, xi=xi, cue=cue, overlaps=overlaps, E=En)
-    fig = plt.figure(figsize=(12.6, 5.6))
-    gs = fig.add_gridspec(2, 6, height_ratios=[1, 1.15])
-    for k in range(3):
-        ax = fig.add_subplot(gs[0, k]); ax.imshow(xi[k].reshape(8, 8), cmap=&quot;Greys&quot;, vmin=-1, vmax=1)
-        ax.set_title(f&quot;stored pattern {k + 1}&quot;, fontsize=10); ax.set_xticks([]); ax.set_yticks([])
-    snaps = [0, np.searchsorted(t, 0.4), np.searchsorted(t, 1.0), len(t) - 1]
-    for j, kk in enumerate(snaps[:3]):
-        ax = fig.add_subplot(gs[0, 3 + j])
-        img = cue if kk == 0 else Gs[:, kk]
-        ax.imshow(img.reshape(8, 8), cmap=&quot;Greys&quot;, vmin=-1, vmax=1)
-        ax.set_title(&quot;noisy cue&quot; if kk == 0 else f&quot;$t = {t[kk]:.1f}$&quot;, fontsize=10); ax.set_xticks([]); ax.set_yticks([])
-    ax = fig.add_subplot(gs[1, :3])
-    for k, col in zip(range(3), [K.ACC2, K.BLUE, K.ORANGE]):
-        ax.plot(t, overlaps[k], color=col, lw=2, label=f&quot;overlap with pattern {k + 1}&quot;)
-    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;overlap $m_\\mu$&quot;); ax.legend(fontsize=9); ax.set_title(&quot;recall: the overlap with pattern 1 goes to 1&quot;)
-    ax = fig.add_subplot(gs[1, 3:])
-    ax.plot(t, En, color=K.INK, lw=2)
-    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;energy $-\\frac{1}{2}\\sum W_{ij}g_ig_j$&quot;); ax.set_title(&quot;while the energy falls into a valley&quot;)
+    tr = m.run(total=60, dt=0.02)
+    t = np.asarray(tr.t)[::10]
+    S = np.array([np.asarray(tr[f&quot;s{j}&quot;])[::10] for j in range(N)])
+    xs = np.arange(N) * dx
+    K.savedata(&quot;ch11_griffith&quot;, t=t, x=xs, s=S)
+    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2), gridspec_kw={&quot;width_ratios&quot;: [1.2, 1]})
+    ax = axs[0]
+    im = ax.pcolormesh(t, xs, S, cmap=&quot;magma&quot;, shading=&quot;auto&quot;, rasterized=True)
+    fig.colorbar(im, ax=ax, label=&quot;$s(x, t)$&quot;, pad=0.02)
+    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;position $x$&quot;); ax.set_title(&quot;Griffith&#x27;s field: excitation spreads as a front&quot;)
+    ax = axs[1]
+    for k, col in zip([0, len(t) // 4, len(t) // 2, 3 * len(t) // 4, len(t) - 1], plt.cm.viridis(np.linspace(0, 0.9, 5))):
+        ax.plot(xs, S[:, k], color=col, lw=2, label=f&quot;$t = {t[k]:.0f}$&quot;)
+    ax.set_xlabel(&quot;position $x$&quot;); ax.set_ylabel(&quot;$s$&quot;); ax.legend(fontsize=9); ax.set_title(&quot;snapshots: a profile of fixed shape moving right&quot;)
     fig.tight_layout()
-    K.save(fig, &quot;ch11_hopfield&quot;, wide=True)
-    print(&quot;final overlaps&quot;, overlaps[:, -1])
+    K.save(fig, &quot;ch11_griffith&quot;, wide=True)
 
 
 if __name__ == &quot;__main__&quot;:
-    which = sys.argv[1:] or [&quot;energy_fig&quot;, &quot;asymmetric&quot;, &quot;hopfield&quot;]
+    which = sys.argv[1:] or [&quot;timeline&quot;, &quot;mcculloch_pitts&quot;, &quot;beurle_griffith&quot;, &quot;griffith_front&quot;]
     for w in which:
         globals()[w]()
 </code></pre></div></div>

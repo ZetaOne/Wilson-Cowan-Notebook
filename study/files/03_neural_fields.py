@@ -1,4 +1,4 @@
-# # 3. Neural fields: bumps and fronts (Chapter 8)
+# # 3. Neural fields: bumps and fronts (Chapter 9)
 # Amari's equation $\partial_t u = -u + \int w(x-y)f(u(y))\,dy + I$ on a ring of 240 points, using XPP's `conv` special.
 # 
 # **Picture first:** a bump of width $a$ survives if the input at its edge, $W(a) = \int_0^a w$, equals the threshold.

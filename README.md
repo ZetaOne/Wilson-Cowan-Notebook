@@ -8,9 +8,10 @@ C. C. Chow and Y. Karimipanah, *Before and beyond the Wilson&ndash;Cowan equatio
 
 ## What is on the site
 
-- **The book**: 16 chapters and 3 appendices, from why populations and the sigmoid, through the E&ndash;I
-  phase plane, oscillations, multistability, neural fields and patterns, to spiking mean fields,
-  finite-size effects and path integrals; in the browser or as a PDF.
+- **The book**: a primer, 22 chapters in five parts and 3 appendices, from single neurons, populations and the
+  sigmoid, through the E&ndash;I phase plane, oscillations, multistability, neural fields and patterns, spiking
+  mean fields, finite-size effects and path integrals, to the stochastic cortex (master equations, the
+  system-size expansion, avalanches and directed percolation, modelling cortical data); in the browser or as a PDF.
 - **Slide decks**, one per chapter, geometry first; each remembers the slide you stopped at.
 - **The code** behind every figure, to read or download.
 - **A study kit**: XPP `.ode` files and executed notebooks.
@@ -18,7 +19,8 @@ C. C. Chow and Y. Karimipanah, *Before and beyond the Wilson&ndash;Cowan equatio
   progress in each deck. Nothing is sent anywhere.
 
 Every simulation is computed by Bard Ermentrout's
-[XPPAUT](https://sites.pitt.edu/~phase/bard/bardware/xpp/xpp.html) through [pyauto-xpp](https://zetaone.github.io/pyauto-xpp/); the
+[XPPAUT](https://sites.pitt.edu/~phase/bard/bardware/xpp/xpp.html) through [pyauto-xpp](https://zetaone.github.io/pyauto-xpp/) (the
+Markov models of Part V with exact Gillespie simulations in Numba); the
 models can also be explored in the browser with [XPPAUT-Web](https://zetaone.github.io/XPPAUT-Web/). It is one of the
 [Books on NLD-Computational-Neuroscience](https://zetaone.github.io/NLD-Computational-Neuroscience/).
 

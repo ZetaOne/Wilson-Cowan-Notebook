@@ -1,0 +1,16 @@
+# Hodgkin-Huxley (1952), modern convention (rest near -65 mV), current pulse of amplitude amp from t0 to t0+dur
+am(v)=0.1*(v+40)/(1-exp(-(v+40)/10))
+bm(v)=4*exp(-(v+65)/18)
+ah(v)=0.07*exp(-(v+65)/20)
+bh(v)=1/(1+exp(-(v+35)/10))
+an(v)=0.01*(v+55)/(1-exp(-(v+55)/10))
+bn(v)=0.125*exp(-(v+65)/80)
+iapp=i0+amp*heav(t-t0)*heav(t0+dur-t)
+v'=(iapp-gna*m^3*h*(v-ena)-gk*n^4*(v-ek)-gl*(v-el))/c
+m'=am(v)*(1-m)-bm(v)*m
+h'=ah(v)*(1-h)-bh(v)*h
+n'=an(v)*(1-n)-bn(v)*n
+par i0=0,amp=0,t0=5,dur=1,gna=120,gk=36,gl=0.3,ena=50,ek=-77,el=-54.4,c=1
+init v=-65,m=0.0529,h=0.596,n=0.3177
+@ meth=rk4,dt=0.01,total=40,maxstor=200000,bound=1e6
+done

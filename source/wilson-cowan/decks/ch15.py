@@ -1,4 +1,4 @@
-"""Deck for Chapter 15: Effective action and path integrals."""
+"""Deck for Chapter 15: Fluctuations and finite size."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -7,68 +7,57 @@ import manimgx as m
 from deckkit import *  # noqa: F401,F403
 
 
-def S(x):
-    return x ** 2 / 2 - 0.2 * x ** 3 + x ** 4 / 4
-
-
 class Deck15(GeoDeck):
     chapter = "Chapter 15"
-    title = "Effective Action and Path Integrals"
-    subtitle = "MSRJD, the loop expansion and generalized activity equations"
+    title = "Fluctuations and Finite Size"
+    subtitle = "Moment hierarchies, Fokker–Planck and the linear noise approximation"
 
     def construct(self):
         self.title_card()
-        self.mountain()
-        self.histories()
-        self.show_figure("ch15_diagrams", "Trees and loops",
-                         "Mean field = tree diagrams. Each loop (a fluctuation feeding back) adds a power of $1/N$.")
-        self.gae()
-        self.show_figure("ch15_oneloop", "Testing the one-loop equations",
-                         "Left: $N = 40$, exact average vs mean field vs one loop. Right: the shift of the mean approaches the one-loop value.")
-        self.recap(["Laplace: $e^{-S/\\epsilon}$ is a mountain at the minimum of $S$; mean field = the peak",
-                    "Gaussian width = fluctuations; asymmetry shifts the mean by $O(\\epsilon)$",
-                    "Networks: a path integral over histories with action $N S$, so $\\epsilon = 1/N$",
-                    "Effective action $\\Rightarrow$ generalised activity equations for means and correlations"])
+        self.model()
+        self.show_figure("ch15_finite", "Finite populations fluctuate; the variance falls like $1/N$",
+                         "Exact (Gillespie) simulations against the linear noise approximation.")
+        self.lna()
+        self.wells()
+        self.recap(["$N$ two-state neurons: an exact master equation; mean field = Wilson–Cowan",
+                    "Variance $\\propto 1/N$: $\\sigma^2 = G/(2|F'|N)$ (linear noise)",
+                    "Curved flow + fluctuations shift the mean by $O(1/N)$",
+                    "Bistable states become metastable: switching time $\\sim e^{N\\Delta\\Phi}$"])
 
-    def mountain(self):
-        h = heading("A mountain of probability: $e^{-S(x)/\\epsilon}$")
-        ax = plane((-2.5, 2.5, 1), (0, 1.5, 0.5), width=8.0, height=4.2, at=pt(-1.4, -0.4), xlabel="x", ylabel="")
-        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
-        xs = np.linspace(-2.5, 2.5, 500)
-        eps = m.ValueTracker(1.0)
-        def dens():
-            e = eps.get_value(); y = np.exp(-S(xs) / e); y /= np.trapezoid(y, xs)
-            return curve(ax, np.column_stack([xs, np.minimum(y, 1.5)]), color=MAGENTA, width=4)
-        def gauss():
-            e = eps.get_value(); y = np.exp(-xs ** 2 / (2 * e)) / np.sqrt(2 * np.pi * e)
-            return m.DashedVMobject(curve(ax, np.column_stack([xs, np.minimum(y, 1.5)]), color=MUTED, width=2), num_dashes=40)
-        def mean():
-            e = eps.get_value(); y = np.exp(-S(xs) / e); y /= np.trapezoid(y, xs); mu = np.trapezoid(xs * y, xs)
-            return m.Line(ax.c2p(mu, 0), ax.c2p(mu, 1.4), color=YELLOW, stroke_width=3)
-        D = m.always_redraw(dens); G = m.always_redraw(gauss); M = m.always_redraw(mean)
-        lab = m.always_redraw(lambda: prose(f"$\\epsilon = {eps.get_value():.2f}$", font_size=30).move_to(pt(4.8, 1.8)))
-        self.add(D, G, M, lab)
-        t = prose("magenta: exact\ndashed: Gaussian\nyellow: the mean", font_size=24).move_to(pt(4.8, 0.3))
-        self.play(m.FadeIn(t))
-        self.next_slide("wide")
-        self.play(eps.animate.set_value(0.08), run_time=6)
-        t2 = prose("small $\\epsilon$: sharp, Gaussian, mean $\\to$ peak.\nmean field = the peak; corrections $\\propto \\epsilon$", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
-        self.play(m.FadeIn(t2))
-        self.wait(HOLD)
-        self.next_slide("narrow")
-        self.clear()
-
-    def histories(self):
-        self.steps("From one variable to whole histories", [
-            (r"\delta[G] = \int \mathcal D\tilde\eta\; e^{-\int\tilde\eta\,G}", "write the equations of motion as a delta functional"),
-            (r"P[\eta, s] \propto \int \mathcal D\tilde\eta\,\mathcal D\tilde s\; e^{-N\,S[\eta,\tilde\eta,s,\tilde s]}", "average over initial conditions: an action $\\times N$"),
-            (r"\epsilon = 1/N", "a large population is a sharp mountain"),
-            (r"\delta S = 0", "the most probable history solves the mean field equations"),
-        ], eq_size=34)
-
-    def gae(self):
-        self.steps("Generalised activity equations (one loop)", [
-            (r"\dot{\bar a} = F(\bar a) + \tfrac12F''(\bar a)\,C", "fluctuations push the mean through the curvature"),
-            (r"\dot C = 2F'(\bar a)\,C + G(\bar a)/N", "the covariance: contraction vs noise"),
-            (r"C \to 0:\; \dot{\bar a} = F(\bar a)", "mean field theory (Wilson–Cowan) is the $N\\to\\infty$ limit"),
+    def model(self):
+        self.steps("A population of $N$ stochastic neurons", [
+            (r"n \to n+1 \;\text{ at rate } (N-n)\,f(wn/N + I)", "a quiescent neuron switches on"),
+            (r"n \to n-1 \;\text{ at rate } n", "an active neuron switches off"),
+            (r"\dot a = -a + (1 - a)\,f(wa + I)", "large $N$: (up $-$ down)$/N$, a Wilson–Cowan equation"),
         ], eq_size=36)
+
+    def lna(self):
+        self.steps("Why the variance is $G/(2|F'|N)$", [
+            (r"\dot a = F(a) + \sqrt{G(a)/N}\;\xi(t)", "Langevin: drift = difference, noise = sum of rates"),
+            (r"x = a - a^*:\quad \dot x = F'(a^*)\,x + \sqrt{G/N}\,\xi", "linearise near the steady state"),
+            (r"\sigma^2 = \frac{G(a^*)}{2\,|F'(a^*)|\,N}", "restoring force vs noise: a steeper flow, a tighter cloud"),
+        ], eq_size=36)
+
+    def wells(self):
+        d = data("ch15_switch")
+        a, Phi, r = d["a"], d["Phi"], d["roots"]
+        h = heading("Finite size can change the behaviour: hopping between wells")
+        ax = plane((0, 0.6, 0.3), (0, 0.08, 0.04), width=5.2, height=3.8, at=pt(-3.6, -0.3), xlabel="a", ylabel="\\Phi")
+        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
+        self.play(m.Create(curve(ax, np.column_stack([a, Phi])[::10], color=TEAL, width=4)), run_time=1.2)
+        tq = prose("$p(a) \\propto e^{-N\\Phi(a)}$", font_size=28).next_to(ax, m.UP, buff=0.1)
+        self.play(m.FadeIn(tq))
+        ball = m.ValueTracker(0)
+        traj = d["a80"]
+        bd = m.always_redraw(lambda: m.Dot(ax.c2p(traj[int(ball.get_value())], np.interp(traj[int(ball.get_value())], a, Phi)) + np.array([0, 0.12, 0]),
+                                           radius=0.11, color=MAGENTA))
+        ax2 = plane((0, 400, 100), (0, 0.6, 0.3), width=5.4, height=3.8, at=pt(3.4, -0.3), xlabel="t", ylabel="a")
+        tr = m.always_redraw(lambda: curve(ax2, np.column_stack([d["t80"], traj])[: max(2, int(ball.get_value()))], color=MAGENTA, width=1.5))
+        self.play(m.Create(ax2))
+        self.add(bd, tr)
+        self.play(ball.animate.set_value(len(traj) - 1), run_time=9, rate_func=m.linear)
+        t = prose("80 neurons (XPPAUT, Langevin): noise carries the state over the ridge.\nMean field says it stays forever; the waiting time grows like $e^{N\\Delta\\Phi}$.", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        self.play(m.FadeIn(t))
+        self.wait(HOLD)
+        self.next_slide("switching")
+        self.clear()

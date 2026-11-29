@@ -1,4 +1,4 @@
-"""Deck for Chapter 2: One population (flow on a line, bistability, hysteresis, saddle-nodes)."""
+"""Deck for Chapter 2: One Neuron."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -6,148 +6,90 @@ import numpy as np
 import manimgx as m
 from deckkit import *  # noqa: F401,F403
 
-W, BETA, TH = 10.0, 1.0, 5.0
-
-
-def f(x):
-    return 1 / (1 + np.exp(-BETA * (x - TH)))
-
-
-def F(a, I):
-    return -a + f(W * a + I)
-
-
-def roots(I):
-    a = np.linspace(-0.05, 1.05, 4001)
-    v = F(a, I)
-    out = []
-    for k in np.where(np.diff(np.sign(v)) != 0)[0]:
-        lo, hi = a[k], a[k + 1]
-        for _ in range(50):
-            mid = 0.5 * (lo + hi)
-            if np.sign(F(lo, I)) * np.sign(F(mid, I)) <= 0:
-                hi = mid
-            else:
-                lo = mid
-        r = 0.5 * (lo + hi)
-        slope = -1 + W * BETA * f(W * r + I) * (1 - f(W * r + I))
-        out.append((r, slope < 0))
-    return out
-
 
 class Deck02(GeoDeck):
     chapter = "Chapter 2"
-    title = "One Population"
-    subtitle = "A flow on a line: bistability, hysteresis and saddle-nodes"
+    title = "One Neuron"
+    subtitle = "Excitability, f–I curves and the two ways to start firing"
 
     def construct(self):
         self.title_card()
-        self.equation()
-        self.crossings()
-        self.phase_line()
-        self.slide_input()
-        self.s_curve()
-        self.show_figure("ch02_switch", "A memory: a pulse switches the population on, and it stays on")
-        self.show_figure("ch02_cusp", "Two knobs, $I$ and $w$: the cusp",
-                         "Inside the wedge: two stable states. The wedge closes at the cusp, $w = 4/\\beta$.")
-        self.recap(["One population: $\\dot a = -a + f(wa + I)$, a flow on a line",
-                    "Steady states: where $f(wa+I)$ crosses the diagonal $a$",
-                    "Stable where the curve crosses from above to below; stable and unstable alternate",
-                    "Changing $I$ slides the curve: pairs of steady states are born or die (saddle-node)",
-                    "S-shaped curve of steady states $\\Rightarrow$ hysteresis: a memory of past input"])
-
-    def equation(self):
-        self.steps("One excitatory population talking to itself", [
-            (r"\dot a = -a + f(w\,a + I)", "self-excitation $w$, outside input $I$"),
-            (r"\dot a = 0 \iff a = f(wa + I)", "steady state: activity reproduces itself"),
-            (r"a \;=\; f(wa+I)", "intersection of a line and an S-curve: draw both"),
+        self.show_figure("ch02_hh", "The Hodgkin–Huxley spike: all or none",
+                         "Small pulses give graded bumps; above threshold every spike has the same size. Fast Na activation, slow inactivation and K.")
+        self.fhn()
+        self.theta()
+        self.show_figure("ch02_fi", "Two kinds of f–I curve",
+                         "Hodgkin–Huxley jumps to about 60 Hz (type II, Hopf); the θ-neuron starts from zero as $\\sqrt{I}/\\pi$ (type I).")
+        self.bullets("From one neuron to a population gain", [
+            "A single f–I curve is threshold-like: zero below, rising above",
+            "Heterogeneous thresholds and noise smooth it into a sigmoid (Chapter 4)",
+            "Type I neurons can fire arbitrarily slowly: a continuous code",
+            "The θ-neuron's phase picture leads to exact population equations (Chapter 14)",
         ])
+        self.recap(["A spike: fast positive feedback (Na), slow negative feedback (inactivation, K)",
+                    "Phase plane: the threshold is the middle branch of the cubic nullcline",
+                    "Firing starts through a Hopf (type II: a jump) or a saddle-node on a circle (type I: from zero)",
+                    "Heterogeneity and noise turn thresholds into smooth gain functions"])
 
-    def crossings(self):
-        h = heading("Steady states: where the S-curve meets the diagonal")
-        ax = plane((0, 1, 0.5), (0, 1, 0.5), width=5.4, height=5.4, at=pt(-3.3, -0.5), xlabel="a", ylabel="")
-        diag = curve(ax, np.array([[0, 0], [1, 1]]), color=MUTED, width=3)
-        lab_d = prose("$a$", font_size=26, color=MUTED).next_to(ax.c2p(1, 1), m.RIGHT, buff=0.1)
-        aa = np.linspace(0, 1, 300)
-        S = curve(ax, np.column_stack([aa, f(W * aa + 0.0)]), color=TEAL, width=4)
-        lab_s = prose("$f(wa+I)$", font_size=26, color=TEAL).next_to(ax.c2p(0.95, 1.0), m.UP, buff=0.05)
-        self.play(m.FadeIn(h), m.Create(ax), m.Create(diag), m.FadeIn(lab_d), run_time=1.0)
-        self.play(m.Create(S), m.FadeIn(lab_s), run_time=1.2)
-        dots = m.VGroup(*[m.Dot(ax.c2p(r, r), radius=0.11, color=YELLOW if st else m.BLACK, stroke_color=YELLOW, stroke_width=3)
-                          for r, st in roots(0.0)])
-        self.play(m.FadeIn(dots))
-        t = prose("three crossings at $I = 0$:\nlow, middle, high.\nWhich are stable?", font_size=28).move_to(pt(3.4, 1.2))
-        self.play(m.FadeIn(t))
-        self.next_slide("three crossings")
-        t2 = prose("Above the diagonal: $f > a$, so $a$ grows.\nBelow: $a$ shrinks.\nFilled = stable, open = unstable.", font_size=26, color=YELLOW).move_to(pt(3.4, -1.4))
-        self.play(m.FadeIn(t2))
+    def fhn(self):
+        h = heading("FitzHugh–Nagumo: the threshold is a curve in the plane")
+        ax = plane((-2.5, 2.5, 1.0), (-1, 2, 1.0), width=6.4, height=4.0, at=pt(-2.6, -0.1), xlabel="v", ylabel="w")
+        self.play(m.FadeIn(h), m.Create(ax), run_time=0.8)
+        v = np.linspace(-2.45, 2.45, 300)
+        cub = curve(ax, np.c_[v, np.clip(v - v ** 3 / 3, -1, 2)], color=GREEN, width=4)
+        vl = v[((v + 0.7) / 0.8 <= 2) & ((v + 0.7) / 0.8 >= -0.95)]
+        lin = curve(ax, np.c_[vl, (vl + 0.7) / 0.8], color=RED, width=4)
+        self.play(m.Create(cub), m.Create(lin))
+        rest = m.Dot(ax.c2p(-1.199, -0.624), radius=0.11, color=YELLOW)
+        self.play(m.FadeIn(rest))
+        F = lambda X: np.array([X[0] - X[0] ** 3 / 3 - X[1], 0.08 * (X[0] + 0.7 - 0.8 * X[1])])
+        txt = prose("$\\dot v = v - v^3/3 - w$ (fast)\n$\\dot w = \\varepsilon(v + 0.7 - 0.8w)$ (slow)\n\ngreen: $\\dot v = 0$, a cubic\nred: $\\dot w = 0$, a line", font_size=24).move_to(pt(4.4, 1.0))
+        self.play(m.FadeIn(txt))
+        self.next_slide("nullclines")
+        for dv, col in [(0.45, BLUE), (0.65, MAGENTA)]:
+            X = rk4(F, (-1.199 + dv, -0.624), 60, 0.02)
+            self.trace(ax, X[::5], color=col, run_time=3)
+        msg = prose("small kick: back to rest. Large kick: across the middle branch, a jump to the right branch, a slow climb, a fall back: a spike", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        self.play(m.FadeIn(msg))
         self.wait(HOLD)
-        self.next_slide("stability rule")
+        self.next_slide("excitability")
         self.clear()
 
-    def phase_line(self):
-        h = heading("The same thing as a flow on a line: $\\dot a$ against $a$")
-        ax = plane((0, 1, 0.5), (-0.4, 0.4, 0.2), width=9.0, height=4.0, at=pt(-0.6, -0.1), xlabel="a", ylabel="\\dot a")
-        aa = np.linspace(0, 1, 400)
-        g = curve(ax, np.column_stack([aa, F(aa, 0.0)]), color=TEAL, width=4)
-        self.play(m.FadeIn(h), m.Create(ax), m.Create(g), run_time=1.2)
-        arr = flow_arrows(ax, np.linspace(0.04, 0.96, 18), lambda a: F(a, 0.0))
-        self.play(m.LaggedStart(*[m.GrowArrow(a) for a in arr], lag_ratio=0.05), run_time=1.6)
-        dots = m.VGroup(*[m.Dot(ax.c2p(r, 0), radius=0.12, color=YELLOW if st else m.BLACK, stroke_color=YELLOW, stroke_width=3)
-                          for r, st in roots(0.0)])
-        self.play(m.FadeIn(dots))
-        t = prose("arrows point towards the outer crossings and away from the middle one:\nthe middle state is a threshold between the low and high states", font_size=26, color=YELLOW).to_edge(m.DOWN, buff=0.2)
-        self.play(m.FadeIn(t))
-        self.wait(HOLD)
-        self.next_slide("phase line")
-        self.clear()
+    def theta(self):
+        h = heading("The θ-neuron: rest and threshold merge, then the phase runs round")
+        R = 1.8; c0 = pt(-3.4, -0.5)
+        ring = m.Circle(radius=R, color=MUTED, stroke_width=3).move_to(c0)
+        spike = m.Dot(c0 + pt(-R, 0), radius=0.1, color=RED)
+        sl = prose("spike at $\\theta = \\pi$", font_size=22, color=RED).move_to(c0 + pt(-0.35, 0))
+        ax = plane((-3.2, 3.2, 3.2), (-1, 2.2, 1), width=5.4, height=3.6, at=pt(3.2, -0.3), xlabel="\\theta", ylabel="\\dot\\theta", ticks=False)
+        self.play(m.FadeIn(h), m.Create(ring), m.FadeIn(spike), m.FadeIn(sl), m.Create(ax), run_time=0.8)
+        I = m.ValueTracker(-0.3)
+        th = np.linspace(-np.pi, np.pi, 300)
+        cv = m.always_redraw(lambda: curve(ax, np.c_[th, 1 - np.cos(th) + (1 + np.cos(th)) * I.get_value()], color=TEAL, width=4))
+        zero = m.Line(ax.c2p(-3.2, 0), ax.c2p(3.2, 0), color=MUTED)
 
-    def slide_input(self):
-        h = heading("Turn the input knob: the S-curve slides sideways")
-        ax = plane((0, 1, 0.5), (0, 1, 0.5), width=5.4, height=5.4, at=pt(-3.3, -0.5), xlabel="a", ylabel="")
-        diag = curve(ax, np.array([[0, 0], [1, 1]]), color=MUTED, width=3)
-        self.play(m.FadeIn(h), m.Create(ax), m.Create(diag), run_time=1.0)
-        I = m.ValueTracker(-4.0)
-        aa = np.linspace(0, 1, 300)
-        S = m.always_redraw(lambda: curve(ax, np.column_stack([aa, f(W * aa + I.get_value())]), color=TEAL, width=4))
-        dots = m.always_redraw(lambda: m.VGroup(*[m.Dot(ax.c2p(r, r), radius=0.11, color=YELLOW if st else m.BLACK,
-                                                        stroke_color=YELLOW, stroke_width=3) for r, st in roots(I.get_value())]))
-        lab = m.always_redraw(lambda: prose(f"$I = {I.get_value():+.2f}$, {len(roots(I.get_value()))} steady state" +
-                                            ("s" if len(roots(I.get_value())) > 1 else ""), font_size=30).move_to(pt(3.5, 1.5)))
-        self.add(S, dots, lab)
-        self.next_slide("start low input")
-        self.play(I.animate.set_value(4.0), run_time=7, rate_func=m.linear)
-        self.next_slide("slide up")
-        t = prose("At $I \\approx \\pm 1.8$ the curve just touches the diagonal:\ntwo steady states merge and vanish.\nThis is a saddle-node (fold) bifurcation.", font_size=26, color=YELLOW).move_to(pt(3.5, -1.2))
-        self.play(m.FadeIn(t))
-        self.play(I.animate.set_value(-4.0), run_time=7, rate_func=m.linear)
-        self.wait(BEAT)
-        self.next_slide("saddle node")
-        self.clear()
-
-    def s_curve(self):
-        d = data("ch02_ramp")
-        h = heading("Stack the steady states for every $I$: the S-curve, and hysteresis")
-        ax = plane((-4, 4, 2), (0, 1, 0.5), width=8.0, height=4.2, at=pt(-1.4, -0.1), xlabel="I", ylabel="a^*")
-        a = np.linspace(1e-4, 1 - 1e-4, 3000)
-        Ia = TH - np.log(1 / a - 1) / BETA - W * a
-        st = W * BETA * a * (1 - a) < 1
-        stab = curve(ax, np.column_stack([np.where(st, Ia, np.nan), a]), color=INK, width=4)
-        uns = m.DashedVMobject(curve(ax, np.column_stack([np.where(~st, Ia, np.nan), a]), color=INK, width=2.5), num_dashes=40)
-        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
-        # stable branches drawn piecewise (np.nan splits)
-        lo = a < 0.5
-        b1 = curve(ax, np.column_stack([Ia[st & lo], a[st & lo]]), color=INK, width=4)
-        b2 = curve(ax, np.column_stack([Ia[st & ~lo], a[st & ~lo]]), color=INK, width=4)
-        mid = m.DashedVMobject(curve(ax, np.column_stack([Ia[~st], a[~st]]), color=INK, width=2.5), num_dashes=30)
-        self.play(m.Create(b1), m.Create(b2), m.Create(mid), run_time=1.6)
-        t = prose("solid: stable\ndashed: unstable\n(thresholds)", font_size=24, color=MUTED).move_to(pt(5.4, 0.6))
-        self.play(m.FadeIn(t))
-        self.next_slide("S curve")
-        X = np.column_stack([d["I"], d["A"]])[::10]
-        self.trace(ax, X, color=MAGENTA, run_time=8, width=3)
-        t2 = prose("ramp $I$ up: stay low until the low state dies, then jump up.\nramp down: stay high until the high state dies.\nIn between, the state remembers the past.", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.1)
-        self.play(m.FadeIn(t2))
+        def roots():
+            i = I.get_value(); g = m.VGroup()
+            if i < 0:
+                t0 = np.arccos((1 + i) / (1 - i))
+                g.add(m.Dot(c0 + R * np.array([np.cos(-t0), np.sin(-t0), 0]), radius=0.11, color=YELLOW),
+                      m.Dot(c0 + R * np.array([np.cos(t0), np.sin(t0), 0]), radius=0.11, color=m.BLACK, stroke_color=YELLOW, stroke_width=3),
+                      m.Dot(ax.c2p(-t0, 0), radius=0.09, color=YELLOW), m.Dot(ax.c2p(t0, 0), radius=0.09, color=m.BLACK, stroke_color=YELLOW, stroke_width=3))
+            return g
+        rt = m.always_redraw(roots)
+        lab = m.always_redraw(lambda: prose(f"$I = {I.get_value():.2f}$", font_size=30).move_to(pt(4.9, 2.2)))
+        eq = tex(r"\dot\theta = 1 - \cos\theta + (1 + \cos\theta)I", font_size=34).move_to(pt(3.2, -2.6))
+        self.add(zero, cv, rt, lab)
+        self.play(m.FadeIn(eq))
+        self.next_slide("rest and threshold")
+        self.play(I.animate.set_value(0.25), run_time=4, rate_func=m.linear)
+        TH = rk4(lambda X: np.array([1 - np.cos(X[0]) + (1 + np.cos(X[0])) * 0.25]), (-2.5,), 25, 0.01)[:, 0]
+        k = m.ValueTracker(0)
+        dot = m.always_redraw(lambda: m.Dot(c0 + R * np.array([np.cos(TH[int(k.get_value())]), np.sin(TH[int(k.get_value())]), 0]), radius=0.13, color=MAGENTA))
+        self.add(dot)
+        self.play(k.animate.set_value(len(TH) - 1), run_time=8, rate_func=m.linear)
+        msg = prose("just past $I = 0$ the phase lingers near $\\theta = 0$: the period is long, the rate starts from zero, $\\nu = \\sqrt{I}/\\pi$", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        self.play(m.FadeIn(msg))
         self.wait(HOLD)
-        self.next_slide("hysteresis")
+        self.next_slide("type I")
         self.clear()

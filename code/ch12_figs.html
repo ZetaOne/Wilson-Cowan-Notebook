@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch12_figs.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch12">Read chapter</a>
 <a class="btn ghost" href="raw/ch12_figs.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch12_figs.py &middot; 113 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch12_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch12_figs.py &middot; 163 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch12_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -723,7 +723,57 @@ footer a { color: var(--fg) }
 110
 111
 112
-113</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 12 figures: Gerstner&#x27;s spike-response formalism and where rate models fail (fast transients).
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 12 figures: STM models, the Cohen-Grossberg/Hopfield energy, and associative memory.
 Run:  .venv/bin/python scripts/wilson-cowan/figs/ch12_figs.py [name ...]&quot;&quot;&quot;
 import sys
 from pathlib import Path
@@ -733,107 +783,157 @@ import matplotlib.pyplot as plt
 import wc_lib as W
 import figkit as K
 
-N = 300
-ETA0, STEP, T0, TOT = -0.3, 1.0, 10.0, 40.0
+# two-unit STM network  u&#x27; = -u + W f(u) + I,  f logistic, W symmetric (mutual inhibition)
+B = 1.0
+W2 = np.array([[0.0, -8.0], [-8.0, 0.0]])
+I2 = np.array([4.0, 4.0])
 
 
-def F_lor(eta, delta):
-    &quot;&quot;&quot;Steady firing rate of a population of uncoupled theta-neurons with Lorentzian excitabilities.&quot;&quot;&quot;
-    return np.sqrt(eta + np.sqrt(eta ** 2 + delta ** 2)) / (np.pi * np.sqrt(2))
+def f(u):
+    return 1 / (1 + np.exp(-B * u))
 
 
-def run_pop(delta, seed=2):
-    txt, etas = W.theta_network(N=N, J=0.0, tau=1.0, eta0=ETA0, delta=delta, seed=seed,
-                                stim=f&quot;{STEP}*heav(t-{T0})&quot;)
+def energy2(u1, u2):
+    a1, a2 = f(u1), f(u2)
+    ent = lambda a: (a * np.log(a) + (1 - a) * np.log(1 - a)) / B   # int_0^a f^{-1}, up to a constant
+    return -0.5 * (W2[0, 1] * a1 * a2 * 2) - I2[0] * a1 - I2[1] * a2 + ent(a1) + ent(a2)
+
+
+TWO = f&quot;&quot;&quot;# two-unit STM network with symmetric mutual inhibition
+f(u)=1/(1+exp(-b*u))
+u1&#x27;=-u1+w12*f(u2)+i1
+u2&#x27;=-u2+w21*f(u1)+i2
+par b={B},w12={W2[0, 1]},w21={W2[1, 0]},i1={I2[0]},i2={I2[1]}
+init u1=0.1,u2=0
+@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.02,total=20
+done
+&quot;&quot;&quot;
+
+
+def energy_fig():
+    m = W.load_text(TWO)
+    g = np.linspace(-6, 6, 300)
+    U1, U2 = np.meshgrid(g, g)
+    E = energy2(U1, U2)
+    starts = [(-4, -3), (-3, -4.5), (5, 4.5), (4.5, 5.5), (0.5, -5), (-5, 0.4), (2, 2.3), (-1, -1.2), (5.5, -1), (-1, 5.5)]
+    paths = []
+    for u0 in starts:
+        m.set(u1=float(u0[0]), u2=float(u0[1]), w12=W2[0, 1], w21=W2[1, 0])
+        tr = m.run(total=20, dt=0.02)
+        paths.append(np.column_stack([tr.t, tr[&quot;u1&quot;], tr[&quot;u2&quot;]]))
+    K.savedata(&quot;ch12_energy&quot;, g=g, E=E, paths=np.array([p for p in paths]))
+    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.8), gridspec_kw={&quot;width_ratios&quot;: [1.1, 1]})
+    ax = axs[0]
+    cs = ax.contourf(g, g, E, levels=30, cmap=&quot;Blues_r&quot;, alpha=0.85)
+    ax.contour(g, g, E, levels=30, colors=&quot;w&quot;, linewidths=0.3)
+    fig.colorbar(cs, ax=ax, label=&quot;energy $L(\\vec u)$&quot;, pad=0.02)
+    for p, col in zip(paths, plt.cm.autumn(np.linspace(0, 0.9, len(paths)))):
+        ax.plot(p[:, 1], p[:, 2], color=col, lw=1.8)
+        ax.plot(p[0, 1], p[0, 2], &quot;o&quot;, ms=4, color=col)
+    ax.set_xlabel(&quot;$u_1$&quot;); ax.set_ylabel(&quot;$u_2$&quot;); ax.set_title(&quot;symmetric weights: trajectories run downhill&quot;)
+    ax.set_xlim(-6, 6); ax.set_ylim(-6, 6)
+    ax = axs[1]
+    for p, col in zip(paths, plt.cm.autumn(np.linspace(0, 0.9, len(paths)))):
+        ax.plot(p[:, 0], energy2(p[:, 1], p[:, 2]), color=col, lw=1.8)
+    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;$L(\\vec u(t))$&quot;); ax.set_title(&quot;the energy never increases&quot;)
+    fig.tight_layout()
+    K.save(fig, &quot;ch12_energy&quot;, wide=True)
+
+
+def asymmetric():
+    &quot;&quot;&quot;The E-I oscillator in STM form: weights are not symmetric (E excites I, I inhibits E). The same energy
+    formula is not a Lyapunov function: it oscillates along the limit cycle.&quot;&quot;&quot;
+    pars = dict(c1=16, c2=12, c3=15, c4=3, ae=1.3, the=4, ai=2, thi=3.7, p=1.25, q=0)
+    m = W.load(&quot;stm&quot;, **pars)
+    m.set(ue=0.5, ui=0.2)
+    tr = m.run(total=60, dt=0.01)
+    t = np.asarray(tr.t); ue = np.asarray(tr[&quot;ue&quot;]); ui = np.asarray(tr[&quot;ui&quot;])
+
+    def S(x, a, th):
+        return 1 / (1 + np.exp(-a * (x - th))) - 1 / (1 + np.exp(a * th))
+    fe, fi = S(ue, 1.3, 4), S(ui, 2, 3.7)
+    # symmetrised energy  -1/2 a^T W_sym a - I.a  (entropy terms omitted: they don&#x27;t change the picture)
+    Wm = np.array([[16, -12], [15, -3]], float)
+    Ws = 0.5 * (Wm + Wm.T)
+    a = np.vstack([fe, fi])
+    Lsym = -0.5 * np.einsum(&quot;it,ij,jt-&gt;t&quot;, a, Ws, a) - 1.25 * fe
+    K.savedata(&quot;ch12_asym&quot;, t=t, ue=ue, ui=ui, L=Lsym)
+    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2))
+    axs[0].plot(ue, ui, color=K.ACC2, lw=1.6)
+    axs[0].set_xlabel(&quot;$s_E$&quot;); axs[0].set_ylabel(&quot;$s_I$&quot;); axs[0].set_title(&quot;E–I network (STM form): $w_{EI} \\neq w_{IE}$, a limit cycle&quot;)
+    axs[1].plot(t, Lsym, color=K.BLUE, lw=1.8)
+    axs[1].set_xlabel(&quot;time&quot;); axs[1].set_ylabel(&quot;symmetric-weight ‘energy’&quot;)
+    axs[1].set_title(&quot;no Lyapunov function: the ‘energy’ goes up and down&quot;)
+    fig.tight_layout()
+    K.save(fig, &quot;ch12_asym&quot;, wide=True)
+
+
+# ---------------- Hopfield network ----------------
+def patterns():
+    P = np.zeros((3, 8, 8))
+    P[0][3:5, :] = 1; P[0][:, 3:5] = 1                      # plus
+    P[1][[0, 7], :] = 1; P[1][:, [0, 7]] = 1                 # square
+    for i in range(8):                                       # diagonal cross
+        P[2][i, i] = 1; P[2][i, 7 - i] = 1
+        if i &lt; 7:
+            P[2][i, i + 1] = 1; P[2][i + 1, i] = 1
+    return 2 * P.reshape(3, 64) - 1                          # +-1 patterns
+
+
+def hopfield():
+    xi = patterns()
+    N = xi.shape[1]
+    Wm = (xi.T @ xi) / N
+    np.fill_diagonal(Wm, 0)
+    tab = K.DATA / &quot;ch12_hopfield_w.tab&quot;
+    with open(tab, &quot;w&quot;) as fh:
+        fh.write(f&quot;{N * N}\n0\n{N * N - 1}\n&quot; + &quot;\n&quot;.join(f&quot;{v:.8g}&quot; for v in Wm.ravel()) + &quot;\n&quot;)
+    txt = f&quot;&quot;&quot;# continuous Hopfield network: u_i&#x27; = -u_i + sum_j W_ij tanh(b u_j)
+table w {tab}
+g[0..{N - 1}]=tanh(b*u[j])
+special k=mmult({N},{N},w,g0)
+u[0..{N - 1}]&#x27;=-u[j]+k([j])
+par b=4
+@ meth=rk4,dt=0.02,total=12,maxstor=5000
+done
+&quot;&quot;&quot;
     m = W.load_text(txt)
-    tr = m.run(total=TOT, dt=0.01)
-    t = np.asarray(tr.t, float)
-    th = np.column_stack([np.asarray(tr[f&quot;th{k}&quot;], float) for k in range(1, N + 1)])
-    k = np.floor((th + np.pi) / (2 * np.pi))
-    idx = np.argwhere(np.diff(k, axis=0) &gt; 0)
-    sp = np.array([(t[i + 1], j) for i, j in idx])
-    return t, sp
-
-
-def rate(sp, width=0.2):
-    edges = np.arange(0, TOT + width, width)
-    h, _ = np.histogram(sp[:, 0], edges)
-    return 0.5 * (edges[1:] + edges[:-1]), h / (N * width)
-
-
-def rate_model(delta, tau=1.0):
-    &quot;&quot;&quot;first-order rate model  tau r&#x27; = -r + F(input)&quot;&quot;&quot;
-    t = np.linspace(0, TOT, 4001)
-    r = np.empty_like(t); r[0] = F_lor(ETA0, delta)
-    dt = t[1] - t[0]
-    for k in range(1, len(t)):
-        drive = ETA0 + (STEP if t[k - 1] &gt;= T0 else 0.0)
-        r[k] = r[k - 1] + dt / tau * (-r[k - 1] + F_lor(drive, delta))
-    return t, r
-
-
-def transient():
-    fig, axs = plt.subplots(2, 2, figsize=(12.0, 6.8), gridspec_kw={&quot;height_ratios&quot;: [1, 1.1]}, sharex=True)
-    out = {}
-    for col, delta in enumerate([0.01, 0.2]):
-        t, sp = run_pop(delta)
-        tc, r = rate(sp)
-        tm, rm = rate_model(delta)
-        out[f&quot;sp{col}&quot;] = sp; out[f&quot;r{col}&quot;] = r; out[f&quot;rm{col}&quot;] = rm
-        ax = axs[0, col]
-        ax.plot(sp[:, 0], sp[:, 1], &quot;|&quot;, ms=1.6, color=K.INK, mew=0.5)
-        ax.axvline(T0, color=K.ORANGE, lw=1, ls=&quot;--&quot;)
-        ax.set_ylim(0, N); ax.set_ylabel(&quot;neuron&quot;)
-        ax.set_title((&quot;nearly identical neurons ($\\Delta = 0.01$)&quot; if col == 0 else &quot;heterogeneous neurons ($\\Delta = 0.2$)&quot;))
-        ax = axs[1, col]
-        ax.plot(tc, r, color=K.ACC2, lw=1.6, label=&quot;spiking population (XPPAUT, 300 θ-neurons)&quot;)
-        ax.plot(tm, rm, color=K.BLUE, lw=2, ls=&quot;--&quot;, label=&quot;rate model $\\dot r = -r + F(\\eta)$&quot;)
-        ax.axhline(F_lor(ETA0 + STEP, delta), color=K.GREY, lw=0.8, ls=&quot;:&quot;)
-        ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;population rate $A(t)$&quot;); ax.legend(fontsize=8.5, loc=&quot;upper right&quot;)
-        ax.set_ylim(0, 3.5 if col == 0 else 0.8)
-        print(&quot;delta&quot;, delta, &quot;late rate&quot;, r[tc &gt; 30].mean(), &quot;theory&quot;, F_lor(ETA0 + STEP, delta), &quot;peak&quot;, r.max())
-    out[&quot;tc&quot;] = tc; out[&quot;tm&quot;] = tm
-    K.savedata(&quot;ch12_transient&quot;, **out)
+    rng = np.random.default_rng(4)
+    cue = xi[0].copy()
+    flip = rng.choice(N, 18, replace=False); cue[flip] *= -1   # 28% of pixels wrong
+    m.set(**{f&quot;u{j}&quot;: float(0.3 * cue[j]) for j in range(N)})
+    tr = m.run(total=12, dt=0.02)
+    t = np.asarray(tr.t)
+    U = np.array([np.asarray(tr[f&quot;u{j}&quot;]) for j in range(N)])
+    Gs = np.tanh(4 * U)
+    overlaps = xi @ Gs / N
+    En = -0.5 * np.einsum(&quot;it,ij,jt-&gt;t&quot;, Gs, Wm, Gs)
+    K.savedata(&quot;ch12_hopfield&quot;, t=t, U=U, xi=xi, cue=cue, overlaps=overlaps, E=En)
+    fig = plt.figure(figsize=(12.6, 5.6))
+    gs = fig.add_gridspec(2, 6, height_ratios=[1, 1.15])
+    for k in range(3):
+        ax = fig.add_subplot(gs[0, k]); ax.imshow(xi[k].reshape(8, 8), cmap=&quot;Greys&quot;, vmin=-1, vmax=1)
+        ax.set_title(f&quot;stored pattern {k + 1}&quot;, fontsize=10); ax.set_xticks([]); ax.set_yticks([])
+    snaps = [0, np.searchsorted(t, 0.4), np.searchsorted(t, 1.0), len(t) - 1]
+    for j, kk in enumerate(snaps[:3]):
+        ax = fig.add_subplot(gs[0, 3 + j])
+        img = cue if kk == 0 else Gs[:, kk]
+        ax.imshow(img.reshape(8, 8), cmap=&quot;Greys&quot;, vmin=-1, vmax=1)
+        ax.set_title(&quot;noisy cue&quot; if kk == 0 else f&quot;$t = {t[kk]:.1f}$&quot;, fontsize=10); ax.set_xticks([]); ax.set_yticks([])
+    ax = fig.add_subplot(gs[1, :3])
+    for k, col in zip(range(3), [K.ACC2, K.BLUE, K.ORANGE]):
+        ax.plot(t, overlaps[k], color=col, lw=2, label=f&quot;overlap with pattern {k + 1}&quot;)
+    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;overlap $m_\\mu$&quot;); ax.legend(fontsize=9); ax.set_title(&quot;recall: the overlap with pattern 1 goes to 1&quot;)
+    ax = fig.add_subplot(gs[1, 3:])
+    ax.plot(t, En, color=K.INK, lw=2)
+    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;energy $-\\frac{1}{2}\\sum W_{ij}g_ig_j$&quot;); ax.set_title(&quot;while the energy falls into a valley&quot;)
     fig.tight_layout()
-    K.save(fig, &quot;ch12_transient&quot;, wide=True)
-
-
-def kernels():
-    &quot;&quot;&quot;Schematic of the spike-response model: u(t) = eta(t - t_hat) + sum_j w_j kappa(t - t_j); escape noise.&quot;&quot;&quot;
-    t = np.linspace(0, 60, 3000)
-    eta = lambda s: np.where(s &gt; 0, -6 * np.exp(-s / 4), 0)
-    kap = lambda s: np.where(s &gt; 0, (s / 2) * np.exp(1 - s / 2), 0)
-    rng = np.random.default_rng(5)
-    tin = np.sort(rng.uniform(2, 58, 40))
-    u = np.zeros_like(t); spikes = []
-    th = 4.0
-    last = -1e9
-    for k, tk in enumerate(t):
-        val = eta(tk - last) + sum(1.1 * kap(tk - tj) for tj in tin if tj &lt; tk)
-        u[k] = val
-        if val &gt; th and tk - last &gt; 2:
-            spikes.append(tk); last = tk
-    fig, axs = plt.subplots(1, 3, figsize=(12.6, 3.9), gridspec_kw={&quot;width_ratios&quot;: [1, 1, 2.2]})
-    s = np.linspace(-2, 20, 400)
-    axs[0].plot(s, eta(s), color=K.BLUE, lw=2.2); axs[0].axhline(0, color=K.GREY, lw=0.8)
-    axs[0].set_title(&quot;refractory kernel $\\eta(s)$&quot;); axs[0].set_xlabel(&quot;time since own spike $s$&quot;)
-    axs[1].plot(s, kap(s), color=K.ACC2, lw=2.2); axs[1].axhline(0, color=K.GREY, lw=0.8)
-    axs[1].set_title(&quot;response kernel $\\kappa(s)$&quot;); axs[1].set_xlabel(&quot;time since input spike $s$&quot;)
-    ax = axs[2]
-    ax.plot(t, u, color=K.INK, lw=1.4, label=&quot;$u(t) = \\eta(t - \\hat t) + \\sum_j w\\,\\kappa(t - t_j)$&quot;)
-    ax.axhline(th, color=K.ORANGE, ls=&quot;--&quot;, lw=1.2, label=&quot;threshold&quot;)
-    for tj in tin:
-        ax.plot([tj, tj], [-7.6, -7.0], color=K.ACC2, lw=1)
-    for ts in spikes:
-        ax.plot([ts, ts], [th, th + 2.5], color=K.INK, lw=1.6)
-    ax.set_ylim(-8, 7); ax.set_xlabel(&quot;time&quot;); ax.set_title(&quot;input spikes (bottom ticks) build $u$; crossing threshold fires and resets&quot;)
-    ax.legend(fontsize=8.5, loc=&quot;upper left&quot;)
-    fig.tight_layout()
-    K.save(fig, &quot;ch12_srm&quot;, wide=True)
+    K.save(fig, &quot;ch12_hopfield&quot;, wide=True)
+    print(&quot;final overlaps&quot;, overlaps[:, -1])
 
 
 if __name__ == &quot;__main__&quot;:
-    which = sys.argv[1:] or [&quot;kernels&quot;, &quot;transient&quot;]
+    which = sys.argv[1:] or [&quot;energy_fig&quot;, &quot;asymmetric&quot;, &quot;hopfield&quot;]
     for w in which:
         globals()[w]()
 </code></pre></div></div>

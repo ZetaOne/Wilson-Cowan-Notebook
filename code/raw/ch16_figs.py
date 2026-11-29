@@ -1,49 +1,198 @@
-"""Chapter 16 figure: a family tree of activity equations (all the routes in the book).
-Run:  .venv/bin/python scripts/wilson-cowan/figs/ch16_figs.py"""
+"""Chapter 16 figures: Laplace's method / semiclassical (loop) expansion, tree vs loop diagrams, and the 1/N
+correction to the mean: generalized activity equations (mean + covariance) for the stochastic population of Ch. 14.
+Run:  .venv/bin/python scripts/wilson-cowan/figs/ch16_figs.py [name ...]"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch
+from scipy.integrate import quad
+import wc_lib as W
 import figkit as K
+from ch15_figs import Fmf, Gd, roots, gillespie
 
-BOX = {
-    "mp": (1.0, 6.0, "McCulloch–Pitts\nthreshold logic (1943)", K.BLUE),
-    "sr": (1.0, 4.6, "Shimbel–Rapoport\nstatistics (1948)", K.BLUE),
-    "be": (1.0, 3.2, "Beurle\nexcitatory field (1956)", K.BLUE),
-    "gr": (1.0, 1.8, "Griffith\ngain + inhibition (1963)", K.BLUE),
-    "gb": (4.2, 6.0, "Grossberg STM\n(1966–)", K.BLUE),
-    "wc": (4.2, 3.6, "Wilson–Cowan\n$\\tau\\dot a = -a + (1-ra) f(Wa + I)$", K.ACC2),
-    "fi": (4.2, 1.6, "neural fields\nWC 1973, Amari 1977", K.ACC2),
-    "cg": (7.4, 6.0, "Cohen–Grossberg, Hopfield\nenergy, memory (1982–84)", K.ORANGE),
-    "ge": (7.4, 4.6, "Gerstner\nspike response (1995)", K.ORANGE),
-    "mf": (7.4, 3.2, "spiking mean field\nKlimontovich, MPR", K.ORANGE),
-    "bm": (7.4, 1.8, "beyond mean field\n$1/N$ loops, effective action", K.ORANGE),
-    "pat": (4.2, 0.2, "patterns, hallucinations\nErmentrout–Cowan 1979", K.ACC2),
-}
-EDGES = [("mp", "sr"), ("sr", "be"), ("be", "gr"), ("gr", "wc"), ("be", "wc"), ("gb", "wc"), ("gb", "cg"),
-         ("wc", "fi"), ("fi", "pat"), ("wc", "ge"), ("wc", "mf"), ("mf", "bm"), ("wc", "cg"), ("gr", "gb")]
+P15 = dict(w=4.0, I=0.0, b=2.0, th=1.0)       # steady state a* = 0.456, well inside (0, 1)
 
 
-def family():
-    fig, ax = plt.subplots(figsize=(12.6, 6.6))
-    for k, (x, y, txt, col) in BOX.items():
-        ax.add_patch(FancyBboxPatch((x - 1.25, y - 0.45), 2.5, 0.9, boxstyle="round,pad=0.04", fc=col, alpha=0.12, ec=col, lw=1.8))
-        ax.text(x, y, txt, ha="center", va="center", fontsize=9.6, color=K.INK)
-    for a, b in EDGES:
-        xa, ya = BOX[a][:2]; xb, yb = BOX[b][:2]
-        if abs(xa - xb) < 0.1:                       # same column: bottom edge -> top edge
-            pa = (xa, ya - 0.5 * (1 if yb < ya else -1)); pb = (xb, yb + 0.5 * (1 if yb < ya else -1))
-        else:                                        # neighbouring columns: side edge -> side edge
-            sgn = 1 if xb > xa else -1
-            pa = (xa + 1.3 * sgn, ya); pb = (xb - 1.3 * sgn, yb)
-        ax.annotate("", pb, pa, arrowprops=dict(arrowstyle="-|>", color=K.GREY, lw=1.3, shrinkA=0, shrinkB=0))
-    ax.text(1.0, 7.0, "before (Ch. 10)", ha="center", color=K.BLUE, fontsize=12)
-    ax.text(4.2, 7.0, "the equations (Ch. 4–9, 11)", ha="center", color=K.ACC2, fontsize=12)
-    ax.text(7.4, 7.0, "after and beyond (Ch. 11–15)", ha="center", color=K.ORANGE, fontsize=12)
-    ax.set_xlim(-0.6, 9.0); ax.set_ylim(-0.6, 7.4); ax.axis("off")
-    K.save(fig, "ch16_family", wide=True)
+def S(x, g=1.0):
+    return x ** 2 / 2 + g * x ** 4 / 4 - 0.6 * x ** 3 / 3
+
+
+def laplace():
+    xs = np.linspace(-2.5, 2.5, 800)
+    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2))
+    ax = axs[0]
+    for eps, col in [(1.0, K.ORANGE), (0.3, K.BLUE), (0.08, K.ACC2)]:
+        y = np.exp(-S(xs) / eps)
+        Z = quad(lambda x: np.exp(-S(x) / eps), -np.inf, np.inf)[0]
+        ax.plot(xs, y / Z, color=col, lw=2.2, label=f"$\\epsilon = {eps}$")
+        ax.plot(xs, np.exp(-xs ** 2 / (2 * eps)) / np.sqrt(2 * np.pi * eps), color=col, lw=1, ls="--")
+    ax.set_xlabel("$x$"); ax.set_ylabel("$e^{-S(x)/\\epsilon}$ (normalised)"); ax.legend(fontsize=9)
+    ax.set_title("small $\\epsilon$: sharply peaked, nearly Gaussian (dashed)")
+    ax = axs[1]
+    eps = np.logspace(-2.3, 0, 25)
+    mean = []
+    for e in eps:
+        Z = quad(lambda x: np.exp(-S(x) / e), -12, 12, points=[0], limit=200)[0]
+        M = quad(lambda x: x * np.exp(-S(x) / e), -12, 12, points=[0], limit=200)[0]
+        mean.append(M / Z)
+    mean = np.array(mean)
+    ax.loglog(eps, np.abs(mean), "o", color=K.ACC2, ms=6, mec="k", label="exact $|\\langle x\\rangle|$")
+    ax.loglog(eps, 0.6 * eps, color=K.INK, lw=1.6, label="one-loop: $0.6\\,\\epsilon$")
+    ax.set_xlabel("$\\epsilon$"); ax.set_ylabel("shift of the mean from the minimum")
+    ax.set_title("mean field ($\\langle x\\rangle = 0$) is the $\\epsilon \\to 0$ limit"); ax.legend(fontsize=9)
+    fig.tight_layout()
+    K.save(fig, "ch16_laplace", wide=True)
+
+
+def diagrams():
+    fig, axs = plt.subplots(1, 3, figsize=(12.4, 3.6))
+    def prop(ax, p, q, **kw):
+        ax.annotate("", q, p, arrowprops=dict(arrowstyle="-|>", lw=2, color=kw.get("color", K.INK), shrinkA=0, shrinkB=0))
+    def vert(ax, p):
+        ax.plot(*p, "o", ms=11, color=K.ACC2, zorder=5)
+    ax = axs[0]
+    prop(ax, (0, 0), (2, 0)); ax.text(1, 0.25, "$\\Delta(t, t')$", ha="center", fontsize=13)
+    ax.set_title("propagator: response to a kick\n(a Green's function)")
+    ax = axs[1]
+    vert(ax, (1.2, 0)); prop(ax, (0, 0.8), (1.2, 0)); prop(ax, (0, -0.8), (1.2, 0)); prop(ax, (1.2, 0), (2.4, 0))
+    vert(ax, (0, 0.8)); vert(ax, (0, -0.8))
+    ax.set_title("tree diagram: mean field\n(no closed loops)")
+    ax = axs[2]
+    prop(ax, (0, 0), (0.9, 0)); vert(ax, (0.9, 0))
+    th = np.linspace(0, 2 * np.pi, 200)
+    ax.plot(1.5 + 0.6 * np.cos(th), 0.6 * np.sin(th), color=K.BLUE, lw=2)
+    ax.annotate("", (1.5, 0.6), (1.45, 0.6), arrowprops=dict(arrowstyle="-|>", color=K.BLUE, lw=2))
+    vert(ax, (2.1, 0)); prop(ax, (2.1, 0), (3.0, 0))
+    ax.text(1.5, -0.95, "a closed loop: fluctuations\nfeed back on the mean ($\\propto 1/N$)", ha="center", fontsize=10, color=K.BLUE)
+    ax.set_title("one-loop diagram: first correction")
+    for ax in axs:
+        ax.set_aspect("equal"); ax.axis("off"); ax.set_xlim(-0.4, 3.2); ax.set_ylim(-1.5, 1.4)
+    fig.tight_layout()
+    K.save(fig, "ch16_diagrams", wide=True)
+
+
+def second_order_text(p, N):
+    """Mean + variance (generalized activity) equations for the two-state population."""
+    return f"""f(x)=1/(1+exp(-b*(x-th)))
+fp(x)=b*f(x)*(1-f(x))
+fpp(x)=b*b*f(x)*(1-f(x))*(1-2*f(x))
+drift(a)=-a+(1-a)*f(w*a+i0)
+d1(a)=-1-f(w*a+i0)+(1-a)*w*fp(w*a+i0)
+d2(a)=-2*w*fp(w*a+i0)+(1-a)*w*w*fpp(w*a+i0)
+gg(a)=a+(1-a)*f(w*a+i0)
+a'=drift(a)+0.5*d2(a)*c
+c'=2*d1(a)*c+gg(a)/nn
+m'=drift(m)
+par w={p['w']},i0={p['I']},b={p['b']},th={p['th']},nn={N}
+init a=0,c=0,m=0
+@ meth=cvode,tol=1e-10,atol=1e-10,dt=0.02,total=12
+done
+"""
+
+
+def one_loop():
+    p = P15
+    ast = roots(p)[-1]; h = 1e-5
+    F1 = (Fmf(ast + h, p) - Fmf(ast - h, p)) / (2 * h)
+    F2 = (Fmf(ast + h, p) - 2 * Fmf(ast, p) + Fmf(ast - h, p)) / h ** 2
+    NV = Gd(ast, p) / (2 * abs(F1))
+    shiftN = F2 * NV / (2 * abs(F1))                         # N * (<a> - a*)
+    # transient: ensemble of exact simulations from a = 0, N = 10
+    N = 10
+    m = W.load_text(second_order_text(p, N))
+    tr = m.run(total=12, dt=0.02)
+    reps = 3000
+    tt = None; acc = None
+    for rep in range(reps):
+        t, a = gillespie(N, p, 12, 0.0, seed=rep, dt_out=0.05)
+        acc = a if acc is None else acc + a; tt = t
+    ens = acc / reps
+    # steady-state shift vs N
+    Ns = [10, 20, 40, 80]
+    shifts, errs = [], []
+    for NN in Ns:
+        vals = []
+        for rep in range(8):
+            t, a = gillespie(NN, p, 2000, ast, seed=50000 + 100 * NN + rep, dt_out=0.5)
+            vals.append(a[t > 20].mean())
+        shifts.append(NN * (np.mean(vals) - ast)); errs.append(NN * np.std(vals) / np.sqrt(len(vals)))
+    K.savedata("ch16_oneloop", t=tt, ens=ens, ta=np.asarray(tr.t), a2=np.asarray(tr["a"]), mf=np.asarray(tr["m"]),
+               Ns=np.array(Ns), shifts=np.array(shifts), errs=np.array(errs), shiftN=shiftN, ast=ast)
+    fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.3))
+    ax = axs[0]
+    ax.plot(tt, ens, color=K.ACC2, lw=2.6, alpha=0.7, label=f"average of {reps} exact runs ($N = {N}$)")
+    ax.plot(tr.t, tr["m"], color=K.BLUE, lw=1.8, ls="--", label="mean field (Wilson–Cowan)")
+    ax.plot(tr.t, tr["a"], color=K.INK, lw=1.6, label="mean + covariance (one loop)")
+    ax.set_xlabel("time"); ax.set_ylabel("mean fraction active"); ax.legend(fontsize=9, loc="lower right")
+    ax.set_title("switching on: the correction from fluctuations")
+    ax.set_ylim(0, None)
+    ax = axs[1]
+    ax.errorbar(Ns, shifts, yerr=errs, fmt="o", color=K.ACC2, ms=8, mec="k", capsize=3, label="Gillespie: $N(\\langle a\\rangle - a^*)$")
+    ax.axhline(shiftN, color=K.INK, lw=1.8, label="one-loop prediction $F''\\,\\sigma^2 N/2|F'|$")
+    ax.axhline(0, color=K.GREY, lw=0.8, ls=":")
+    ax.set_xscale("log"); ax.set_xlabel("population size $N$"); ax.set_ylabel("$N \\times$ (shift of the mean)")
+    ax.set_title("the mean is shifted by $\\propto 1/N$"); ax.legend(fontsize=9)
+    fig.tight_layout()
+    K.save(fig, "ch16_oneloop", wide=True)
+    print("a*", ast, "F'", F1, "F''", F2, "pred N*shift", shiftN, "measured", shifts, errs)
+
+
+def exact_shift(p, N):
+    """Exact stationary mean of the birth-death chain (detailed balance), returned as N (<a> - a*)."""
+    from ch15_figs import f
+    ast = roots(p)[-1]
+    n = np.arange(N + 1)
+    up = (N - n) * f(p["w"] * n / N + p["I"], p); dn = n.astype(float)
+    logp = np.zeros(N + 1)
+    for k in range(N):
+        logp[k + 1] = logp[k] + np.log(up[k]) - np.log(dn[k + 1])
+    P = np.exp(logp - logp.max()); P /= P.sum()
+    return N * ((P * n / N).sum() - ast)
+
+
+def oneloop_plot():
+    d = K.loaddata("ch16_oneloop")
+    p = P15
+    NN = np.unique(np.logspace(np.log10(5), np.log10(5000), 40).astype(int))
+    ex = np.array([exact_shift(p, int(N)) for N in NN])
+    fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.3))
+    ax = axs[0]
+    ax.plot(d["t"], d["ens"], color=K.ACC2, lw=2.6, alpha=0.7, label=f"average of 3000 exact runs ($N = {int(d.get('Ntr', 10))}$)")
+    ax.plot(d["ta"], d["mf"], color=K.BLUE, lw=1.8, ls="--", label="mean field (Wilson–Cowan)")
+    ax.plot(d["ta"], d["a2"], color=K.INK, lw=1.6, label="mean + covariance (one loop)")
+    ax.set_xlabel("time"); ax.set_ylabel("mean fraction active"); ax.legend(fontsize=9, loc="lower right")
+    ax.set_title("switching on: the correction from fluctuations"); ax.set_ylim(0, None)
+    ax = axs[1]
+    ax.plot(NN, ex, color=K.BLUE, lw=2, label="exact (stationary distribution)")
+    ax.errorbar(d["Ns"], d["shifts"], yerr=d["errs"], fmt="o", color=K.ACC2, ms=8, mec="k", capsize=3, label="Gillespie simulations")
+    ax.axhline(float(d["shiftN"]), color=K.INK, lw=1.8, ls="--", label="one-loop prediction (large $N$)")
+    ax.set_xscale("log"); ax.set_xlabel("population size $N$"); ax.set_ylabel("$N \\times$ (shift of the mean)")
+    ax.set_title("the mean is shifted by $\\propto 1/N$"); ax.legend(fontsize=9)
+    fig.tight_layout()
+    K.save(fig, "ch16_oneloop", wide=True)
+    print("exact N*shift at N=5000:", ex[-1], "pred", float(d["shiftN"]))
+
+
+def transient(N=40, reps=3000):
+    """Ensemble mean of exact runs switching on from a = 0, against mean field and the one-loop equations."""
+    p = P15
+    m = W.load_text(second_order_text(p, N))
+    tr = m.run(total=12, dt=0.02)
+    acc = None
+    for rep in range(reps):
+        t, a = gillespie(N, p, 12, 0.0, seed=7 * rep + 1, dt_out=0.05)
+        acc = a if acc is None else acc + a
+    d = K.loaddata("ch16_oneloop")
+    d.update(t=t, ens=acc / reps, ta=np.asarray(tr.t), a2=np.asarray(tr["a"]), mf=np.asarray(tr["m"]), Ntr=N)
+    K.savedata("ch16_oneloop", **d)
+    print("N", N, "ensemble end", acc[-20:].mean() / reps, "one-loop end", float(tr["a"][-1]), "mf", float(tr["m"][-1]))
 
 
 if __name__ == "__main__":
-    family()
+    which = sys.argv[1:] or ["laplace", "diagrams", "one_loop", "transient", "oneloop_plot"]
+    for w in which:
+        globals()[w]()
+
+

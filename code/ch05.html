@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch05.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch05">Read chapter</a>
 <a class="btn ghost" href="raw/ch05.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch05.py &middot; 127 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch05.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch05.py &middot; 67 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch05.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -677,67 +677,7 @@ footer a { color: var(--fg) }
 64
 65
 66
-67
-68
-69
-70
-71
-72
-73
-74
-75
-76
-77
-78
-79
-80
-81
-82
-83
-84
-85
-86
-87
-88
-89
-90
-91
-92
-93
-94
-95
-96
-97
-98
-99
-100
-101
-102
-103
-104
-105
-106
-107
-108
-109
-110
-111
-112
-113
-114
-115
-116
-117
-118
-119
-120
-121
-122
-123
-124
-125
-126
-127</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 5: The E–I phase plane.&quot;&quot;&quot;
+67</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 5: Deriving the Wilson–Cowan equations.&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -745,125 +685,65 @@ import numpy as np
 import manimgx as m
 from deckkit import *  # noqa: F401,F403
 
-Wl = wc()
-HY = dict(Wl.WC_HYST)
-
 
 class Deck05(GeoDeck):
     chapter = &quot;Chapter 5&quot;
-    title = &quot;The E–I Phase Plane&quot;
-    subtitle = &quot;Nullclines, fixed points and excitability&quot;
+    title = &quot;Deriving the Equations&quot;
+    subtitle = &quot;From sensitive fractions to two coupled ODEs (Wilson &amp; Cowan 1972)&quot;
 
     def construct(self):
         self.title_card()
-        self.nullcline_rules()
-        self.hump()
-        self.fig4()
-        self.kicks()
-        self.show_figure(&quot;ch05_strength&quot;, &quot;How strong, how long? Wilson and Cowan&#x27;s Figure 9&quot;,
-                         &quot;Short pulses must be strong; long pulses level off at a minimum intensity.&quot;)
-        self.evoked()
-        self.recap([&quot;$I$-nullcline rises; $E$-nullcline has a hump (self-excitation)&quot;,
-                    &quot;Crossings are steady states; three crossings: stable, saddle, stable&quot;,
-                    &quot;The saddle&#x27;s stable manifold is the switching threshold&quot;,
-                    &quot;A stable focus rings after a kick: delayed inhibition, an evoked response&quot;])
+        self.show_figure(&quot;ch05_circuit&quot;, &quot;Two populations, four connections, two inputs&quot;,
+                         &quot;Arrows excite ($c_1$, $c_3$); bars inhibit ($c_2$, $c_4$). Dale&#x27;s principle: each cell is E or I.&quot;)
+        self.input_steps()
+        self.integral_steps()
+        self.result()
+        self.equiv_steps()
+        self.show_figure(&quot;ch05_equiv&quot;, &quot;Activities or inputs: the same orbit&quot;,
+                         &quot;WC form integrated, its input computed (thick); STM form integrated (dashed).&quot;)
+        self.recap([&quot;Separate excitatory and inhibitory populations, connections $c_1\\dots c_4$, inputs $P, Q$&quot;,
+                    &quot;Fraction firing = sensitive fraction $\\times$ fraction above threshold&quot;,
+                    &quot;Coarse-grain in time (quasi-stationarity): two ODEs&quot;,
+                    &quot;The inputs $s = \\sum w a + I$ of a WC network obey the STM equations&quot;])
 
-    def nullcline_rules(self):
-        self.steps(&quot;Nullclines: where one arrow component vanishes&quot;, [
-            (r&quot;\dot E = 0&quot;, &quot;flow is purely vertical on the green curve&quot;),
-            (r&quot;\dot I = 0&quot;, &quot;flow is purely horizontal on the red curve&quot;),
-            (r&quot;\dot E = \dot I = 0&quot;, &quot;where they cross: steady states&quot;),
-        ])
+    def input_steps(self):
+        self.steps(&quot;Step 1: the input to an excitatory cell&quot;, [
+            (r&quot;c_1 E - c_2 I + P&quot;, &quot;excitation from $E$, inhibition from $I$, outside drive&quot;),
+            (r&quot;x_E(t) = \int_{-\infty}^{t}\alpha(t-t&#x27;)\,\big[c_1E - c_2I + P\big](t&#x27;)\,dt&#x27;&quot;, &quot;PSPs linger: weight recent history by $\\alpha$&quot;),
+            (r&quot;\mathcal S_E(x_E)&quot;, &quot;fraction of sensitive cells pushed past threshold (Chapter 4)&quot;),
+        ], eq_size=36)
 
-    def hump(self):
-        F, ke, ki = Wl.wc_rhs(HY)
-        h = heading(&quot;Why the $E$-nullcline has a hump: freeze $I$&quot;)
-        left = plane((0, 0.5, 0.25), (-0.3, 0.15, 0.15), width=5.4, height=4.0, at=pt(-3.6, -0.3), xlabel=&quot;E&quot;, ylabel=&quot;\\dot E&quot;)
-        right = plane((0, 0.5, 0.25), (0, 0.5, 0.25), width=4.6, height=4.6, at=pt(3.4, -0.4), xlabel=&quot;E&quot;, ylabel=&quot;I&quot;)
-        self.play(m.FadeIn(h), m.Create(left), m.Create(right), run_time=1.0)
-        e = np.linspace(0.0, 0.48, 300)
-        Iv = m.ValueTracker(0.02)
-        g = m.always_redraw(lambda: curve(left, np.column_stack([e, F(np.array([e, np.full_like(e, Iv.get_value())]))[0]]), color=TEAL, width=4))
-        def zeros(I):
-            v = F(np.array([e, np.full_like(e, I)]))[0]
-            return [e[k] for k in np.where(np.diff(np.sign(v)) != 0)[0]]
-        zd = m.always_redraw(lambda: m.VGroup(*[m.Dot(left.c2p(z, 0), radius=0.09, color=YELLOW) for z in zeros(Iv.get_value())]))
-        lab = m.always_redraw(lambda: prose(f&quot;$I = {Iv.get_value():.2f}$&quot;, font_size=28).move_to(pt(-3.6, 2.3)))
-        hline = m.always_redraw(lambda: m.DashedLine(right.c2p(0, Iv.get_value()), right.c2p(0.5, Iv.get_value()), color=MUTED, stroke_width=2))
-        self.add(g, zd, lab, hline)
-        self.next_slide(&quot;frozen I&quot;)
-        trail = m.VGroup()
-        self.add(trail)
-        for I in np.linspace(0.02, 0.4, 40):
-            self.play(Iv.animate.set_value(I), run_time=0.12, rate_func=m.linear)
-            for z in zeros(I):
-                trail.add(m.Dot(right.c2p(z, I), radius=0.05, color=GREEN))
-        t = prose(&quot;stack the zeros for every $I$:\nthey trace the $E$-nullcline&quot;, font_size=24, color=GREEN).next_to(right, m.UP, buff=0.05)
+    def integral_steps(self):
+        self.steps(&quot;Step 2: coarse-grain in time&quot;, [
+            (r&quot;E(t+\tau) = \Big[1 - \int_{t-r}^{t}E\Big]\,\mathcal S_E(x_E)&quot;, &quot;exact under mean field, but an integral equation&quot;),
+            (r&quot;\int_{t-r}^{t}E\,dt&#x27; \to r\,E(t)&quot;, &quot;area $\\approx$ height $\\times$ width (slowly varying $E$)&quot;),
+            (r&quot;\int_{-\infty}^{t}\alpha(t-t&#x27;)E(t&#x27;)\,dt&#x27; \to k\,E(t)&quot;, &quot;same idea for the PSP memory&quot;),
+            (r&quot;E(t+\tau) \approx E(t) + \tau\,\dot E(t)&quot;, &quot;Taylor expand the delay&quot;),
+        ], eq_size=36)
+
+    def result(self):
+        h = heading(&quot;The Wilson–Cowan equations (1972)&quot;)
+        e1 = tex(r&quot;\tau_E\,\dot E = -E + (k_E - r_E E)\,\mathcal S_E(c_1E - c_2I + P)&quot;, font_size=40).move_to(pt(0, 1.3))
+        e2 = tex(r&quot;\tau_I\,\dot I = -I + (k_I - r_I I)\,\mathcal S_I(c_3E - c_4I + Q)&quot;, font_size=40).move_to(pt(0, 0.2))
+        self.play(m.FadeIn(h), m.Write(e1), m.Write(e2), run_time=2.0)
+        self.next_slide(&quot;equations&quot;)
+        b1 = m.Brace(e1[0], m.DOWN, color=YELLOW)
+        t = prose(&quot;each activity relaxes towards (sensitive fraction) $\\times$ (gain of its input)&quot;, font_size=28, color=YELLOW).move_to(pt(0, -1.6))
         self.play(m.FadeIn(t))
-        ce, ci = nullcline_curves(right, HY)
-        self.play(m.Create(ce), run_time=1.2)
-        self.wait(HOLD)
-        self.next_slide(&quot;hump traced&quot;)
-        self.clear()
-
-    def fig4(self):
-        F, ke, ki = Wl.wc_rhs(HY)
-        h = heading(&quot;Wilson &amp; Cowan&#x27;s Figure 4: three steady states&quot;)
-        ax = plane((0, 0.5, 0.25), (0, 0.5, 0.25), width=5.8, height=5.8, at=pt(-2.8, -0.5), xlabel=&quot;E&quot;, ylabel=&quot;I&quot;)
-        vf = vfield(ax, lambda x, y: tuple(F(np.array([x, y]))), (0.02, 0.48), (0.02, 0.48), n=12)
-        ce, ci = nullcline_curves(ax, HY)
-        self.play(m.FadeIn(h), m.Create(ax), m.FadeIn(vf), run_time=1.2)
-        self.play(m.Create(ce), m.Create(ci), run_time=1.4)
-        fps = fp_dots(ax, HY)
-        self.play(m.FadeIn(fps))
-        txt = prose(&quot;rest $(0, 0)$: stable\nmiddle: saddle\nactive $(0.44, 0.23)$: stable&quot;, font_size=26).move_to(pt(3.6, 1.6))
-        self.play(m.FadeIn(txt))
-        self.next_slide(&quot;three fixed points&quot;)
-        for x0, col in [((0.08, 0.02), TEAL), ((0.12, 0.02), MAGENTA), ((0.45, 0.05), ORANGE), ((0.05, 0.4), BLUE)]:
-            X = rk4(F, x0, 30, 0.02)
-            self.trace(ax, X[::3], color=col, run_time=2.0)
-        t2 = prose(&quot;two nearby starts, two different fates:\nthe saddle&#x27;s stable manifold separates\nthe basin of rest from the basin of activity&quot;, font_size=24, color=YELLOW).move_to(pt(3.6, -1.4))
+        t2 = prose(&quot;minus signs on $c_2$, $c_4$: inhibition subtracts from the input&quot;, font_size=26, color=MUTED).move_to(pt(0, -2.5))
         self.play(m.FadeIn(t2))
         self.wait(HOLD)
-        self.next_slide(&quot;separatrix&quot;)
+        self.next_slide(&quot;reading&quot;)
         self.clear()
 
-    def kicks(self):
-        d = data(&quot;ch05_kicks&quot;)
-        P = d[&quot;paths&quot;]
-        h = heading(&quot;Kick $E$ from rest: small kicks decay, large ones switch on&quot;)
-        ax = plane((0, 0.5, 0.25), (0, 0.5, 0.25), width=5.8, height=5.8, at=pt(-2.8, -0.5), xlabel=&quot;E&quot;, ylabel=&quot;I&quot;)
-        ce, ci = nullcline_curves(ax, HY)
-        self.play(m.FadeIn(h), m.Create(ax), m.FadeIn(ce), m.FadeIn(ci), m.FadeIn(fp_dots(ax, HY)), run_time=1.0)
-        k = m.ValueTracker(2)
-        cols = [m.interpolate_color(TEAL, MAGENTA, j / (len(P) - 1)) for j in range(len(P))]
-        paths = m.always_redraw(lambda: m.VGroup(*[curve(ax, P[j, : max(2, int(k.get_value()))], color=cols[j], width=3) for j in range(len(P))]))
-        self.add(paths)
-        self.play(k.animate.set_value(P.shape[1] - 1), run_time=6, rate_func=m.linear)
-        t = prose(&quot;a threshold, but not a single number:\nit is a curve in the plane&quot;, font_size=26, color=YELLOW).move_to(pt(3.6, 0.5))
-        self.play(m.FadeIn(t))
-        self.wait(HOLD)
-        self.next_slide(&quot;kicks&quot;)
-        self.clear()
-
-    def evoked(self):
-        d = data(&quot;ch05_evoked&quot;)
-        t, e, i = d[&quot;t&quot;], d[&quot;e&quot;], d[&quot;i&quot;]
-        h = heading(&quot;A stable focus rings: the evoked response (Figure 10)&quot;)
-        ax = plane((0, 40, 10), (-0.2, 0.4, 0.2), width=6.2, height=3.6, at=pt(-3.2, -0.6), xlabel=&quot;t&quot;, ylabel=&quot;E - I&quot;)
-        ax2 = plane((0, 0.4, 0.2), (0, 0.3, 0.15), width=4.4, height=3.6, at=pt(3.6, -0.6), xlabel=&quot;E&quot;, ylabel=&quot;I&quot;)
-        self.play(m.FadeIn(h), m.Create(ax), m.Create(ax2), run_time=1.0)
-        s = slice(None, None, 20)
-        k = m.ValueTracker(2)
-        c1 = m.always_redraw(lambda: curve(ax, np.column_stack([t[s], (e - i)[s]])[: max(2, int(k.get_value()))], color=MAGENTA, width=3))
-        c2 = m.always_redraw(lambda: curve(ax2, np.column_stack([e[s], i[s]])[: max(2, int(k.get_value()))], color=MAGENTA, width=3))
-        self.add(c1, c2)
-        self.play(k.animate.set_value(len(t[s]) - 1), run_time=6, rate_func=m.linear)
-        msg = prose(&quot;pulse raises $E$; $I$ follows late and overshoots; $E$ dips below rest; repeat, smaller.\nDelayed negative feedback = a spiral into a stable focus ($-0.20 \\pm 0.53i$).&quot;, font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
-        self.play(m.FadeIn(msg))
-        self.wait(HOLD)
-        self.next_slide(&quot;evoked&quot;)
-        self.clear()
+    def equiv_steps(self):
+        self.steps(&quot;Activities or inputs? Two forms of the same dynamics&quot;, [
+            (r&quot;\dot a_i = -a_i + f_i\Big(\sum_j w_{ij}a_j + I_i\Big)&quot;, &quot;Wilson–Cowan form (with $r = 0$, $\\tau = 1$)&quot;),
+            (r&quot;s_i := \sum_j w_{ij}a_j + I_i&quot;, &quot;define the input of population $i$&quot;),
+            (r&quot;\dot s_i = \sum_j w_{ij}\,\dot a_j&quot;, &quot;differentiate; $I_i$ constant&quot;),
+            (r&quot;= \sum_j w_{ij}\big[-a_j + f_j(s_j)\big]&quot;, &quot;insert the WC equation for each $\\dot a_j$&quot;),
+            (r&quot;\dot s_i = -s_i + \sum_j w_{ij}f_j(s_j) + I_i&quot;, &quot;since $\\sum_j w_{ij}a_j = s_i - I_i$: the STM form&quot;),
+        ], eq_size=34, gap=0.95)
 </code></pre></div></div>
 </div>
 </main>

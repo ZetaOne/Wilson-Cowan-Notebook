@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch04.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch04">Read chapter</a>
 <a class="btn ghost" href="raw/ch04.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch04.py &middot; 67 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch04.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch04.py &middot; 102 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch04.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -677,73 +677,143 @@ footer a { color: var(--fg) }
 64
 65
 66
-67</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 4: Deriving the Wilson–Cowan equations.&quot;&quot;&quot;
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 4: Where the sigmoid comes from.&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import manimgx as m
 from deckkit import *  # noqa: F401,F403
+from scipy.stats import norm
 
 
 class Deck04(GeoDeck):
     chapter = &quot;Chapter 4&quot;
-    title = &quot;Deriving the Equations&quot;
-    subtitle = &quot;From sensitive fractions to two coupled ODEs (Wilson &amp; Cowan 1972)&quot;
+    title = &quot;Where the Sigmoid Comes From&quot;
+    subtitle = &quot;Threshold distributions, f–I curves and the refractory factor&quot;
 
     def construct(self):
         self.title_card()
-        self.show_figure(&quot;ch04_circuit&quot;, &quot;Two populations, four connections, two inputs&quot;,
-                         &quot;Arrows excite ($c_1$, $c_3$); bars inhibit ($c_2$, $c_4$). Dale&#x27;s principle: each cell is E or I.&quot;)
-        self.input_steps()
-        self.integral_steps()
-        self.result()
-        self.equiv_steps()
-        self.show_figure(&quot;ch04_equiv&quot;, &quot;Activities or inputs: the same orbit&quot;,
-                         &quot;WC form integrated, its input computed (thick); STM form integrated (dashed).&quot;)
-        self.recap([&quot;Separate excitatory and inhibitory populations, connections $c_1\\dots c_4$, inputs $P, Q$&quot;,
-                    &quot;Fraction firing = sensitive fraction $\\times$ fraction above threshold&quot;,
-                    &quot;Coarse-grain in time (quasi-stationarity): two ODEs&quot;,
-                    &quot;The inputs $s = \\sum w a + I$ of a WC network obey the STM equations&quot;])
+        self.area_picture()
+        self.show_figure(&quot;ch04_thresholds&quot;, &quot;The shape of the threshold density sets the shape of the gain&quot;,
+                         &quot;One peak: one S. Two groups of cells: two steps.&quot;)
+        self.show_figure(&quot;ch04_gain&quot;, &quot;Checked on 150 simulated θ-neurons (XPPAUT)&quot;,
+                         &quot;The population rate is the average of the single-cell f–I curves.&quot;)
+        self.refractory_steps()
+        self.window()
+        self.show_figure(&quot;ch04_refractory&quot;, &quot;Wilson and Cowan&#x27;s Figure 3: integral equation vs ODE&quot;,
+                         &quot;The ODE (coarse-grained) misses the fast ringing but gets the steady state.&quot;)
+        self.recap([&quot;Cells have different thresholds; $f(x)$ = fraction whose threshold is below $x$&quot;,
+                    &quot;So the sigmoid is the cumulative distribution of thresholds: an area&quot;,
+                    &quot;Peaks of the density give inflection points of $f$&quot;,
+                    &quot;Refractory cells cannot fire: multiply by the sensitive fraction $1 - rE$&quot;])
 
-    def input_steps(self):
-        self.steps(&quot;Step 1: the input to an excitatory cell&quot;, [
-            (r&quot;c_1 E - c_2 I + P&quot;, &quot;excitation from $E$, inhibition from $I$, outside drive&quot;),
-            (r&quot;x_E(t) = \int_{-\infty}^{t}\alpha(t-t&#x27;)\,\big[c_1E - c_2I + P\big](t&#x27;)\,dt&#x27;&quot;, &quot;PSPs linger: weight recent history by $\\alpha$&quot;),
-            (r&quot;\mathcal S_E(x_E)&quot;, &quot;fraction of sensitive cells pushed past threshold (Chapter 3)&quot;),
-        ], eq_size=36)
+    def area_picture(self):
+        h = heading(&quot;The gain function is an area&quot;)
+        top = plane((0, 10, 2), (0, 0.4, 0.2), width=9.0, height=2.3, at=pt(-0.6, 1.4), xlabel=&quot;\\theta&quot;, ylabel=&quot;p(\\theta)&quot;)
+        bot = plane((0, 10, 2), (0, 1, 0.5), width=9.0, height=2.3, at=pt(-0.6, -2.0), xlabel=&quot;x&quot;, ylabel=&quot;f(x)&quot;)
+        xs = np.linspace(0, 10, 400)
+        dens = norm.pdf(xs, 5, 1.2)
+        dcur = curve(top, np.column_stack([xs, dens]), color=TEAL, width=4)
+        self.play(m.FadeIn(h), m.Create(top), m.Create(bot), m.Create(dcur), run_time=1.2)
+        t1 = prose(&quot;thresholds vary\nfrom cell to cell&quot;, font_size=24, color=TEAL).move_to(pt(5.4, 1.6))
+        self.play(m.FadeIn(t1))
+        self.next_slide(&quot;density&quot;)
+        x = m.ValueTracker(0.5)
 
-    def integral_steps(self):
-        self.steps(&quot;Step 2: coarse-grain in time&quot;, [
-            (r&quot;E(t+\tau) = \Big[1 - \int_{t-r}^{t}E\Big]\,\mathcal S_E(x_E)&quot;, &quot;exact under mean field, but an integral equation&quot;),
-            (r&quot;\int_{t-r}^{t}E\,dt&#x27; \to r\,E(t)&quot;, &quot;area $\\approx$ height $\\times$ width (slowly varying $E$)&quot;),
-            (r&quot;\int_{-\infty}^{t}\alpha(t-t&#x27;)E(t&#x27;)\,dt&#x27; \to k\,E(t)&quot;, &quot;same idea for the PSP memory&quot;),
-            (r&quot;E(t+\tau) \approx E(t) + \tau\,\dot E(t)&quot;, &quot;Taylor expand the delay&quot;),
-        ], eq_size=36)
-
-    def result(self):
-        h = heading(&quot;The Wilson–Cowan equations (1972)&quot;)
-        e1 = tex(r&quot;\tau_E\,\dot E = -E + (k_E - r_E E)\,\mathcal S_E(c_1E - c_2I + P)&quot;, font_size=40).move_to(pt(0, 1.3))
-        e2 = tex(r&quot;\tau_I\,\dot I = -I + (k_I - r_I I)\,\mathcal S_I(c_3E - c_4I + Q)&quot;, font_size=40).move_to(pt(0, 0.2))
-        self.play(m.FadeIn(h), m.Write(e1), m.Write(e2), run_time=2.0)
-        self.next_slide(&quot;equations&quot;)
-        b1 = m.Brace(e1[0], m.DOWN, color=YELLOW)
-        t = prose(&quot;each activity relaxes towards (sensitive fraction) $\\times$ (gain of its input)&quot;, font_size=28, color=YELLOW).move_to(pt(0, -1.6))
-        self.play(m.FadeIn(t))
-        t2 = prose(&quot;minus signs on $c_2$, $c_4$: inhibition subtracts from the input&quot;, font_size=26, color=MUTED).move_to(pt(0, -2.5))
+        def shade():
+            xv = x.get_value()
+            sel = xs &lt;= xv
+            if sel.sum() &lt; 2:
+                return m.VGroup()
+            pts = [top.c2p(xs[0], 0)] + [top.c2p(a, b) for a, b in zip(xs[sel], dens[sel])] + [top.c2p(xs[sel][-1], 0)]
+            return m.Polygon(*pts, fill_color=MAGENTA, fill_opacity=0.45, stroke_width=0)
+        sh = m.always_redraw(shade)
+        line = m.always_redraw(lambda: m.DashedLine(top.c2p(x.get_value(), 0), bot.c2p(x.get_value(), norm.cdf(x.get_value(), 5, 1.2)),
+                                                    color=YELLOW, stroke_width=2))
+        fc = m.always_redraw(lambda: curve(bot, np.column_stack([xs[xs &lt;= x.get_value()], norm.cdf(xs[xs &lt;= x.get_value()], 5, 1.2)]),
+                                           color=MAGENTA, width=4) if (xs &lt;= x.get_value()).sum() &gt; 1 else m.VGroup())
+        dd = m.always_redraw(lambda: dot(bot, (x.get_value(), norm.cdf(x.get_value(), 5, 1.2)), color=MAGENTA, r=0.09))
+        self.add(sh, line, fc, dd)
+        t2 = prose(&quot;input $x$: every cell whose\nthreshold is below $x$ fires.\nShaded area = $f(x)$&quot;, font_size=22, color=MAGENTA, width=3.4).move_to(pt(5.3, -1.6))
         self.play(m.FadeIn(t2))
+        self.play(x.animate.set_value(9.8), run_time=7, rate_func=m.linear)
+        self.wait(BEAT)
+        self.next_slide(&quot;area grows into a sigmoid&quot;)
+        msg = prose(&quot;steepest where the\ndensity peaks:\nthe inflection point&quot;, font_size=22, color=YELLOW).move_to(pt(5.3, 0.0))
+        self.play(m.FadeIn(msg))
         self.wait(HOLD)
-        self.next_slide(&quot;reading&quot;)
+        self.next_slide(&quot;inflection&quot;)
         self.clear()
 
-    def equiv_steps(self):
-        self.steps(&quot;Activities or inputs? Two forms of the same dynamics&quot;, [
-            (r&quot;\dot a_i = -a_i + f_i\Big(\sum_j w_{ij}a_j + I_i\Big)&quot;, &quot;Wilson–Cowan form (with $r = 0$, $\\tau = 1$)&quot;),
-            (r&quot;s_i := \sum_j w_{ij}a_j + I_i&quot;, &quot;define the input of population $i$&quot;),
-            (r&quot;\dot s_i = \sum_j w_{ij}\,\dot a_j&quot;, &quot;differentiate; $I_i$ constant&quot;),
-            (r&quot;= \sum_j w_{ij}\big[-a_j + f_j(s_j)\big]&quot;, &quot;insert the WC equation for each $\\dot a_j$&quot;),
-            (r&quot;\dot s_i = -s_i + \sum_j w_{ij}f_j(s_j) + I_i&quot;, &quot;since $\\sum_j w_{ij}a_j = s_i - I_i$: the STM form&quot;),
-        ], eq_size=34, gap=0.95)
+    def refractory_steps(self):
+        self.steps(&quot;Who is able to fire? The refractory factor&quot;, [
+            (r&quot;\int_{t-r}^{t} E(t&#x27;)\,dt&#x27;&quot;, &quot;fraction that fired in the last $r$: still refractory&quot;),
+            (r&quot;1 - \int_{t-r}^{t} E(t&#x27;)\,dt&#x27;&quot;, &quot;the sensitive fraction&quot;),
+            (r&quot;E(t+\tau) = \Big[1 - \int_{t-r}^{t}E\Big]\,\mathcal S(x)&quot;, &quot;sensitive $\\times$ above threshold&quot;),
+            (r&quot;\approx (1 - rE)\,\mathcal S(x)&quot;, &quot;if $E$ changes slowly over $r$ (next slide)&quot;),
+        ], eq_size=38)
+
+    def window(self):
+        h = heading(&quot;Why the integral becomes $r\\,E(t)$: area = height $\\times$ width&quot;)
+        ax = plane((0, 10, 2), (0, 1, 0.5), width=9.0, height=4.0, at=pt(-0.6, -0.2), xlabel=&quot;t&quot;, ylabel=&quot;E&quot;)
+        ts = np.linspace(0, 10, 500)
+        E = 0.45 + 0.25 * np.sin(0.45 * ts) + 0.05 * np.sin(2.3 * ts)
+        self.play(m.FadeIn(h), m.Create(ax), m.Create(curve(ax, np.column_stack([ts, E]), color=TEAL, width=4)), run_time=1.2)
+        r = 1.2
+        tt = m.ValueTracker(2.0)
+
+        def area():
+            t1 = tt.get_value(); sel = (ts &gt;= t1 - r) &amp; (ts &lt;= t1)
+            pts = [ax.c2p(t1 - r, 0)] + [ax.c2p(a, b) for a, b in zip(ts[sel], E[sel])] + [ax.c2p(t1, 0)]
+            return m.Polygon(*pts, fill_color=MAGENTA, fill_opacity=0.45, stroke_width=0)
+        def rect():
+            t1 = tt.get_value(); e = np.interp(t1, ts, E)
+            return m.Polygon(ax.c2p(t1 - r, 0), ax.c2p(t1, 0), ax.c2p(t1, e), ax.c2p(t1 - r, e), stroke_color=YELLOW, stroke_width=3, fill_opacity=0)
+        A = m.always_redraw(area); R = m.always_redraw(rect)
+        self.add(A); self.next_slide(&quot;area&quot;)
+        self.add(R)
+        t = prose(&quot;magenta: the exact area. yellow box: $r \\times E(t)$.\nThey agree when $E$ barely changes during $r$ (quasi-stationarity).&quot;, font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        self.play(m.FadeIn(t))
+        self.play(tt.animate.set_value(9.5), run_time=6, rate_func=m.linear)
+        self.wait(HOLD)
+        self.next_slide(&quot;window slides&quot;)
+        self.clear()
 </code></pre></div></div>
 </div>
 </main>

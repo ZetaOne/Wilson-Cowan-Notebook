@@ -13,7 +13,7 @@ SRC = HERE.parent
 OUT = SRC.parents[1] / "rendered-anims" / "wilson-cowan" / "book" / "code"
 OUT.mkdir(parents=True, exist_ok=True)
 
-files = [SRC / "wc_lib.py", SRC / "figkit.py"] + sorted((SRC / "figs").glob("*.py")) + sorted((SRC / "decks").glob("*.py"))
+files = [SRC / "wc_lib.py", SRC / "stoch_lib.py", SRC / "figkit.py"] + sorted((SRC / "figs").glob("*.py")) + sorted((SRC / "decks").glob("*.py"))
 DESC = {
     "wc_lib.py": "Shared numerics: the Wilson–Cowan models as XPP .ode text, run through pyauto-xpp, plus helpers.",
     "figkit.py": "Figure helpers: style, colours, saving PNGs and GIFs, the figure manifest.",

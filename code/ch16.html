@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch16.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch16">Read chapter</a>
 <a class="btn ghost" href="raw/ch16.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch16.py &middot; 54 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch16.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch16.py &middot; 74 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch16.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -664,7 +664,27 @@ footer a { color: var(--fg) }
 51
 52
 53
-54</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 16: What it means and what came next.&quot;&quot;&quot;
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 16: Effective action and path integrals.&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -673,51 +693,71 @@ import manimgx as m
 from deckkit import *  # noqa: F401,F403
 
 
+def S(x):
+    return x ** 2 / 2 - 0.2 * x ** 3 + x ** 4 / 4
+
+
 class Deck16(GeoDeck):
     chapter = &quot;Chapter 16&quot;
-    title = &quot;What It Means and What Came Next&quot;
-    subtitle = &quot;The legacy of the Wilson–Cowan equations&quot;
+    title = &quot;Effective Action and Path Integrals&quot;
+    subtitle = &quot;MSRJD, the loop expansion and generalized activity equations&quot;
 
     def construct(self):
         self.title_card()
-        self.show_figure(&quot;ch16_family&quot;, &quot;Many roads to the same equation&quot;,
-                         &quot;A gain function, a linear sum of inputs, first-order dynamics: from every starting point.&quot;)
-        self.pictures()
-        self.bullets(&quot;What the equations leave out, and the remedies&quot;, [
-            &quot;quasi-stationarity: volleys and fast transients $\\to$ spike response, exact MPR mean field&quot;,
-            &quot;mean field factorisation: correlations ignored, no dissipation $\\to$ moment hierarchies&quot;,
-            &quot;infinite size: fluctuations $\\propto 1/N$, metastability $\\to$ loop expansion, effective action&quot;], font_size=28)
-        self.quote()
+        self.mountain()
+        self.histories()
+        self.show_figure(&quot;ch16_diagrams&quot;, &quot;Trees and loops&quot;,
+                         &quot;Mean field = tree diagrams. Each loop (a fluctuation feeding back) adds a power of $1/N$.&quot;)
+        self.gae()
+        self.show_figure(&quot;ch16_oneloop&quot;, &quot;Testing the one-loop equations&quot;,
+                         &quot;Left: $N = 40$, exact average vs mean field vs one loop. Right: the shift of the mean approaches the one-loop value.&quot;)
+        self.recap([&quot;Laplace: $e^{-S/\\epsilon}$ is a mountain at the minimum of $S$; mean field = the peak&quot;,
+                    &quot;Gaussian width = fluctuations; asymmetry shifts the mean by $O(\\epsilon)$&quot;,
+                    &quot;Networks: a path integral over histories with action $N S$, so $\\epsilon = 1/N$&quot;,
+                    &quot;Effective action $\\Rightarrow$ generalised activity equations for means and correlations&quot;])
 
-    def pictures(self):
-        h = heading(&quot;The geometric habit: draw the picture first&quot;)
-        rows = [(&quot;one population&quot;, &quot;a flow on a line: where does the curve cross zero?&quot;),
-                (&quot;two populations&quot;, &quot;a flow in a plane: how do the nullclines cross?&quot;),
-                (&quot;a field&quot;, &quot;Fourier modes: where does $\\lambda(k)$ first cross zero?&quot;),
-                (&quot;spiking neurons&quot;, &quot;a density on a circle: where does it pile up?&quot;),
-                (&quot;a finite network&quot;, &quot;a cloud in a landscape: how deep are the wells?&quot;)]
-        self.play(m.FadeIn(h), run_time=0.6)
-        g = m.VGroup()
-        for k, (a, b) in enumerate(rows):
-            r = m.VGroup(prose(a, font_size=28, color=TEAL), prose(b, font_size=26)).arrange(m.RIGHT, buff=0.5)
-            g.add(r)
-        g.arrange(m.DOWN, aligned_edge=m.LEFT, buff=0.45).move_to(pt(0, -0.4))
-        for r in g:
-            self.play(m.FadeIn(r, shift=m.RIGHT * 0.2), run_time=0.7)
-            self.wait(0.8)
+    def mountain(self):
+        h = heading(&quot;A mountain of probability: $e^{-S(x)/\\epsilon}$&quot;)
+        ax = plane((-2.5, 2.5, 1), (0, 1.5, 0.5), width=8.0, height=4.2, at=pt(-1.4, -0.4), xlabel=&quot;x&quot;, ylabel=&quot;&quot;)
+        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
+        xs = np.linspace(-2.5, 2.5, 500)
+        eps = m.ValueTracker(1.0)
+        def dens():
+            e = eps.get_value(); y = np.exp(-S(xs) / e); y /= np.trapezoid(y, xs)
+            return curve(ax, np.column_stack([xs, np.minimum(y, 1.5)]), color=MAGENTA, width=4)
+        def gauss():
+            e = eps.get_value(); y = np.exp(-xs ** 2 / (2 * e)) / np.sqrt(2 * np.pi * e)
+            return m.DashedVMobject(curve(ax, np.column_stack([xs, np.minimum(y, 1.5)]), color=MUTED, width=2), num_dashes=40)
+        def mean():
+            e = eps.get_value(); y = np.exp(-S(xs) / e); y /= np.trapezoid(y, xs); mu = np.trapezoid(xs * y, xs)
+            return m.Line(ax.c2p(mu, 0), ax.c2p(mu, 1.4), color=YELLOW, stroke_width=3)
+        D = m.always_redraw(dens); G = m.always_redraw(gauss); M = m.always_redraw(mean)
+        lab = m.always_redraw(lambda: prose(f&quot;$\\epsilon = {eps.get_value():.2f}$&quot;, font_size=30).move_to(pt(4.8, 1.8)))
+        self.add(D, G, M, lab)
+        t = prose(&quot;magenta: exact\ndashed: Gaussian\nyellow: the mean&quot;, font_size=24).move_to(pt(4.8, 0.3))
+        self.play(m.FadeIn(t))
+        self.next_slide(&quot;wide&quot;)
+        self.play(eps.animate.set_value(0.08), run_time=6)
+        t2 = prose(&quot;small $\\epsilon$: sharp, Gaussian, mean $\\to$ peak.\nmean field = the peak; corrections $\\propto \\epsilon$&quot;, font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        self.play(m.FadeIn(t2))
         self.wait(HOLD)
-        self.next_slide(&quot;habit&quot;)
+        self.next_slide(&quot;narrow&quot;)
         self.clear()
 
-    def quote(self):
-        h = heading(&quot;The review&#x27;s last words&quot;)
-        q = prose(&quot;“Correlations are deliberately ignored to make the equations tractable,\nbut given that they are omnipresent in the brain, there has been ongoing\neffort to account for them. Nonetheless, we predict that forty-seven years\nfrom now, the Wilson–Cowan equations will still have great utility.”&quot;, font_size=28, width=12.4).move_to(pt(0, 0.2))
-        c = prose(&quot;— C. C. Chow and Y. Karimipanah (2020)&quot;, font_size=24, color=MUTED).next_to(q, m.DOWN, buff=0.4).align_to(q, m.RIGHT)
-        self.play(m.FadeIn(h), m.FadeIn(q), run_time=1.6)
-        self.play(m.FadeIn(c))
-        self.wait(LONG)
-        self.next_slide(&quot;quote&quot;)
-        self.clear()
+    def histories(self):
+        self.steps(&quot;From one variable to whole histories&quot;, [
+            (r&quot;\delta[G] = \int \mathcal D\tilde\eta\; e^{-\int\tilde\eta\,G}&quot;, &quot;write the equations of motion as a delta functional&quot;),
+            (r&quot;P[\eta, s] \propto \int \mathcal D\tilde\eta\,\mathcal D\tilde s\; e^{-N\,S[\eta,\tilde\eta,s,\tilde s]}&quot;, &quot;average over initial conditions: an action $\\times N$&quot;),
+            (r&quot;\epsilon = 1/N&quot;, &quot;a large population is a sharp mountain&quot;),
+            (r&quot;\delta S = 0&quot;, &quot;the most probable history solves the mean field equations&quot;),
+        ], eq_size=34)
+
+    def gae(self):
+        self.steps(&quot;Generalised activity equations (one loop)&quot;, [
+            (r&quot;\dot{\bar a} = F(\bar a) + \tfrac12F&#x27;&#x27;(\bar a)\,C&quot;, &quot;fluctuations push the mean through the curvature&quot;),
+            (r&quot;\dot C = 2F&#x27;(\bar a)\,C + G(\bar a)/N&quot;, &quot;the covariance: contraction vs noise&quot;),
+            (r&quot;C \to 0:\; \dot{\bar a} = F(\bar a)&quot;, &quot;mean field theory (Wilson–Cowan) is the $N\\to\\infty$ limit&quot;),
+        ], eq_size=36)
 </code></pre></div></div>
 </div>
 </main>

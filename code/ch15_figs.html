@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch15_figs.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch15">Read chapter</a>
 <a class="btn ghost" href="raw/ch15_figs.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch15_figs.py &middot; 198 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch15_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch15_figs.py &middot; 162 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch15_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -772,240 +772,168 @@ footer a { color: var(--fg) }
 159
 160
 161
-162
-163
-164
-165
-166
-167
-168
-169
-170
-171
-172
-173
-174
-175
-176
-177
-178
-179
-180
-181
-182
-183
-184
-185
-186
-187
-188
-189
-190
-191
-192
-193
-194
-195
-196
-197
-198</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 15 figures: Laplace&#x27;s method / semiclassical (loop) expansion, tree vs loop diagrams, and the 1/N
-correction to the mean: generalized activity equations (mean + covariance) for the stochastic population of Ch. 14.
+162</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 15 figures: fluctuations and finite size in a stochastic population (Buice-Cowan style two-state
+neurons).  Each of N neurons is active or quiescent: active -&gt; quiescent at rate 1, quiescent -&gt; active at rate
+f(w a + I) with a the fraction active.  Mean field: a&#x27; = -a + (1 - a) f(w a + I), a Wilson-Cowan equation.
+Exact simulations: Gillespie (numpy).  Diffusion (Langevin) approximation: XPPAUT with a Wiener process.
 Run:  .venv/bin/python scripts/wilson-cowan/figs/ch15_figs.py [name ...]&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.integrate import quad
 import wc_lib as W
 import figkit as K
-from ch14_figs import Fmf, Gd, roots, gillespie
 
-P15 = dict(w=4.0, I=0.0, b=2.0, th=1.0)       # steady state a* = 0.456, well inside (0, 1)
-
-
-def S(x, g=1.0):
-    return x ** 2 / 2 + g * x ** 4 / 4 - 0.6 * x ** 3 / 3
+MONO = dict(w=4.0, I=0.0, b=2.0, th=1.5)
+BI = dict(w=14.0, I=0.0, b=1.0, th=4.0)
 
 
-def laplace():
-    xs = np.linspace(-2.5, 2.5, 800)
-    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2))
-    ax = axs[0]
-    for eps, col in [(1.0, K.ORANGE), (0.3, K.BLUE), (0.08, K.ACC2)]:
-        y = np.exp(-S(xs) / eps)
-        Z = quad(lambda x: np.exp(-S(x) / eps), -np.inf, np.inf)[0]
-        ax.plot(xs, y / Z, color=col, lw=2.2, label=f&quot;$\\epsilon = {eps}$&quot;)
-        ax.plot(xs, np.exp(-xs ** 2 / (2 * eps)) / np.sqrt(2 * np.pi * eps), color=col, lw=1, ls=&quot;--&quot;)
-    ax.set_xlabel(&quot;$x$&quot;); ax.set_ylabel(&quot;$e^{-S(x)/\\epsilon}$ (normalised)&quot;); ax.legend(fontsize=9)
-    ax.set_title(&quot;small $\\epsilon$: sharply peaked, nearly Gaussian (dashed)&quot;)
-    ax = axs[1]
-    eps = np.logspace(-2.3, 0, 25)
-    mean = []
-    for e in eps:
-        Z = quad(lambda x: np.exp(-S(x) / e), -12, 12, points=[0], limit=200)[0]
-        M = quad(lambda x: x * np.exp(-S(x) / e), -12, 12, points=[0], limit=200)[0]
-        mean.append(M / Z)
-    mean = np.array(mean)
-    ax.loglog(eps, np.abs(mean), &quot;o&quot;, color=K.ACC2, ms=6, mec=&quot;k&quot;, label=&quot;exact $|\\langle x\\rangle|$&quot;)
-    ax.loglog(eps, 0.6 * eps, color=K.INK, lw=1.6, label=&quot;one-loop: $0.6\\,\\epsilon$&quot;)
-    ax.set_xlabel(&quot;$\\epsilon$&quot;); ax.set_ylabel(&quot;shift of the mean from the minimum&quot;)
-    ax.set_title(&quot;mean field ($\\langle x\\rangle = 0$) is the $\\epsilon \\to 0$ limit&quot;); ax.legend(fontsize=9)
-    fig.tight_layout()
-    K.save(fig, &quot;ch15_laplace&quot;, wide=True)
+def f(x, p):
+    return 1 / (1 + np.exp(-p[&quot;b&quot;] * (x - p[&quot;th&quot;])))
 
 
-def diagrams():
-    fig, axs = plt.subplots(1, 3, figsize=(12.4, 3.6))
-    def prop(ax, p, q, **kw):
-        ax.annotate(&quot;&quot;, q, p, arrowprops=dict(arrowstyle=&quot;-|&gt;&quot;, lw=2, color=kw.get(&quot;color&quot;, K.INK), shrinkA=0, shrinkB=0))
-    def vert(ax, p):
-        ax.plot(*p, &quot;o&quot;, ms=11, color=K.ACC2, zorder=5)
-    ax = axs[0]
-    prop(ax, (0, 0), (2, 0)); ax.text(1, 0.25, &quot;$\\Delta(t, t&#x27;)$&quot;, ha=&quot;center&quot;, fontsize=13)
-    ax.set_title(&quot;propagator: response to a kick\n(a Green&#x27;s function)&quot;)
-    ax = axs[1]
-    vert(ax, (1.2, 0)); prop(ax, (0, 0.8), (1.2, 0)); prop(ax, (0, -0.8), (1.2, 0)); prop(ax, (1.2, 0), (2.4, 0))
-    vert(ax, (0, 0.8)); vert(ax, (0, -0.8))
-    ax.set_title(&quot;tree diagram: mean field\n(no closed loops)&quot;)
-    ax = axs[2]
-    prop(ax, (0, 0), (0.9, 0)); vert(ax, (0.9, 0))
-    th = np.linspace(0, 2 * np.pi, 200)
-    ax.plot(1.5 + 0.6 * np.cos(th), 0.6 * np.sin(th), color=K.BLUE, lw=2)
-    ax.annotate(&quot;&quot;, (1.5, 0.6), (1.45, 0.6), arrowprops=dict(arrowstyle=&quot;-|&gt;&quot;, color=K.BLUE, lw=2))
-    vert(ax, (2.1, 0)); prop(ax, (2.1, 0), (3.0, 0))
-    ax.text(1.5, -0.95, &quot;a closed loop: fluctuations\nfeed back on the mean ($\\propto 1/N$)&quot;, ha=&quot;center&quot;, fontsize=10, color=K.BLUE)
-    ax.set_title(&quot;one-loop diagram: first correction&quot;)
-    for ax in axs:
-        ax.set_aspect(&quot;equal&quot;); ax.axis(&quot;off&quot;); ax.set_xlim(-0.4, 3.2); ax.set_ylim(-1.5, 1.4)
-    fig.tight_layout()
-    K.save(fig, &quot;ch15_diagrams&quot;, wide=True)
+def Fmf(a, p):
+    return -a + (1 - a) * f(p[&quot;w&quot;] * a + p[&quot;I&quot;], p)
 
 
-def second_order_text(p, N):
-    &quot;&quot;&quot;Mean + variance (generalized activity) equations for the two-state population.&quot;&quot;&quot;
-    return f&quot;&quot;&quot;f(x)=1/(1+exp(-b*(x-th)))
-fp(x)=b*f(x)*(1-f(x))
-fpp(x)=b*b*f(x)*(1-f(x))*(1-2*f(x))
-drift(a)=-a+(1-a)*f(w*a+i0)
-d1(a)=-1-f(w*a+i0)+(1-a)*w*fp(w*a+i0)
-d2(a)=-2*w*fp(w*a+i0)+(1-a)*w*w*fpp(w*a+i0)
-gg(a)=a+(1-a)*f(w*a+i0)
-a&#x27;=drift(a)+0.5*d2(a)*c
-c&#x27;=2*d1(a)*c+gg(a)/nn
-m&#x27;=drift(m)
+def Gd(a, p):
+    return a + (1 - a) * f(p[&quot;w&quot;] * a + p[&quot;I&quot;], p)
+
+
+def roots(p):
+    a = np.linspace(0, 1, 200001); F = Fmf(a, p)
+    return a[np.where(np.diff(np.sign(F)) != 0)[0]]
+
+
+def gillespie(N, p, T, a0, seed=0, dt_out=0.1):
+    rng = np.random.default_rng(seed)
+    n = int(round(a0 * N)); t = 0.0
+    tout = np.arange(0, T, dt_out); out = np.empty_like(tout); k = 0
+    while k &lt; len(tout):
+        up = (N - n) * f(p[&quot;w&quot;] * n / N + p[&quot;I&quot;], p); dn = float(n)
+        tot = up + dn
+        tau = rng.exponential(1 / tot)
+        while k &lt; len(tout) and tout[k] &lt; t + tau:
+            out[k] = n / N; k += 1
+        t += tau
+        n += 1 if rng.random() * tot &lt; up else -1
+    return tout, out
+
+
+def langevin_text(p, N):
+    return f&quot;&quot;&quot;# diffusion approximation of the two-state population (linear noise / Langevin)
+f(x)=1/(1+exp(-b*(x-th)))
+wiener xi
+a&#x27;=-a+(1-a)*f(w*a+i0)+sqrt(max(a+(1-a)*f(w*a+i0),0)/nn)*xi
 par w={p[&#x27;w&#x27;]},i0={p[&#x27;I&#x27;]},b={p[&#x27;b&#x27;]},th={p[&#x27;th&#x27;]},nn={N}
-init a=0,c=0,m=0
-@ meth=cvode,tol=1e-10,atol=1e-10,dt=0.02,total=12
+init a=0.03
+@ meth=euler,dt=0.005,total=400,maxstor=200000,bound=100
 done
 &quot;&quot;&quot;
 
 
-def one_loop():
-    p = P15
-    ast = roots(p)[-1]; h = 1e-5
-    F1 = (Fmf(ast + h, p) - Fmf(ast - h, p)) / (2 * h)
-    F2 = (Fmf(ast + h, p) - 2 * Fmf(ast, p) + Fmf(ast - h, p)) / h ** 2
-    NV = Gd(ast, p) / (2 * abs(F1))
-    shiftN = F2 * NV / (2 * abs(F1))                         # N * (&lt;a&gt; - a*)
-    # transient: ensemble of exact simulations from a = 0, N = 10
-    N = 10
-    m = W.load_text(second_order_text(p, N))
-    tr = m.run(total=12, dt=0.02)
-    reps = 3000
-    tt = None; acc = None
-    for rep in range(reps):
-        t, a = gillespie(N, p, 12, 0.0, seed=rep, dt_out=0.05)
-        acc = a if acc is None else acc + a; tt = t
-    ens = acc / reps
-    # steady-state shift vs N
-    Ns = [10, 20, 40, 80]
-    shifts, errs = [], []
-    for NN in Ns:
-        vals = []
-        for rep in range(8):
-            t, a = gillespie(NN, p, 2000, ast, seed=50000 + 100 * NN + rep, dt_out=0.5)
-            vals.append(a[t &gt; 20].mean())
-        shifts.append(NN * (np.mean(vals) - ast)); errs.append(NN * np.std(vals) / np.sqrt(len(vals)))
-    K.savedata(&quot;ch15_oneloop&quot;, t=tt, ens=ens, ta=np.asarray(tr.t), a2=np.asarray(tr[&quot;a&quot;]), mf=np.asarray(tr[&quot;m&quot;]),
-               Ns=np.array(Ns), shifts=np.array(shifts), errs=np.array(errs), shiftN=shiftN, ast=ast)
-    fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.3))
+def finite_size():
+    p = MONO
+    ast = roots(p)[0]
+    h = 1e-6
+    Fp = (Fmf(ast + h, p) - Fmf(ast - h, p)) / (2 * h)
+    var_lna = Gd(ast, p) / (2 * abs(Fp))                     # N * Var(a)
+    Ns = [25, 50, 100, 200, 400, 800]
+    vars_ = []; traces = {}
+    for N in Ns:
+        t, a = gillespie(N, p, 400, ast, seed=N)
+        vars_.append(a[t &gt; 20].var())
+        if N in (25, 200, 800):
+            traces[N] = (t, a)
+    vars_ = np.array(vars_)
+    K.savedata(&quot;ch15_finite&quot;, Ns=np.array(Ns), var=vars_, var_lna=var_lna, ast=ast)
+    fig, axs = plt.subplots(1, 3, figsize=(13.0, 4.1), gridspec_kw={&quot;width_ratios&quot;: [1.5, 1, 1]})
     ax = axs[0]
-    ax.plot(tt, ens, color=K.ACC2, lw=2.6, alpha=0.7, label=f&quot;average of {reps} exact runs ($N = {N}$)&quot;)
-    ax.plot(tr.t, tr[&quot;m&quot;], color=K.BLUE, lw=1.8, ls=&quot;--&quot;, label=&quot;mean field (Wilson–Cowan)&quot;)
-    ax.plot(tr.t, tr[&quot;a&quot;], color=K.INK, lw=1.6, label=&quot;mean + covariance (one loop)&quot;)
-    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;mean fraction active&quot;); ax.legend(fontsize=9, loc=&quot;lower right&quot;)
-    ax.set_title(&quot;switching on: the correction from fluctuations&quot;)
-    ax.set_ylim(0, None)
+    for N, col in zip((25, 200, 800), (K.ORANGE, K.BLUE, K.ACC2)):
+        t, a = traces[N]
+        ax.plot(t, a, color=col, lw=0.9, label=f&quot;$N = {N}$&quot;)
+    ax.axhline(ast, color=K.INK, lw=1.8, ls=&quot;--&quot;, label=&quot;mean field $a^*$&quot;)
+    ax.set_xlim(0, 100); ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;fraction active $a$&quot;); ax.legend(fontsize=8.5, ncol=2)
+    ax.set_title(&quot;finite populations fluctuate around mean field&quot;)
     ax = axs[1]
-    ax.errorbar(Ns, shifts, yerr=errs, fmt=&quot;o&quot;, color=K.ACC2, ms=8, mec=&quot;k&quot;, capsize=3, label=&quot;Gillespie: $N(\\langle a\\rangle - a^*)$&quot;)
-    ax.axhline(shiftN, color=K.INK, lw=1.8, label=&quot;one-loop prediction $F&#x27;&#x27;\\,\\sigma^2 N/2|F&#x27;|$&quot;)
-    ax.axhline(0, color=K.GREY, lw=0.8, ls=&quot;:&quot;)
-    ax.set_xscale(&quot;log&quot;); ax.set_xlabel(&quot;population size $N$&quot;); ax.set_ylabel(&quot;$N \\times$ (shift of the mean)&quot;)
-    ax.set_title(&quot;the mean is shifted by $\\propto 1/N$&quot;); ax.legend(fontsize=9)
+    t, a = traces[200]
+    x = np.linspace(ast - 0.15, ast + 0.15, 300)
+    s2 = var_lna / 200
+    ax.hist(a[t &gt; 20], bins=np.arange(0, 1, 1 / 200) - 0.5 / 200, density=True, color=K.BLUE, alpha=0.45, label=&quot;Gillespie, $N = 200$&quot;)
+    ax.plot(x, np.exp(-(x - ast) ** 2 / (2 * s2)) / np.sqrt(2 * np.pi * s2), color=K.INK, lw=2, label=&quot;linear noise (Gaussian)&quot;)
+    ax.set_xlim(ast - 0.15, ast + 0.15); ax.set_xlabel(&quot;$a$&quot;); ax.legend(fontsize=8.5); ax.set_title(&quot;distribution at $N = 200$&quot;)
+    ax = axs[2]
+    ax.loglog(Ns, vars_, &quot;o&quot;, color=K.ACC2, ms=8, mec=&quot;k&quot;, label=&quot;Gillespie&quot;)
+    nn = np.array([20, 1000])
+    ax.loglog(nn, var_lna / nn, color=K.INK, lw=1.8, label=&quot;LNA: $G(a^*)/(2|F&#x27;(a^*)|\\,N)$&quot;)
+    ax.set_xlabel(&quot;population size $N$&quot;); ax.set_ylabel(&quot;variance of $a$&quot;); ax.legend(fontsize=8.5); ax.set_title(&quot;variance $\\propto 1/N$&quot;)
     fig.tight_layout()
-    K.save(fig, &quot;ch15_oneloop&quot;, wide=True)
-    print(&quot;a*&quot;, ast, &quot;F&#x27;&quot;, F1, &quot;F&#x27;&#x27;&quot;, F2, &quot;pred N*shift&quot;, shiftN, &quot;measured&quot;, shifts, errs)
+    K.save(fig, &quot;ch15_finite&quot;, wide=True)
+    print(&quot;a*&quot;, ast, &quot;N*var LNA&quot;, var_lna, &quot;measured N*var&quot;, vars_ * np.array(Ns))
 
 
-def exact_shift(p, N):
-    &quot;&quot;&quot;Exact stationary mean of the birth-death chain (detailed balance), returned as N (&lt;a&gt; - a*).&quot;&quot;&quot;
-    from ch14_figs import f
-    ast = roots(p)[-1]
-    n = np.arange(N + 1)
-    up = (N - n) * f(p[&quot;w&quot;] * n / N + p[&quot;I&quot;], p); dn = n.astype(float)
-    logp = np.zeros(N + 1)
-    for k in range(N):
-        logp[k + 1] = logp[k] + np.log(up[k]) - np.log(dn[k + 1])
-    P = np.exp(logp - logp.max()); P /= P.sum()
-    return N * ((P * n / N).sum() - ast)
-
-
-def oneloop_plot():
-    d = K.loaddata(&quot;ch15_oneloop&quot;)
-    p = P15
-    NN = np.unique(np.logspace(np.log10(5), np.log10(5000), 40).astype(int))
-    ex = np.array([exact_shift(p, int(N)) for N in NN])
-    fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.3))
+def switching():
+    p = BI
+    r = roots(p)
+    a = np.linspace(1e-4, 0.6, 6000)
+    Phi = -2 * np.cumsum(Fmf(a, p) / Gd(a, p)) * (a[1] - a[0])
+    Phi -= Phi.min()
+    # XPP Langevin traces
+    trs = {}
+    for N in (40, 80):
+        m = W.load_text(langevin_text(p, N))
+        m.set(a=float(r[0]))
+        tr = m.run(total=400, dt=0.005)
+        trs[N] = (np.asarray(tr.t)[::20], np.asarray(tr[&quot;a&quot;])[::20])
+    # mean switching time low -&gt; high from Gillespie (exact)
+    Ns = [20, 30, 40, 50, 60]
+    mts = []
+    thr = r[1]
+    for N in Ns:
+        times = []
+        for rep in range(16):
+            t, x = gillespie(N, p, 8000, r[0], seed=1000 * N + rep, dt_out=0.2)
+            k = np.argmax(x &gt; r[2] - 0.05)
+            if x[k] &gt; r[2] - 0.05:
+                times.append(t[k])
+        mts.append(np.mean(times) if times else np.nan)
+        print(&quot;N&quot;, N, &quot;switch times&quot;, len(times), np.mean(times) if times else None)
+    mts = np.array(mts)
+    dPhi = Phi[np.argmin(abs(a - r[1]))] - Phi[np.argmin(abs(a - r[0]))]
+    K.savedata(&quot;ch15_switch&quot;, a=a, Phi=Phi, roots=r, Ns=np.array(Ns), mts=mts, dPhi=dPhi,
+               t40=trs[40][0], a40=trs[40][1], t80=trs[80][0], a80=trs[80][1])
+    fig, axs = plt.subplots(1, 3, figsize=(13.2, 4.1), gridspec_kw={&quot;width_ratios&quot;: [1, 1.5, 1]})
     ax = axs[0]
-    ax.plot(d[&quot;t&quot;], d[&quot;ens&quot;], color=K.ACC2, lw=2.6, alpha=0.7, label=f&quot;average of 3000 exact runs ($N = {int(d.get(&#x27;Ntr&#x27;, 10))}$)&quot;)
-    ax.plot(d[&quot;ta&quot;], d[&quot;mf&quot;], color=K.BLUE, lw=1.8, ls=&quot;--&quot;, label=&quot;mean field (Wilson–Cowan)&quot;)
-    ax.plot(d[&quot;ta&quot;], d[&quot;a2&quot;], color=K.INK, lw=1.6, label=&quot;mean + covariance (one loop)&quot;)
-    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;mean fraction active&quot;); ax.legend(fontsize=9, loc=&quot;lower right&quot;)
-    ax.set_title(&quot;switching on: the correction from fluctuations&quot;); ax.set_ylim(0, None)
+    ax.plot(a, Phi, color=K.INK, lw=2.2)
+    for x0, st in zip(r, [True, False, True]):
+        ax.plot(x0, Phi[np.argmin(abs(a - x0))], &quot;o&quot;, ms=9, mfc=K.ACC if st else &quot;white&quot;, mec=K.INK, zorder=5)
+    ax.set_xlabel(&quot;fraction active $a$&quot;); ax.set_ylabel(&quot;quasi-potential $\\Phi(a)$&quot;)
+    ax.set_title(&quot;$p(a) \\propto e^{-N\\Phi(a)}$: two wells&quot;)
     ax = axs[1]
-    ax.plot(NN, ex, color=K.BLUE, lw=2, label=&quot;exact (stationary distribution)&quot;)
-    ax.errorbar(d[&quot;Ns&quot;], d[&quot;shifts&quot;], yerr=d[&quot;errs&quot;], fmt=&quot;o&quot;, color=K.ACC2, ms=8, mec=&quot;k&quot;, capsize=3, label=&quot;Gillespie simulations&quot;)
-    ax.axhline(float(d[&quot;shiftN&quot;]), color=K.INK, lw=1.8, ls=&quot;--&quot;, label=&quot;one-loop prediction (large $N$)&quot;)
-    ax.set_xscale(&quot;log&quot;); ax.set_xlabel(&quot;population size $N$&quot;); ax.set_ylabel(&quot;$N \\times$ (shift of the mean)&quot;)
-    ax.set_title(&quot;the mean is shifted by $\\propto 1/N$&quot;); ax.legend(fontsize=9)
+    for N, col in [(40, K.ORANGE), (80, K.ACC2)]:
+        ax.plot(*trs[N], color=col, lw=0.8, label=f&quot;$N = {N}$&quot;)
+    for x0 in (r[0], r[2]):
+        ax.axhline(x0, color=K.INK, lw=1, ls=&quot;--&quot;)
+    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;$a$&quot;); ax.legend(fontsize=9, loc=&quot;center right&quot;)
+    ax.set_title(&quot;noise-driven switching (XPPAUT, Langevin)&quot;)
+    ax = axs[2]
+    ax.semilogy(Ns, mts, &quot;o&quot;, color=K.ACC2, ms=8, mec=&quot;k&quot;, label=&quot;Gillespie&quot;)
+    ok = np.isfinite(mts)
+    c = np.polyfit(np.array(Ns)[ok], np.log(mts[ok]), 1)
+    nn = np.linspace(15, 65, 50)
+    ax.semilogy(nn, np.exp(np.polyval(c, nn)), color=K.INK, lw=1.4, label=f&quot;slope {c[0]:.3f} (barrier $\\Delta\\Phi = {dPhi:.3f}$)&quot;)
+    ax.set_xlabel(&quot;population size $N$&quot;); ax.set_ylabel(&quot;mean time to switch on&quot;); ax.legend(fontsize=8.5)
+    ax.set_title(&quot;switching time grows like $e^{N\\Delta\\Phi}$&quot;)
     fig.tight_layout()
-    K.save(fig, &quot;ch15_oneloop&quot;, wide=True)
-    print(&quot;exact N*shift at N=5000:&quot;, ex[-1], &quot;pred&quot;, float(d[&quot;shiftN&quot;]))
-
-
-def transient(N=40, reps=3000):
-    &quot;&quot;&quot;Ensemble mean of exact runs switching on from a = 0, against mean field and the one-loop equations.&quot;&quot;&quot;
-    p = P15
-    m = W.load_text(second_order_text(p, N))
-    tr = m.run(total=12, dt=0.02)
-    acc = None
-    for rep in range(reps):
-        t, a = gillespie(N, p, 12, 0.0, seed=7 * rep + 1, dt_out=0.05)
-        acc = a if acc is None else acc + a
-    d = K.loaddata(&quot;ch15_oneloop&quot;)
-    d.update(t=t, ens=acc / reps, ta=np.asarray(tr.t), a2=np.asarray(tr[&quot;a&quot;]), mf=np.asarray(tr[&quot;m&quot;]), Ntr=N)
-    K.savedata(&quot;ch15_oneloop&quot;, **d)
-    print(&quot;N&quot;, N, &quot;ensemble end&quot;, acc[-20:].mean() / reps, &quot;one-loop end&quot;, float(tr[&quot;a&quot;][-1]), &quot;mf&quot;, float(tr[&quot;m&quot;][-1]))
+    K.save(fig, &quot;ch15_switch&quot;, wide=True)
+    print(&quot;roots&quot;, r, &quot;barrier&quot;, dPhi, &quot;fit slope&quot;, c[0])
 
 
 if __name__ == &quot;__main__&quot;:
-    which = sys.argv[1:] or [&quot;laplace&quot;, &quot;diagrams&quot;, &quot;one_loop&quot;, &quot;transient&quot;, &quot;oneloop_plot&quot;]
+    which = sys.argv[1:] or [&quot;finite_size&quot;, &quot;switching&quot;]
     for w in which:
         globals()[w]()
-
-
 </code></pre></div></div>
 </div>
 </main>

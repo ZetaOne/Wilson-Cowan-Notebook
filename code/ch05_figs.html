@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch05_figs.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch05">Read chapter</a>
 <a class="btn ghost" href="raw/ch05_figs.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch05_figs.py &middot; 183 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch05_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch05_figs.py &middot; 76 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch05_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -686,296 +686,82 @@ footer a { color: var(--fg) }
 73
 74
 75
-76
-77
-78
-79
-80
-81
-82
-83
-84
-85
-86
-87
-88
-89
-90
-91
-92
-93
-94
-95
-96
-97
-98
-99
-100
-101
-102
-103
-104
-105
-106
-107
-108
-109
-110
-111
-112
-113
-114
-115
-116
-117
-118
-119
-120
-121
-122
-123
-124
-125
-126
-127
-128
-129
-130
-131
-132
-133
-134
-135
-136
-137
-138
-139
-140
-141
-142
-143
-144
-145
-146
-147
-148
-149
-150
-151
-152
-153
-154
-155
-156
-157
-158
-159
-160
-161
-162
-163
-164
-165
-166
-167
-168
-169
-170
-171
-172
-173
-174
-175
-176
-177
-178
-179
-180
-181
-182
-183</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 5 figures: the E–I phase plane (Wilson &amp; Cowan 1972, Figs. 4, 9, 10).
+76</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 5 figures: deriving the Wilson–Cowan equations; the WC and STM forms.
 Run:  .venv/bin/python scripts/wilson-cowan/figs/ch05_figs.py&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, FancyArrowPatch
 import wc_lib as W
 import figkit as K
 
-EG = np.linspace(0.0005, 0.49, 1500)
+
+def circuit():
+    fig, ax = plt.subplots(figsize=(7.2, 4.0))
+    E = (2.4, 2.0); I = (6.2, 2.0)
+    for (cx, cy), col, lab in [(E, K.ACC2, &quot;$E$&quot;), (I, K.BLUE, &quot;$I$&quot;)]:
+        ax.add_patch(Circle((cx, cy), 0.75, fc=col, ec=&quot;none&quot;, alpha=0.18))
+        ax.add_patch(Circle((cx, cy), 0.75, fc=&quot;none&quot;, ec=col, lw=2.5))
+        ax.text(cx, cy, lab, ha=&quot;center&quot;, va=&quot;center&quot;, fontsize=22, color=col)
+    def arrow(p, q, col, rad, label, lpos, inhib=False):
+        a = FancyArrowPatch(p, q, connectionstyle=f&quot;arc3,rad={rad}&quot;, arrowstyle=&quot;-[&quot; if inhib else &quot;-|&gt;&quot;,
+                            mutation_scale=18, lw=2.2, color=col)
+        ax.add_patch(a); ax.text(*lpos, label, fontsize=15, color=col, ha=&quot;center&quot;, va=&quot;center&quot;)
+    arrow((3.1, 2.45), (5.45, 2.45), K.ACC2, -0.25, &quot;$c_3$&quot;, (4.3, 3.25))
+    arrow((5.45, 1.55), (3.1, 1.55), K.BLUE, -0.25, &quot;$c_2$&quot;, (4.3, 0.72), inhib=True)
+    arrow((1.75, 2.55), (1.95, 2.72), K.ACC2, -2.4, &quot;$c_1$&quot;, (1.0, 3.35))
+    arrow((6.85, 2.55), (6.65, 2.72), K.BLUE, 2.4, &quot;$c_4$&quot;, (7.45, 3.35), inhib=True)
+    ax.annotate(&quot;&quot;, xy=(1.65, 1.6), xytext=(0.3, 1.0), arrowprops=dict(arrowstyle=&quot;-|&gt;&quot;, color=K.ORANGE, lw=2))
+    ax.text(0.25, 0.7, &quot;$P$&quot;, fontsize=15, color=K.ORANGE)
+    ax.annotate(&quot;&quot;, xy=(6.95, 1.6), xytext=(8.3, 1.0), arrowprops=dict(arrowstyle=&quot;-|&gt;&quot;, color=K.ORANGE, lw=2))
+    ax.text(8.25, 0.7, &quot;$Q$&quot;, fontsize=15, color=K.ORANGE)
+    ax.set_xlim(0, 8.7); ax.set_ylim(0.2, 3.9); ax.set_aspect(&quot;equal&quot;); ax.axis(&quot;off&quot;)
+    ax.set_title(&quot;excitatory ($E$) and inhibitory ($I$) populations: arrows excite, bars inhibit&quot;)
+    K.save(fig, &quot;ch05_circuit&quot;)
 
 
-def phase_plane(ax, pars, lim=(0, 0.5, 0, 0.5), trajs=(), stream=True, label=True):
-    F, ke, ki = W.wc_rhs(pars)
-    if stream:
-        xs = np.linspace(lim[0], lim[1], 30); ys = np.linspace(lim[2], lim[3], 30)
-        XX, YY = np.meshgrid(xs, ys)
-        U, V = F(np.array([XX, YY]))
-        ax.streamplot(xs, ys, U, V, color=&quot;#d5dade&quot;, density=1.1, linewidth=0.7, arrowsize=0.8)
-    eg = EG[EG &lt; ke]
-    ie, ii = W.wc_nullclines(pars, eg)
-    ax.plot(eg, ie, color=K.NULL_X, lw=2.2, label=&quot;$\\dot E = 0$&quot; if label else None)
-    ax.plot(eg, ii, color=K.NULL_Y, lw=2.2, label=&quot;$\\dot I = 0$&quot; if label else None)
-    m = W.load(&quot;wc&quot;, **pars)
-    found = []
-    # fixed points: intersections of the two nullclines, refined by XPP&#x27;s Newton
-    d = ie - ii
-    e0 = m.equilibrium({&quot;e&quot;: 0.0, &quot;i&quot;: 0.0})              # the origin (S(0) = 0) is always a steady state
-    found.append(((e0.x[&quot;E&quot;], e0.x[&quot;I&quot;]), e0.stable, e0.eigenvalues))
-    for k in np.where(np.diff(np.sign(d)) != 0)[0]:
-        e = m.equilibrium({&quot;e&quot;: float(eg[k]), &quot;i&quot;: float(ii[k])})
-        p = (e.x[&quot;E&quot;], e.x[&quot;I&quot;])
-        if not any(abs(p[0] - q[0]) &lt; 1e-4 for q, _, _ in found):
-            found.append((p, e.stable, e.eigenvalues))
-    for (pe, pi), st, ev in found:
-        ax.plot(pe, pi, &quot;o&quot;, ms=10, mfc=K.ACC if st else &quot;white&quot;, mec=K.INK, mew=1.6, zorder=6)
-    for x0, col in trajs:
-        t, X = W.traj(m, x0, 60, dt=0.02)
-        ax.plot(X[:, 0], X[:, 1], color=col, lw=1.4)
-        ax.plot(*x0, &quot;o&quot;, ms=4, color=col)
-    ax.set_xlim(lim[0], lim[1]); ax.set_ylim(lim[2], lim[3]); ax.set_xlabel(&quot;$E$&quot;); ax.set_ylabel(&quot;$I$&quot;)
-    m.close()
-    return found
-
-
-def fig4():
-    fig, ax = plt.subplots(figsize=(6.8, 5.6))
-    fp = phase_plane(ax, W.WC_HYST, lim=(0, 0.5, 0, 0.5),
-                     trajs=[((0.08, 0.02), K.ACC2), ((0.12, 0.02), K.BLUE), ((0.45, 0.05), K.ORANGE), ((0.05, 0.4), K.GREY)])
-    ax.legend(loc=&quot;upper left&quot;, fontsize=9)
-    ax.set_title(&quot;Wilson &amp; Cowan&#x27;s Figure 4: three steady states&quot;)
-    K.save(fig, &quot;ch05_fig4&quot;)
-    for (pe, pi), st, ev in fp:
-        print(f&quot;fixed point E={pe:.4f} I={pi:.4f} stable={st} eig={np.round(ev, 3)}&quot;)
-    K.savedata(&quot;ch05_fig4&quot;, fp=np.array([[p[0][0], p[0][1], p[1]] for p in fp]))
-
-
-def nullcline_geometry():
-    &quot;&quot;&quot;Where the E-nullcline&#x27;s N shape comes from: for fixed I, dE/dt as a function of E is the
-    one-population picture of chapter 2 (self-excitation c1).&quot;&quot;&quot;
-    pars = W.WC_HYST
-    F, ke, ki = W.wc_rhs(pars)
-    fig, axs = plt.subplots(1, 2, figsize=(11.2, 4.4))
-    ax = axs[0]
-    e = np.linspace(0, 0.48, 400)
-    for Ifix, col in [(0.05, K.ACC), (0.15, K.BLUE), (0.3, K.ACC2)]:
-        de = F(np.array([e, np.full_like(e, Ifix)]))[0]
-        ax.plot(e, de, color=col, lw=2, label=f&quot;$I = {Ifix}$&quot;)
-    ax.axhline(0, color=K.GREY, lw=0.8)
-    ax.set_xlabel(&quot;$E$&quot;); ax.set_ylabel(&quot;$\\dot E$ (with $I$ frozen)&quot;); ax.legend(fontsize=9)
-    ax.set_title(&quot;$E$ alone at fixed $I$: one or three zeros&quot;)
-    ax = axs[1]
-    eg = EG[EG &lt; ke]
-    ie, ii = W.wc_nullclines(pars, eg)
-    ax.plot(eg, ie, color=K.NULL_X, lw=2.4, label=&quot;$\\dot E = 0$&quot;)
-    for Ifix, col in [(0.05, K.ACC), (0.15, K.BLUE), (0.3, K.ACC2)]:
-        ax.axhline(Ifix, color=col, lw=1.2, ls=&quot;--&quot;)
-    ax.set_xlim(0, 0.5); ax.set_ylim(0, 0.5); ax.set_xlabel(&quot;$E$&quot;); ax.set_ylabel(&quot;$I$&quot;); ax.legend(fontsize=9, loc=&quot;upper left&quot;)
-    ax.set_title(&quot;stack the zeros for every $I$: the $E$-nullcline&quot;)
-    fig.tight_layout()
-    K.save(fig, &quot;ch05_nullgeom&quot;, wide=True)
-
-
-def strength_duration():
-    &quot;&quot;&quot;Wilson &amp; Cowan Fig. 9: the smallest pulse intensity P that switches the network from the lower to the
-    upper steady state, as a function of the pulse duration.&quot;&quot;&quot;
-    pars = dict(W.WC_HYST)
-    m = W.load_text(W.LOGISTIC + &quot;&quot;&quot;ke=1-1/(1+exp(ae*the))
-ki=1-1/(1+exp(ai*thi))
-pp(t)=amp*heav(t)*heav(dur-t)
-e&#x27;=(-e+(ke-re*e)*S(c1*e-c2*i+p+pp(t),ae,the))/taue
-i&#x27;=(-i+(ki-ri*i)*S(c3*e-c4*i+q,ai,thi))/taui
-par c1=12,c2=4,c3=13,c4=11,ae=1.2,the=2.8,ai=1,thi=4,re=1,ri=1,p=0,q=0,taue=1,taui=1,amp=1,dur=1
-init e=0,i=0
-@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.05,total=80,maxstor=100000
+def equivalence():
+    &quot;&quot;&quot;WC form (activities) and STM form (inputs) with r = 0: if s_E = c1 E - c2 I + P and s_I = c3 E - c4 I + Q
+    at t = 0 and the inputs are constant, the two systems trace the same orbit.&quot;&quot;&quot;
+    base = &quot;S(x,a,th)=1/(1+exp(-a*(x-th)))-1/(1+exp(a*th))\npar c1=16,c2=12,c3=15,c4=3,ae=1.3,the=4,ai=2,thi=3.7,p=1.25,q=0\n&quot;
+    wc = W.load_text(base + &quot;&quot;&quot;e&#x27;=-e+S(c1*e-c2*i+p,ae,the)
+i&#x27;=-i+S(c3*e-c4*i+q,ai,thi)
+init e=0.1,i=0.05
+@ meth=cvode,tol=1e-10,atol=1e-10,dt=0.01,total=40
 done&quot;&quot;&quot;)
-    durs = np.r_[np.linspace(0.3, 2, 9), np.linspace(2.5, 12, 12)]
-    thr = []
-    for dur in durs:
-        lo, hi = 0.0, 20.0
-        for _ in range(28):
-            mid = 0.5 * (lo + hi)
-            m.set(amp=mid, dur=float(dur), e=0.0, i=0.0)
-            tr = m.run(total=80, dt=0.05)
-            if tr[&quot;e&quot;][-1] &gt; 0.2:
-                hi = mid
-            else:
-                lo = mid
-        thr.append(hi)
-    thr = np.array(thr)
-    K.savedata(&quot;ch05_sd&quot;, durs=durs, thr=thr)
-    fig, ax = plt.subplots(figsize=(6.6, 4.2))
-    ax.plot(durs, thr, &quot;o-&quot;, color=K.ACC2, lw=2, ms=5)
-    ax.axhline(thr[-1], color=K.GREY, ls=&quot;--&quot;, lw=1.2)
-    ax.text(durs[-1], thr[-1] + 0.12, &quot;minimum intensity for long pulses&quot;, ha=&quot;right&quot;, fontsize=10, color=K.GREY)
-    ax.set_xlabel(&quot;pulse duration (units of $\\tau$)&quot;); ax.set_ylabel(&quot;threshold intensity $P$&quot;)
-    ax.set_title(&quot;Wilson &amp; Cowan&#x27;s Figure 9: strength–duration curve&quot;); ax.set_ylim(0, None)
-    K.save(fig, &quot;ch05_strength&quot;)
-    print(&quot;strength-duration: shortest&quot;, durs[0], thr[0], &quot; longest&quot;, durs[-1], thr[-1])
-
-
-def evoked():
-    &quot;&quot;&quot;Wilson &amp; Cowan Fig. 10: damped oscillation of E - I after a brief impulse (an &#x27;evoked potential&#x27;).&quot;&quot;&quot;
-    pars = dict(W.WC_FIG10)
-    m = W.load_text(W.LOGISTIC + &quot;&quot;&quot;ke=1-1/(1+exp(ae*the))
-ki=1-1/(1+exp(ai*thi))
-pp(t)=amp*heav(t-5)*heav(5+dur-t)
-e&#x27;=(-e+(ke-re*e)*S(c1*e-c2*i+p+pp(t),ae,the))/taue
-i&#x27;=(-i+(ki-ri*i)*S(c3*e-c4*i+q,ai,thi))/taui
-par c1=15,c2=15,c3=15,c4=3,ae=1,the=2,ai=2,thi=2.5,re=1,ri=1,p=0,q=0,taue=1,taui=1,amp=0.5,dur=0.5
-init e=0.05,i=0.02
-@ meth=rk4,dt=0.005,total=40,maxstor=100000
+    st = W.load_text(base + &quot;&quot;&quot;ue&#x27;=-ue+c1*S(ue,ae,the)-c2*S(ui,ai,thi)+p
+ui&#x27;=-ui+c3*S(ue,ae,the)-c4*S(ui,ai,thi)+q
+init ue=0,ui=0
+@ meth=cvode,tol=1e-10,atol=1e-10,dt=0.01,total=40
 done&quot;&quot;&quot;)
-    m.set(amp=0.0); m.run(total=80); m.run_last(total=5); m.set(amp=0.5)   # settle to the resting state first
-    rest = m.last_point()
-    m.set(e=rest[&quot;E&quot;], i=rest[&quot;I&quot;])
-    tr = m.run(total=40, dt=0.005)
-    t, e, i = np.asarray(tr.t), np.asarray(tr[&quot;e&quot;]), np.asarray(tr[&quot;i&quot;])
-    K.savedata(&quot;ch05_evoked&quot;, t=t, e=e, i=i)
-    eq = m.equilibrium({&quot;e&quot;: rest[&quot;E&quot;], &quot;i&quot;: rest[&quot;I&quot;]})
-    fig, axs = plt.subplots(1, 2, figsize=(11, 3.9), gridspec_kw={&quot;width_ratios&quot;: [1.4, 1]})
-    axs[0].plot(t, e - i, color=K.ACC2, lw=2, label=&quot;$E(t) - I(t)$&quot;)
-    axs[0].axvspan(5, 5.5, color=K.ORANGE, alpha=0.25, label=&quot;brief impulse&quot;)
-    axs[0].set_xlabel(&quot;time (units of $\\tau$)&quot;); axs[0].legend(fontsize=9); axs[0].set_title(&quot;Wilson &amp; Cowan&#x27;s Figure 10: a damped response&quot;)
-    axs[1].plot(e, i, color=K.ACC2, lw=1.6); axs[1].plot(rest[&quot;E&quot;], rest[&quot;I&quot;], &quot;o&quot;, color=K.ACC, ms=8)
-    axs[1].set_xlabel(&quot;$E$&quot;); axs[1].set_ylabel(&quot;$I$&quot;); axs[1].set_title(&quot;the same in the phase plane: a spiral back to rest&quot;)
+    e0, i0 = 0.1, 0.05
+    st.set(ue=16 * e0 - 12 * i0 + 1.25, ui=15 * e0 - 3 * i0)
+    a = wc.run(total=40, dt=0.01); b = st.run(total=40, dt=0.01)
+    t = np.asarray(a.t)
+    sE_from_wc = 16 * np.asarray(a[&quot;e&quot;]) - 12 * np.asarray(a[&quot;i&quot;]) + 1.25
+    # a second STM run started from the &quot;wrong&quot; place: the two forms agree only on the invariant set s = W a + P
+    st.set(ue=0.0, ui=0.0)
+    c = st.run(total=40, dt=0.01)
+    K.savedata(&quot;ch05_equiv&quot;, t=t, sE_wc=sE_from_wc, uE=np.asarray(b[&quot;ue&quot;]), uE2=np.asarray(c[&quot;ue&quot;]))
+    fig, axs = plt.subplots(1, 2, figsize=(11, 3.9), gridspec_kw={&quot;width_ratios&quot;: [1.6, 1]})
+    axs[0].plot(t, sE_from_wc, color=K.ACC2, lw=3.2, label=&quot;WC form: $c_1E - c_2I + P$&quot;)
+    axs[0].plot(b.t, b[&quot;ue&quot;], &quot;--&quot;, color=K.INK, lw=1.6, label=&quot;STM form: $s_E(t)$&quot;)
+    axs[0].set_xlabel(&quot;time&quot;); axs[0].set_ylabel(&quot;input to $E$&quot;); axs[0].legend(fontsize=9, loc=&quot;lower right&quot;)
+    axs[0].set_title(&quot;same start, same orbit&quot;)
+    err = np.abs(sE_from_wc - np.asarray(b[&quot;ue&quot;]))
+    axs[1].semilogy(t, err + 1e-9, color=K.ACC, lw=1.2)
+    axs[1].set_ylim(1e-9, 1); axs[1].set_xlabel(&quot;time&quot;); axs[1].set_ylabel(&quot;absolute difference&quot;)
+    axs[1].set_title(&quot;agreement to stored precision ($10^{-5}$)&quot;)
     fig.tight_layout()
-    K.save(fig, &quot;ch05_evoked&quot;, wide=True)
-    print(&quot;rest&quot;, rest, &quot;eigenvalues&quot;, eq.eigenvalues)
-
-
-def kicks_gif():
-    &quot;&quot;&quot;Kicks of increasing size from the lower steady state of Fig. 4: small ones decay, large ones switch on.&quot;&quot;&quot;
-    pars = W.WC_HYST
-    m = W.load(&quot;wc&quot;, **pars)
-    kicks = np.linspace(0.02, 0.2, 10)
-    paths = []
-    for kk in kicks:
-        t, X = W.traj(m, (kk, 0.0), 40, dt=0.05)
-        paths.append(X)
-    paths = np.array(paths)
-    K.savedata(&quot;ch05_kicks&quot;, kicks=kicks, paths=paths)
-    fig, ax = plt.subplots(figsize=(6.6, 5.4))
-    phase_plane(ax, pars, lim=(0, 0.5, 0, 0.5), stream=True)
-    lines = [ax.plot([], [], lw=1.6, color=plt.cm.viridis(j / len(kicks)))[0] for j in range(len(kicks))]
-    ax.legend(loc=&quot;upper left&quot;, fontsize=9)
-    ax.set_title(&quot;kicks of growing size in $E$: decay, or switch on&quot;)
-    n = paths.shape[1]
-
-    def upd(f):
-        k = int(f / 60 * (n - 1)) + 1
-        for j, ln in enumerate(lines):
-            ln.set_data(paths[j, :k, 0], paths[j, :k, 1])
-    K.save_gif(fig, upd, 61, &quot;ch05_kicks&quot;, fps=15)
+    K.save(fig, &quot;ch05_equiv&quot;, wide=True)
+    print(&quot;max diff consistent:&quot;, err.max())
 
 
 if __name__ == &quot;__main__&quot;:
-    fig4()
-    nullcline_geometry()
-    strength_duration()
-    evoked()
-    kicks_gif()
+    circuit()
+    equivalence()
 </code></pre></div></div>
 </div>
 </main>

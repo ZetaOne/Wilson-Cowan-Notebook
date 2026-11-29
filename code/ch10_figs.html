@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch10_figs.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch10">Read chapter</a>
 <a class="btn ghost" href="raw/ch10_figs.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch10_figs.py &middot; 162 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch10_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch10_figs.py &middot; 159 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch10_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -769,169 +769,163 @@ footer a { color: var(--fg) }
 156
 157
 158
-159
-160
-161
-162</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 10 figures: before Wilson and Cowan (McCulloch-Pitts, Shimbel-Rapoport, Beurle, Griffith).
+159</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 10 figures: Turing instability of a neural field, patterns, and Ermentrout-Cowan hallucinations.
 Run:  .venv/bin/python scripts/wilson-cowan/figs/ch10_figs.py [name ...]&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.patches import Circle, FancyArrowPatch
 import wc_lib as W
 import figkit as K
+from ch09_figs import field_text, run_field
 
-MILESTONES = [
-    (1943, &quot;McCulloch &amp; Pitts&quot;, &quot;threshold neurons compute logic&quot;),
-    (1948, &quot;Shimbel &amp; Rapoport&quot;, &quot;statistical theory\nof the nervous system&quot;),
-    (1956, &quot;Beurle&quot;, &quot;first neural field\n(excitatory only)&quot;),
-    (1963, &quot;Griffith&quot;, &quot;inhibition stabilises activity;\nreaction–diffusion field&quot;),
-    (1966, &quot;Grossberg&quot;, &quot;continuous memory\nmodels (STM)&quot;),
-    (1972, &quot;Wilson &amp; Cowan&quot;, &quot;E and I populations&quot;),
-    (1973, &quot;Wilson &amp; Cowan&quot;, &quot;the spatial version&quot;),
-    (1975, &quot;Feldman &amp; Cowan&quot;, &quot;derivation under\nquasi-stationarity&quot;),
-    (1977, &quot;Amari&quot;, &quot;local excitation,\nlateral inhibition&quot;),
-    (1983, &quot;Cohen &amp; Grossberg&quot;, &quot;Lyapunov function&quot;),
-    (1995, &quot;Gerstner&quot;, &quot;spike-response formalism&quot;),
-    (2007, &quot;Buice, Chow, Cowan&quot;, &quot;beyond mean field:\nfluctuations&quot;),
-]
+A, C = 1.5, 0.6                      # same Mexican hat as chapter 8 (1-D)
 
 
-def timeline():
-    fig, ax = plt.subplots(figsize=(12.6, 5.6))
-    ax.axhline(0, color=K.INK, lw=2)
-    levels = {1943: 1.0, 1948: -1.0, 1956: 1.0, 1963: -1.0, 1966: 1.9, 1972: -1.9, 1973: 2.8, 1975: -2.8,
-              1977: 1.0, 1983: -1.0, 1995: 1.0, 2007: -1.0}
-    for k, (yr, who, what) in enumerate(MILESTONES):
-        h = levels[yr]; up = 1 if h &gt; 0 else -1
-        xt = yr + {1972: -4.5, 1975: 2.0}.get(yr, 0)
-        col = K.ACC2 if &quot;Wilson&quot; in who else (K.BLUE if yr &lt; 1972 else K.ORANGE)
-        ax.plot([yr, yr], [0, h - 0.08 * up], color=col, lw=1.2)
-        ax.plot(yr, 0, &quot;o&quot;, color=col, ms=7, zorder=5)
-        ax.text(xt, h, f&quot;{yr}  {who}\n{what}&quot;, ha=&quot;center&quot;, va=&quot;bottom&quot; if up &gt; 0 else &quot;top&quot;, fontsize=8.6, color=col)
-    ax.set_xlim(1936, 2014); ax.set_ylim(-3.9, 3.9); ax.axis(&quot;off&quot;)
-    ax.set_title(&quot;milestones on the way to (and beyond) the activity equations (after the review&#x27;s Table 1)&quot;)
-    K.save(fig, &quot;ch10_timeline&quot;, wide=True)
+def what(k):
+    &quot;&quot;&quot;Fourier transform of w(x) = A exp(-x^2) - C exp(-(x/3)^2).&quot;&quot;&quot;
+    return np.sqrt(np.pi) * (A * np.exp(-k ** 2 / 4) - 3 * C * np.exp(-9 * k ** 2 / 4))
 
 
-def mcculloch_pitts():
-    &quot;&quot;&quot;Threshold units as logic gates: output 1 if  sum w_i x_i &gt;= h.&quot;&quot;&quot;
-    fig, axs = plt.subplots(1, 3, figsize=(12.0, 3.8))
-    gates = [(&quot;AND&quot;, [1, 1], 2), (&quot;OR&quot;, [1, 1], 1), (&quot;NOT&quot;, [-1], 0)]
-    for ax, (name, w, h) in zip(axs, gates):
-        ax.add_patch(Circle((2.2, 1.0), 0.45, fc=K.ACC2, alpha=0.15, ec=K.ACC2, lw=2))
-        ax.text(2.2, 1.0, f&quot;$h={h}$&quot;, ha=&quot;center&quot;, va=&quot;center&quot;, fontsize=12)
-        ys = [1.6, 0.4] if len(w) == 2 else [1.0]
-        for y, wi, lab in zip(ys, w, [&quot;$x_1$&quot;, &quot;$x_2$&quot;]):
-            ax.add_patch(FancyArrowPatch((0.5, y), (1.75, 1.0 + (y - 1.0) * 0.3), arrowstyle=&quot;-|&gt;&quot; if wi &gt; 0 else &quot;-[&quot;,
-                                         mutation_scale=14, lw=1.8, color=K.ACC2 if wi &gt; 0 else K.BLUE))
-            ax.text(0.35, y, lab, ha=&quot;right&quot;, va=&quot;center&quot;, fontsize=13)
-            ax.text(1.05, y + (0.12 if y &gt;= 1 else -0.18), f&quot;$w={wi:+d}$&quot;, fontsize=10, color=K.GREY)
-        ax.add_patch(FancyArrowPatch((2.65, 1.0), (3.4, 1.0), arrowstyle=&quot;-|&gt;&quot;, mutation_scale=14, lw=1.8, color=K.INK))
-        ax.text(3.5, 1.0, &quot;$y$&quot;, va=&quot;center&quot;, fontsize=13)
-        # truth table
-        rows = [(a, b) for a in (0, 1) for b in (0, 1)] if len(w) == 2 else [(0,), (1,)]
-        txt = (&quot;$x_1\\ x_2\\ |\\ y$\n&quot; if len(w) == 2 else &quot;$x\\ |\\ y$\n&quot;)
-        for r in rows:
-            y = int(sum(wi * xi for wi, xi in zip(w, r)) &gt;= h)
-            txt += &quot;  &quot;.join(str(v) for v in r) + f&quot;  |  {y}\n&quot;
-        ax.text(4.2, 1.0, txt, va=&quot;center&quot;, fontsize=10.5, family=&quot;monospace&quot;)
-        ax.set_xlim(0, 5.6); ax.set_ylim(0, 2.1); ax.axis(&quot;off&quot;); ax.set_title(name)
-    fig.suptitle(&quot;McCulloch–Pitts units: fire ($y = 1$) when $\\sum_i w_i x_i \\geq h$&quot;, fontsize=12.5)
-    fig.tight_layout()
-    K.save(fig, &quot;ch10_mcp&quot;, wide=True)
+KG = np.linspace(0, 4, 2000)
+KC = KG[np.argmax(what(KG))]
+GC = 1 / what(KG).max()              # critical gain f&#x27;(u0)
 
 
-BEURLE = &quot;&quot;&quot;# Beurle: purely excitatory, a cell needs q coincident inputs (Hill-type accelerating gain), refractory factor
-g(a)=(k*a)^q/(1+(k*a)^q)
-a&#x27;=-a+(1-a)*g(a)
-par k=4,q=4
-init a=0.1
-@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.02,total=15
-done
-&quot;&quot;&quot;
-GRIFFITH = &quot;&quot;&quot;# Griffith: a sigmoidal gain with a spontaneous level; stable low activity is possible
-g(a)=1/(1+exp(-b*(w*a-th)))
-a&#x27;=-a+(1-a)*g(a)
-par b=8,w=1.6,th=0.45
-init a=0.1
-@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.02,total=15
-done
-&quot;&quot;&quot;
-
-
-def beurle_griffith():
-    fig, axs = plt.subplots(2, 2, figsize=(11.4, 7.6))
-    aa = np.linspace(0, 0.6, 600)
-    for col, (txt, name, gfun) in enumerate([
-            (BEURLE, &quot;Beurle (1956): excitation only&quot;, lambda a: (4 * a) ** 4 / (1 + (4 * a) ** 4)),
-            (GRIFFITH, &quot;Griffith (1963): a stable spontaneous state&quot;, lambda a: 1 / (1 + np.exp(-8 * (1.6 * a - 0.45))))]):
-        ax = axs[0, col]
-        rhs = -aa + (1 - aa) * gfun(aa)
-        ax.plot(aa, rhs, color=K.INK, lw=2.2)
-        ax.axhline(0, color=K.GREY, lw=0.8)
-        z = np.where(np.diff(np.sign(rhs)) != 0)[0]
-        pts = [aa[j] for j in z]
-        if rhs[0] == 0 or abs(rhs[0]) &lt; 1e-9:
-            pts = [0.0] + pts
-        for p in pts:
-            j = min(int(np.searchsorted(aa, p)) + 1, len(aa) - 2)
-            slope = (rhs[j + 1] - rhs[j - 1]) / (aa[j + 1] - aa[j - 1]) if p &gt; 0 else -1
-            ax.plot(p, 0, &quot;o&quot;, ms=10, mfc=K.ACC if slope &lt; 0 else &quot;white&quot;, mec=K.INK, mew=1.6, zorder=6)
-        # flow arrows on the axis
-        for xa in np.linspace(0.03, 0.57, 10):
-            v = np.interp(xa, aa, rhs)
-            ax.annotate(&quot;&quot;, (xa + 0.025 * np.sign(v), 0), (xa, 0), arrowprops=dict(arrowstyle=&quot;-|&gt;&quot;, color=K.ORANGE, lw=1.4))
-        ax.set_xlabel(&quot;activity $A$&quot;); ax.set_ylabel(&quot;$\\dot A = -A + (1 - A)\\,g(A)$&quot;); ax.set_title(name)
-        m = W.load_text(txt)
-        ax = axs[1, col]
-        for a0 in np.linspace(0.0, 0.5, 11):
-            m.set(a=float(a0)); tr = m.run(total=15, dt=0.02)
-            ax.plot(tr.t, tr[&quot;a&quot;], color=plt.cm.viridis(a0 / 0.5), lw=1.4)
-        ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;$A(t)$&quot;)
-        ax.set_title(&quot;activity dies or saturates&quot; if col == 0 else &quot;small activity settles at a low level&quot;)
-        print(name, &quot;fixed points&quot;, np.round(pts, 4))
-    fig.tight_layout()
-    K.save(fig, &quot;ch10_beurle&quot;, wide=True)
-
-
-def griffith_front():
-    &quot;&quot;&quot;Griffith&#x27;s reaction-diffusion field  s_t = s_xx - mu s + f(s)  (bistable f): a travelling front.&quot;&quot;&quot;
-    N, L = 200, 100.0
-    dx = L / N
-    txt = f&quot;&quot;&quot;# Griffith reaction-diffusion field
-f(s)=2/(1+exp(-6*(s-0.7)))
-par mu=1,d={1 / dx ** 2}
-s0&#x27;=d*(s1-s0)-mu*s0+f(s0)
-s[1..{N - 2}]&#x27;=d*(s[j+1]-2*s[j]+s[j-1])-mu*s[j]+f(s[j])
-s{N - 1}&#x27;=d*(s{N - 2}-s{N - 1})-mu*s{N - 1}+f(s{N - 1})
-init s[0..15]=2
-@ meth=rk4,dt=0.02,total=60,maxstor=10000
-done
-&quot;&quot;&quot;
-    m = W.load_text(txt)
-    tr = m.run(total=60, dt=0.02)
-    t = np.asarray(tr.t)[::10]
-    S = np.array([np.asarray(tr[f&quot;s{j}&quot;])[::10] for j in range(N)])
-    xs = np.arange(N) * dx
-    K.savedata(&quot;ch10_griffith&quot;, t=t, x=xs, s=S)
-    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2), gridspec_kw={&quot;width_ratios&quot;: [1.2, 1]})
+def dispersion():
+    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2))
     ax = axs[0]
-    im = ax.pcolormesh(t, xs, S, cmap=&quot;magma&quot;, shading=&quot;auto&quot;, rasterized=True)
-    fig.colorbar(im, ax=ax, label=&quot;$s(x, t)$&quot;, pad=0.02)
-    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;position $x$&quot;); ax.set_title(&quot;Griffith&#x27;s field: excitation spreads as a front&quot;)
+    ax.plot(KG, what(KG), color=K.INK, lw=2.2)
+    ax.axhline(0, color=K.GREY, lw=0.8)
+    ax.axvline(KC, color=K.ORANGE, ls=&quot;--&quot;, lw=1.2)
+    ax.text(KC + 0.12, what(KC) * 0.98, f&quot;$k_c = {KC:.2f}$&quot;, color=K.ORANGE, fontsize=11)
+    ax.set_xlabel(&quot;wavenumber $k$&quot;); ax.set_ylabel(&quot;$\\hat w(k)$&quot;); ax.set_title(&quot;the kernel in Fourier space peaks away from $k = 0$&quot;)
     ax = axs[1]
-    for k, col in zip([0, len(t) // 4, len(t) // 2, 3 * len(t) // 4, len(t) - 1], plt.cm.viridis(np.linspace(0, 0.9, 5))):
-        ax.plot(xs, S[:, k], color=col, lw=2, label=f&quot;$t = {t[k]:.0f}$&quot;)
-    ax.set_xlabel(&quot;position $x$&quot;); ax.set_ylabel(&quot;$s$&quot;); ax.legend(fontsize=9); ax.set_title(&quot;snapshots: a profile of fixed shape moving right&quot;)
+    for g, col in [(0.6 * GC, K.BLUE), (GC, K.ORANGE), (1.3 * GC, K.ACC2)]:
+        ax.plot(KG, -1 + g * what(KG), color=col, lw=2.2, label=f&quot;gain $= {g / GC:.1f}\\,\\gamma_c$&quot;)
+    ax.axhline(0, color=K.GREY, lw=0.8)
+    lam = -1 + 1.3 * GC * what(KG)
+    ax.fill_between(KG, 0, lam, where=lam &gt; 0, color=K.ACC2, alpha=0.2)
+    ax.set_xlabel(&quot;wavenumber $k$&quot;); ax.set_ylabel(&quot;growth rate $\\lambda(k) = -1 + \\gamma\\,\\hat w(k)$&quot;)
+    ax.set_title(&quot;raising the gain: a band of wavelengths grows&quot;); ax.legend(fontsize=9, loc=&quot;lower right&quot;)
+    ax.set_ylim(-2.2, 0.6)
     fig.tight_layout()
-    K.save(fig, &quot;ch10_griffith&quot;, wide=True)
+    K.save(fig, &quot;ch10_dispersion&quot;, wide=True)
+    print(&quot;k_c&quot;, KC, &quot;wavelength&quot;, 2 * np.pi / KC, &quot;critical gain&quot;, GC)
+
+
+def ring():
+    &quot;&quot;&quot;A ring of N populations, uniform state at threshold with gain 1.3 gamma_c: noise grows into a periodic
+    pattern with wavelength near 2 pi / k_c.&quot;&quot;&quot;
+    N, L = 256, 64.0
+    dx = L / N; M = int(9 / dx)
+    gain = 1.3 * GC
+    b = 4 * gain                       # f&#x27;(th) = b/4 for the logistic
+    th = 0.0
+    I0 = th - what(0.0) * 0.5          # makes u = th a uniform steady state
+    rng = np.random.default_rng(3)
+    init = &quot;\n&quot;.join(f&quot;init u{j}={th + 0.01 * rng.standard_normal():.5f}&quot; for j in range(N))
+    txt = field_text(N, dx, M, f&quot;({A}*exp(-x^2)-{C}*exp(-(x/3)^2))&quot;, &quot;-u[j]+k([j])+i0&quot;,
+                     extra=f&quot;par b={b},th={th},i0={I0}&quot;, init=init, total=60, dt=0.02)
+    t, o = run_field(txt, N, total=60, dt=0.02, nout=10)
+    u = o[&quot;u&quot;]
+    xs = np.arange(N) * dx
+    spec = np.abs(np.fft.rfft(u[:, -1] - u[:, -1].mean()))
+    kk = 2 * np.pi * np.fft.rfftfreq(N, d=dx)
+    kmeas = kk[np.argmax(spec)]
+    K.savedata(&quot;ch10_ring&quot;, t=t, x=xs, u=u, kc=KC, kmeas=kmeas)
+    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.2), gridspec_kw={&quot;width_ratios&quot;: [1.3, 1]})
+    ax = axs[0]
+    im = ax.pcolormesh(t, xs, u, cmap=&quot;RdBu_r&quot;, shading=&quot;auto&quot;, rasterized=True)
+    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;position on the ring $x$&quot;); ax.set_title(&quot;noise grows into a periodic pattern&quot;)
+    fig.colorbar(im, ax=ax, label=&quot;$u - \\theta$&quot;, pad=0.02)
+    ax = axs[1]
+    ax.plot(xs, u[:, -1], color=K.ACC2, lw=2)
+    ax.set_xlabel(&quot;position $x$&quot;); ax.set_ylabel(&quot;$u$ at the end&quot;)
+    ax.set_title(f&quot;wavelength {2 * np.pi / kmeas:.2f} (theory $2\\pi/k_c = {2 * np.pi / KC:.2f}$)&quot;)
+    fig.tight_layout()
+    K.save(fig, &quot;ch10_ring&quot;, wide=True)
+    print(&quot;measured k&quot;, kmeas, &quot;theory&quot;, KC)
+
+
+def sheet(bias, n=128, L=64.0, T=80.0, dt=0.1, seed=1):
+    &quot;&quot;&quot;2-D Amari field on a torus, integrated with FFT convolution (XPP&#x27;s conv() is 1-D only).
+    Kernel: radially symmetric difference of Gaussians with the same 1-D shape.&quot;&quot;&quot;
+    x = (np.arange(n) - n // 2) * (L / n)
+    X, Y = np.meshgrid(x, x)
+    R2 = X ** 2 + Y ** 2
+    w = (A * np.exp(-R2) / np.sqrt(np.pi) - C * np.exp(-R2 / 9) / (3 * np.sqrt(np.pi))) * (L / n) ** 2
+    wf = np.fft.fft2(np.fft.ifftshift(w))
+    w0 = wf[0, 0].real
+    kmax = np.abs(wf).real.max()
+    gain = 1.3 / np.real(wf).max()
+    b = 4 * gain
+    f = lambda u: 1 / (1 + np.exp(-b * (u - bias)))
+    I0 = 0.0 - w0 * f(0.0)
+    rng = np.random.default_rng(seed)
+    u = 0.01 * rng.standard_normal((n, n))
+    for _ in range(int(T / dt)):
+        conv = np.real(np.fft.ifft2(wf * np.fft.fft2(f(u))))
+        u = u + dt * (-u + conv + I0)
+    return x, u
+
+
+def patterns2d():
+    x, us = sheet(0.0, n=96, L=40.0, T=150.0)
+    _, uh = sheet(0.25, n=96, L=40.0, T=150.0)
+    _, uo = sheet(-0.25, n=96, L=40.0, T=150.0)
+    K.savedata(&quot;ch10_2d&quot;, x=x, stripes=us, spots=uh, holes=uo)
+    fig, axs = plt.subplots(1, 3, figsize=(12.6, 4.4))
+    for ax, u, ttl in [(axs[0], us, &quot;symmetric gain: stripes&quot;), (axs[1], uh, &quot;threshold above rest: spots&quot;),
+                       (axs[2], uo, &quot;threshold below rest: holes&quot;)]:
+        ax.imshow(u, cmap=&quot;RdBu_r&quot;, extent=[x[0], x[-1], x[0], x[-1]], origin=&quot;lower&quot;)
+        ax.set_title(ttl); ax.set_xlabel(&quot;cortical position $x_1$&quot;)
+    axs[0].set_ylabel(&quot;$x_2$&quot;)
+    fig.tight_layout()
+    K.save(fig, &quot;ch10_2d&quot;, wide=True)
+
+
+def logpolar_maps():
+    &quot;&quot;&quot;Ermentrout-Cowan: the retino-cortical map is (approximately) complex log, z_cortex = log(z_retina).
+    Stripes in cortex map to funnels, tunnels and spirals in the visual field.&quot;&quot;&quot;
+    fig, axs = plt.subplots(2, 4, figsize=(14.4, 7.4))
+    n = 500
+    # cortex coordinates (x1, x2) = (log r, phi)
+    x1 = np.linspace(-1.5, 2.2, n); x2 = np.linspace(-np.pi, np.pi, n)
+    X1, X2 = np.meshgrid(x1, x2)
+    cases = [(&quot;vertical stripes&quot;, lambda a, b: np.cos(6 * a), &quot;tunnel (rings)&quot;),
+             (&quot;horizontal stripes&quot;, lambda a, b: np.cos(8 * b), &quot;funnel (rays)&quot;),
+             (&quot;oblique stripes&quot;, lambda a, b: np.cos(5 * a + 6 * b), &quot;spiral&quot;)]
+    xr = np.linspace(-1, 1, n)
+    XR, YR = np.meshgrid(xr, xr)
+    r = np.hypot(XR, YR) * np.exp(2.2); ph = np.arctan2(YR, XR)
+    LR = np.log(np.maximum(r, 1e-6))
+    for j, (ttl, pat, name) in enumerate(cases):
+        ax = axs[0, j]
+        ax.imshow(pat(X1, X2) &gt; 0, cmap=&quot;Greys&quot;, origin=&quot;lower&quot;, extent=[x1[0], x1[-1], x2[0], x2[-1]], aspect=&quot;auto&quot;)
+        ax.set_title(f&quot;in cortex: {ttl}&quot;); ax.set_xlabel(&quot;$x_1 = \\log r$&quot;); ax.set_ylabel(&quot;$x_2 = \\varphi$&quot;)
+        ax = axs[1, j]
+        img = pat(LR, ph) &gt; 0
+        img = np.where(np.hypot(XR, YR) &lt;= 1, img, np.nan)
+        ax.imshow(img, cmap=&quot;Greys&quot;, origin=&quot;lower&quot;, extent=[-1, 1, -1, 1])
+        ax.set_title(f&quot;seen: a {name}&quot;); ax.axis(&quot;off&quot;)
+    kx = 6 * np.sqrt(3) / 2
+    def spots(a, b):          # hexagonal lattice: three plane waves at 120 degrees, periodic in phi
+        return np.cos(6 * b) + np.cos(kx * a - 3 * b) + np.cos(kx * a + 3 * b) - 1.2
+    ax = axs[0, 3]
+    ax.imshow(spots(X1, X2) &gt; 0, cmap=&quot;Greys&quot;, origin=&quot;lower&quot;, extent=[x1[0], x1[-1], x2[0], x2[-1]], aspect=&quot;auto&quot;)
+    ax.set_title(&quot;in cortex: hexagonal spots&quot;); ax.set_xlabel(&quot;$x_1 = \\log r$&quot;)
+    ax = axs[1, 3]
+    img = np.where(np.hypot(XR, YR) &lt;= 1, spots(LR, ph) &gt; 0, np.nan)
+    ax.imshow(img, cmap=&quot;Greys&quot;, origin=&quot;lower&quot;, extent=[-1, 1, -1, 1]); ax.set_title(&quot;seen: a lattice of blobs&quot;); ax.axis(&quot;off&quot;)
+    fig.tight_layout()
+    K.save(fig, &quot;ch10_logpolar&quot;, wide=True)
 
 
 if __name__ == &quot;__main__&quot;:
-    which = sys.argv[1:] or [&quot;timeline&quot;, &quot;mcculloch_pitts&quot;, &quot;beurle_griffith&quot;, &quot;griffith_front&quot;]
+    which = sys.argv[1:] or [&quot;dispersion&quot;, &quot;ring&quot;, &quot;patterns2d&quot;, &quot;logpolar_maps&quot;]
     for w in which:
         globals()[w]()
 </code></pre></div></div>

@@ -1,4 +1,4 @@
-# # 1. One population: a flow on a line (Chapters 1–2)
+# # 1. One population: a flow on a line (Chapters 1 and 3)
 # Model: $\dot a = -a + f(wa + I)$ with $f(x) = 1/(1+e^{-\beta(x-\theta)})$, $w = 10$, $\beta = 1$, $\theta = 5$.
 # 
 # **Picture first.** Steady states are where the S-curve $f(wa+I)$ meets the diagonal $a$. Above the diagonal $a$ grows, below it shrinks.

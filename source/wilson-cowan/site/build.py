@@ -61,36 +61,44 @@ esc = html.escape
 #       code (a script -> themed page), notebook (.ipynb -> themed page)
 GROUPS = [
     ("xpp", "XPP files", "Open these in XPPAUT (or load them with pyauto-xpp). Each one is a model from the book, ready to run."),
-    ("nb", "Notebooks", "Five executed notebooks, geometry first, each with a 'Try' exercise. Every simulation runs XPPAUT through pyauto-xpp."),
+    ("nb", "Notebooks", "Six executed notebooks, geometry first, each with a 'Try' exercise. Every simulation runs XPPAUT through pyauto-xpp."),
 ]
 O = "ode/"
 STUDY = [
-    ("ode-pop1", "one_population.ode", "code", O + "one_population.ode", ["ch02"], "xpp",
+    ("ode-pop1", "one_population.ode", "code", O + "one_population.ode", ["ch03"], "xpp",
      "One excitatory population: bistable for inputs between &minus;1.8 and 1.8.", {}),
-    ("ode-osc", "wc_oscillator.ode", "code", O + "wc_oscillator.ode", ["ch05", "ch06"], "xpp",
+    ("ode-osc", "wc_oscillator.ode", "code", O + "wc_oscillator.ode", ["ch06", "ch07"], "xpp",
      "The Wilson&ndash;Cowan pair with the parameters of their Figure 11: a limit cycle.", {}),
-    ("ode-hys", "wc_hysteresis.ode", "code", O + "wc_hysteresis.ode", ["ch05", "ch07"], "xpp",
+    ("ode-hys", "wc_hysteresis.ode", "code", O + "wc_hysteresis.ode", ["ch06", "ch08"], "xpp",
      "Their Figure 4/5 parameters: three steady states and hysteresis in <code>p</code>.", {}),
-    ("ode-stm", "stm_form.ode", "code", O + "stm_form.ode", ["ch04", "ch11"], "xpp",
+    ("ode-stm", "stm_form.ode", "code", O + "stm_form.ode", ["ch05", "ch12"], "xpp",
      "The same network written for the inputs (the STM form).", {}),
-    ("ode-field", "amari_bump.ode", "code", O + "amari_bump.ode", ["ch08"], "xpp",
+    ("ode-field", "amari_bump.ode", "code", O + "amari_bump.ode", ["ch09"], "xpp",
      "Amari's field on a ring of 240 points with a Mexican-hat kernel (XPP's <code>conv</code>): a bump that outlives its stimulus.", {}),
-    ("ode-theta", "theta_network.ode", "code", O + "theta_network.ode", ["ch01", "ch12"], "xpp",
+    ("ode-theta", "theta_network.ode", "code", O + "theta_network.ode", ["ch01", "ch13"], "xpp",
      "200 &theta;-neurons with Lorentzian excitabilities and shared synapses.", {}),
-    ("ode-mpr", "mpr_mean_field.ode", "code", O + "mpr_mean_field.ode", ["ch13"], "xpp",
+    ("ode-mpr", "mpr_mean_field.ode", "code", O + "mpr_mean_field.ode", ["ch14"], "xpp",
      "The exact Montbri&oacute;&ndash;Paz&oacute;&ndash;Roxin mean field.", {}),
-    ("ode-lang", "langevin_population.ode", "code", O + "langevin_population.ode", ["ch14"], "xpp",
+    ("ode-lang", "langevin_population.ode", "code", O + "langevin_population.ode", ["ch15"], "xpp",
      "Langevin approximation of a finite stochastic population: noise-driven switching.", {}),
-    ("nb1", "Notebook 1: one population", "notebook", "01_one_population.ipynb", ["ch01", "ch02"], "nb",
+    ("ode-hh", "hodgkin_huxley.ode", "code", O + "hodgkin_huxley.ode", ["ch02"], "xpp",
+     "The Hodgkin&ndash;Huxley neuron with a current pulse: threshold, spike and repetitive firing.", {}),
+    ("ode-fhn", "fitzhugh_nagumo.ode", "code", O + "fitzhugh_nagumo.ode", ["ch02"], "xpp",
+     "FitzHugh&ndash;Nagumo: excitability in the phase plane.", {}),
+    ("ode-eeg", "synthetic_eeg.ode", "code", O + "synthetic_eeg.ode", ["ch17", "ch19"], "xpp",
+     "Slow noise plus a noise-driven 10 Hz damped oscillator: a Lorentzian spectrum with an alpha peak.", {}),
+    ("nb1", "Notebook 1: one population", "notebook", "01_one_population.ipynb", ["ch01", "ch03"], "nb",
      "Crossings with the diagonal, the S-curve, hysteresis by ramping, folds with AUTO.", {"also": ["01_one_population.py"]}),
-    ("nb2", "Notebook 2: the E&ndash;I phase plane", "notebook", "02_wc_phase_plane.ipynb", ["ch05", "ch06", "ch07"], "nb",
+    ("nb2", "Notebook 2: the E&ndash;I phase plane", "notebook", "02_wc_phase_plane.ipynb", ["ch06", "ch07", "ch08"], "nb",
      "Nullclines, three steady states, the limit cycle, the Hopf point and frequency against input with AUTO.", {"also": ["02_wc_phase_plane.py"]}),
-    ("nb3", "Notebook 3: neural fields", "notebook", "03_neural_fields.ipynb", ["ch08", "ch09"], "nb",
+    ("nb3", "Notebook 3: neural fields", "notebook", "03_neural_fields.ipynb", ["ch09", "ch10"], "nb",
      "Amari's bump condition and a bump that remembers where the stimulus was.", {"also": ["03_neural_fields.py"]}),
-    ("nb4", "Notebook 4: spiking networks and their mean field", "notebook", "04_spiking_mean_field.ipynb", ["ch12", "ch13"], "nb",
+    ("nb4", "Notebook 4: spiking networks and their mean field", "notebook", "04_spiking_mean_field.ipynb", ["ch13", "ch14"], "nb",
      "A &theta;-neuron raster and rate, and the exact MPR mean field: volleys versus smooth responses.", {"also": ["04_spiking_mean_field.py"]}),
-    ("nb5", "Notebook 5: finite size", "notebook", "05_finite_size.ipynb", ["ch14", "ch15"], "nb",
+    ("nb5", "Notebook 5: finite size", "notebook", "05_finite_size.ipynb", ["ch15", "ch16"], "nb",
      "Gillespie simulations, 1/N fluctuations and noise-driven switching.", {"also": ["05_finite_size.py"]}),
+    ("nb6", "Notebook 6: the stochastic Wilson&ndash;Cowan model", "notebook", "06_stochastic_wilson_cowan.ipynb", ["ch18", "ch19", "ch20"], "nb",
+     "A balanced E&ndash;I Markov network (Benayoun et al. 2010): Gillespie simulation, bursts and avalanche sizes.", {"also": ["06_stochastic_wilson_cowan.py"]}),
 ]
 LANG = {".py": ("python", "Python"), ".sh": ("bash", "Shell"), ".ode": ("ode", "XPP .ode"),
         ".xps": ("ode", "XPP script"), ".md": ("none", "Markdown"), ".ipynb": ("none", "Notebook")}
@@ -176,7 +184,7 @@ def thumbs(parts):
 
 def logo():
     """a square icon from the Wilson–Cowan limit cycle figure"""
-    im = Image.open(SRC / "figs" / "ch09_logpolar.png").convert("RGB")
+    im = Image.open(SRC / "figs" / "ch10_logpolar.png").convert("RGB")
     w0, h0 = im.size
     im = im.crop((int(0.755 * w0), int(0.52 * h0), w0, h0))
     w, h = im.size
@@ -625,10 +633,11 @@ def index(parts, names):
     body = f"""
 <section class="hero" id="book"><div class="wrap">
   <div class="htext">
-    <div class="kicker">A book in four parts, with slides, code and a study kit</div>
+    <div class="kicker">A primer and five parts, with slides, code and a study kit</div>
     <h1>{TITLE}</h1>
-    <p class="sub">From spiking networks to activity equations and beyond mean field: a guided reading of
-      {PAPER_REF}, and of Wilson &amp; Cowan (1972).</p>
+    <p class="sub">Neuronal population dynamics from single neurons to the stochastic cortex: the Wilson&ndash;Cowan
+      equations from basics to current research, following {PAPER_REF}, Wilson &amp; Cowan (1972, 1973) and
+      Cowan, Neuman &amp; van Drongelen (2016).</p>
     <div class="row">
       <a class="btn read-pulse" href="wilson-cowan.html">Read the book</a>
       <a class="btn" id="resume" href="wilson-cowan.html#resume" hidden>Continue reading</a>
@@ -639,7 +648,7 @@ def index(parts, names):
       scripts, XPP files and notebooks. Highlights and notes you make in the book stay in this browser.
       Theme, text size and font: the &#9680; button at the top.</p>
   </div>
-  <a class="cover" href="wilson-cowan.html"><img class="fig-bg" src="figs/ch06_fig11.png" alt="Cover: the Wilson–Cowan limit cycle"></a>
+  <a class="cover" href="wilson-cowan.html"><img class="fig-bg" src="figs/ch07_fig11.png" alt="Cover: the Wilson–Cowan limit cycle"></a>
 </div></section>
 
 <div class="wrap">
@@ -692,9 +701,10 @@ C. C. Chow and Y. Karimipanah, *Before and beyond the Wilson&ndash;Cowan equatio
 
 ## What is on the site
 
-- **The book**: 16 chapters and 3 appendices, from why populations and the sigmoid, through the E&ndash;I
-  phase plane, oscillations, multistability, neural fields and patterns, to spiking mean fields,
-  finite-size effects and path integrals; in the browser or as a PDF.
+- **The book**: a primer, 22 chapters in five parts and 3 appendices, from single neurons, populations and the
+  sigmoid, through the E&ndash;I phase plane, oscillations, multistability, neural fields and patterns, spiking
+  mean fields, finite-size effects and path integrals, to the stochastic cortex (master equations, the
+  system-size expansion, avalanches and directed percolation, modelling cortical data); in the browser or as a PDF.
 - **Slide decks**, one per chapter, geometry first; each remembers the slide you stopped at.
 - **The code** behind every figure, to read or download.
 - **A study kit**: XPP `.ode` files and executed notebooks.
@@ -702,7 +712,8 @@ C. C. Chow and Y. Karimipanah, *Before and beyond the Wilson&ndash;Cowan equatio
   progress in each deck. Nothing is sent anywhere.
 
 Every simulation is computed by Bard Ermentrout's
-[XPPAUT](https://sites.pitt.edu/~phase/bard/bardware/xpp/xpp.html) through [pyauto-xpp]({PYX}); the
+[XPPAUT](https://sites.pitt.edu/~phase/bard/bardware/xpp/xpp.html) through [pyauto-xpp]({PYX}) (the
+Markov models of Part V with exact Gillespie simulations in Numba); the
 models can also be explored in the browser with [XPPAUT-Web]({XWEB}). It is one of the
 [Books on NLD-Computational-Neuroscience]({BOOKS}).
 

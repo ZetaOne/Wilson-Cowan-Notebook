@@ -1,5 +1,7 @@
-"""Chapter 2 figures: one recurrent population, tau a' = -a + f(w a + I).
-Run:  .venv/bin/python scripts/wilson-cowan/figs/ch02_figs.py"""
+"""Chapter 2 figures: one neuron. The Hodgkin–Huxley spike and its threshold; excitability in the FitzHugh–Nagumo
+phase plane; f–I curves of the two kinds (HH: a jump, Hopf; theta/QIF: from zero, saddle-node on a circle) and the
+leaky integrate-and-fire neuron. ODEs: XPPAUT through pyauto-xpp.
+Run:  .venv/bin/python scripts/wilson-cowan/figs/ch02_figs.py [name ...]"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -8,174 +10,110 @@ import matplotlib.pyplot as plt
 import wc_lib as W
 import figkit as K
 
-W_, BETA, TH = 10.0, 1.0, 5.0
-f = lambda x: 1 / (1 + np.exp(-BETA * (x - TH)))
-aa = np.linspace(-0.02, 1.02, 600)
+HH = """# Hodgkin-Huxley (1952), modern convention (rest near -65 mV), current pulse of amplitude amp from t0 to t0+dur
+am(v)=0.1*(v+40)/(1-exp(-(v+40)/10))
+bm(v)=4*exp(-(v+65)/18)
+ah(v)=0.07*exp(-(v+65)/20)
+bh(v)=1/(1+exp(-(v+35)/10))
+an(v)=0.01*(v+55)/(1-exp(-(v+55)/10))
+bn(v)=0.125*exp(-(v+65)/80)
+iapp=i0+amp*heav(t-t0)*heav(t0+dur-t)
+v'=(iapp-gna*m^3*h*(v-ena)-gk*n^4*(v-ek)-gl*(v-el))/c
+m'=am(v)*(1-m)-bm(v)*m
+h'=ah(v)*(1-h)-bh(v)*h
+n'=an(v)*(1-n)-bn(v)*n
+par i0=0,amp=0,t0=5,dur=1,gna=120,gk=36,gl=0.3,ena=50,ek=-77,el=-54.4,c=1
+init v=-65,m=0.0529,h=0.596,n=0.3177
+@ meth=rk4,dt=0.01,total=40,maxstor=200000,bound=1e6
+done
+"""
+FHN = """# FitzHugh-Nagumo
+v'=v-v^3/3-w+i
+w'=eps*(v+a-b*w)
+par i=0,a=0.7,b=0.8,eps=0.08
+init v=-1.2,w=-0.62
+@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.05,total=100
+done
+"""
 
 
-def s_curve(w=W_):
-    """Exact curve of fixed points: a = f(w a + I)  <=>  I = f^{-1}(a) - w a, for 0 < a < 1.
-    Stable where -1 + w f'(w a + I) < 0, i.e. w beta a (1 - a) < 1."""
-    a = np.linspace(1e-5, 1 - 1e-5, 4000)
-    I = TH - np.log(1 / a - 1) / BETA - w * a
-    stable = w * BETA * a * (1 - a) < 1
-    return I, a, stable
-
-
-def plot_s(ax, w=W_, lw=2.4):
-    I, a, st = s_curve(w)
-    ax.plot(np.where(st, I, np.nan), a, color=K.INK, lw=lw, label="stable states")
-    ax.plot(np.where(~st, I, np.nan), a, "--", color=K.INK, lw=lw * 0.65, label="unstable state")
-
-
-def fixed_points(I):
-    g = -aa + f(W_ * aa + I)
-    idx = np.where(np.diff(np.sign(g)) != 0)[0]
-    pts = []
-    for k in idx:
-        a0, a1 = aa[k], aa[k + 1]
-        for _ in range(60):
-            m = 0.5 * (a0 + a1)
-            if np.sign(-a0 + f(W_ * a0 + I)) * np.sign(-m + f(W_ * m + I)) <= 0:
-                a1 = m
-            else:
-                a0 = m
-        a = 0.5 * (a0 + a1)
-        slope = -1 + W_ * BETA * f(W_ * a + I) * (1 - f(W_ * a + I))
-        pts.append((a, slope < 0))
-    return pts
-
-
-def graphical():
-    """Fixed points are where the gain curve a -> f(w a + I) meets the diagonal; arrows on the line show the flow."""
-    fig, axs = plt.subplots(1, 3, figsize=(12.4, 4.2), sharey=True)
-    for ax, I, title in zip(axs, [-3.0, 0.0, 3.0], ["low input: one state (rest)", "middle input: three states", "high input: one state (active)"]):
-        ax.plot(aa, aa, color=K.GREY, lw=1.4, ls="--", label="$a$")
-        ax.plot(aa, f(W_ * aa + I), color=K.INK, lw=2.2, label="$f(wa + I)$")
-        for a, st in fixed_points(I):
-            ax.plot(a, a, "o", ms=10, color=K.ACC if st else "white", mec=K.INK, mew=1.6, zorder=6)
-        # flow arrows along the bottom: sign of -a + f
-        for a in np.linspace(0.05, 0.95, 10):
-            g = -a + f(W_ * a + I)
-            if abs(g) > 0.02:
-                ax.annotate("", xy=(a + 0.035 * np.sign(g), -0.08), xytext=(a - 0.035 * np.sign(g), -0.08),
-                            arrowprops=dict(arrowstyle="-|>", color=K.ACC2, lw=1.6))
-        ax.axhline(-0.08, color=K.GREY, lw=0.6)
-        ax.set_title(f"{title}\n$I = {I}$"); ax.set_xlabel("activity $a$")
-        ax.set_xlim(-0.03, 1.03); ax.set_ylim(-0.14, 1.05)
-    axs[0].set_ylabel("value"); axs[0].legend(loc="upper left", fontsize=9)
+def hh():
+    m = W.load_text(HH)
+    fig, axs = plt.subplots(1, 3, figsize=(13.4, 4.0))
+    rest = dict(v=-65, m=0.0529, h=0.596, n=0.3177)
+    for amp, col in [(2, K.BLUE), (4, K.ACC), (6, K.ORANGE), (8, K.ACC2), (12, K.INK)]:
+        m.set(amp=amp, i0=0, **rest); tr = m.run(total=30)
+        axs[0].plot(tr.t, tr["v"], color=col, lw=1.6, label=f"pulse {amp} µA/cm² × 1 ms")
+    axs[0].set_xlabel("time (ms)"); axs[0].set_ylabel("$V$ (mV)"); axs[0].legend(fontsize=8)
+    axs[0].set_title("all or none: a threshold between 6 and 8")
+    m.set(amp=12, **rest); tr = m.run(total=20)
+    for k, col in [("m", K.ACC2), ("h", K.BLUE), ("n", K.ORANGE)]:
+        axs[1].plot(tr.t, tr[k], color=col, lw=2, label=f"${k}$")
+    axs[1].set_xlabel("time (ms)"); axs[1].set_ylabel("gating variable"); axs[1].legend(fontsize=9)
+    axs[1].set_title("fast $m$ opens Na; slower $h$ closes it, $n$ opens K")
+    m.set(amp=0, i0=10, **rest); tr = m.run(total=100)
+    axs[2].plot(tr.t, tr["v"], color=K.ACC2, lw=1.3)
+    axs[2].set_xlabel("time (ms)"); axs[2].set_ylabel("$V$ (mV)"); axs[2].set_title("constant current 10 µA/cm²: repetitive firing")
     fig.tight_layout()
-    K.save(fig, "ch02_graphical", wide=True)
+    K.save(fig, "ch02_hh", wide=True)
 
 
-def slide_gif():
-    """Raise I: the gain curve slides left past the diagonal; fixed points are born and die in pairs."""
-    Is = np.r_[np.linspace(-4, 4, 70), np.linspace(4, -4, 70)]
-    fig, axs = plt.subplots(1, 2, figsize=(10.4, 4.3))
+def fhn():
+    m = W.load_text(FHN)
+    fig, axs = plt.subplots(1, 2, figsize=(12.0, 4.4), gridspec_kw={"width_ratios": [1.2, 1]})
+    v = np.linspace(-2.5, 2.5, 400)
     ax = axs[0]
-    ax.plot(aa, aa, color=K.GREY, lw=1.4, ls="--")
-    curve, = ax.plot([], [], color=K.INK, lw=2.2)
-    dots = ax.scatter([], [], s=80, zorder=6, edgecolor=K.INK, linewidths=1.5)
-    lab = ax.text(0.03, 0.95, "", transform=ax.transAxes, va="top", fontsize=12, bbox=K.BOX)
-    ax.set_xlim(-0.03, 1.03); ax.set_ylim(-0.03, 1.05); ax.set_xlabel("activity $a$"); ax.set_title("$f(wa + I)$ against the diagonal")
-    ax = axs[1]
-    plot_s(ax, lw=2)
-    marker = ax.axvline(-4, color=K.ACC2, lw=1.5)
-    ax.set_xlim(-4.2, 4.2); ax.set_ylim(-0.03, 1.05); ax.set_xlabel("input $I$"); ax.set_ylabel("fixed points $a^*$")
-    ax.set_title("all fixed points against $I$")
-
-    def upd(k):
-        I = Is[k]
-        curve.set_data(aa, f(W_ * aa + I))
-        fp = fixed_points(I)
-        dots.set_offsets(np.array([[a, a] for a, _ in fp]))
-        dots.set_facecolors([K.ACC if s else "white" for _, s in fp])
-        lab.set_text(f"$I = {I:+.2f}$:  {len(fp)} fixed point{'s' if len(fp) > 1 else ''}")
-        marker.set_xdata([I, I])
-    K.save_gif(fig, upd, len(Is), "ch02_slide", fps=14, still_frame=50)
-
-
-def auto_and_hysteresis():
-    m = W.load("pop1", w=W_, beta=BETA, th=TH, i=-4.0, tau=1)
-    m.set(a=0.0)
-    m.run(total=60); m.run_last(total=20)
-    eq = m.auto.run("i", start="steady", ds=0.02, dsmax=0.05, parmin=-4, parmax=4, nmax=2000)
-    df = eq.to_pandas("a")
-    # the folds (AUTO marks them LP, and sometimes BP in a one-variable system); keep one per fold
-    cand = [p for p in eq.labeled() if p.type in ("LP", "BP")]
-    lps = []
-    for p in sorted(cand, key=lambda q: q.x):
-        if not lps or abs(p.x - lps[-1].x) > 0.5:
-            lps.append(p)
-    lps = [p for p in lps if 0.02 < p.u0["a"] < 0.98]
-    print("saddle-nodes at I =", [round(p.x, 4) for p in lps])
-    K.savedata("ch02_auto", eq=df[["par", "ymax", "stable"]].to_numpy(float), lp=np.array([[p.x, p.u0["a"]] for p in lps]))
-    # slow ramp of I up and down, simulated with XPP (I is a slow variable)
-    r = W.load_text("""f(x)=1/(1+exp(-beta*(x-th)))
-a'=(-a+f(w*a+i))/tau
-i'=eps*sgn
-sgn=if(t<tt)then(1)else(-1)
-par w=10,beta=1,th=5,tau=1,eps=0.016,tt=500
-init a=0.0,i=-4
-@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.1,total=1000,maxstor=200000
-done""")
-    tr = r.run(total=1000, dt=0.1)
-    I_, A_ = np.asarray(tr["i"], float), np.asarray(tr["a"], float)
-    t_ = np.asarray(tr.t, float)
-    up = t_ < 500
-    K.savedata("ch02_ramp", I=I_, A=A_, t=t_)
-    fig, ax = plt.subplots(figsize=(7.4, 4.6))
-    plot_s(ax)
-    for p in lps:
-        ax.plot(p.x, p.u0["a"], "s", color=K.ORANGE, ms=9, zorder=6, label="saddle-node found by AUTO" if p is lps[0] else None)
-    ax.plot(I_[up], A_[up], color=K.ACC2, lw=1.4, alpha=0.9, label="slow ramp up")
-    ax.plot(I_[~up], A_[~up], color=K.ACC, lw=1.4, alpha=0.9, label="slow ramp down")
-    ax.set_xlim(-4, 4); ax.set_ylim(-0.03, 1.05); ax.set_xlabel("input $I$"); ax.set_ylabel("activity $a$")
-    ax.legend(fontsize=9, loc="center right"); ax.set_title("an S-shaped curve of states and a hysteresis loop")
-    K.save(fig, "ch02_hysteresis")
-    # cusp: continue both folds in (I, w)
-    lp0 = [p for p in eq.special("LP")][0]
-    up_ = m.auto.run(grab=lp0.label, param2="w", ds=0.02, nmax=600, parmin=-30, parmax=14)
-    dn_ = m.auto.run(grab=lp0.label, ds=-0.02)
-    pts = [(p.x, p.par["w"]) for c in (up_, dn_) for p in c]
-    pts = np.array(sorted(pts, key=lambda z: z[1]))
-    K.savedata("ch02_cusp", pts=pts)
-    fig, ax = plt.subplots(figsize=(6.6, 4.6))
-    ax.plot(pts[:, 0], pts[:, 1], ".", color=K.ACC2, ms=3, label="saddle-nodes (AUTO, two parameters)")
-    ax.axhline(W_, color=K.GREY, lw=0.8, ls=":")
-    ax.text(-11, W_ + 0.2, "$w = 10$ (Figures 2.1–2.3)", fontsize=10, color=K.GREY)
-    ax.text(-0.9, 9.0, "bistable", fontsize=12, color=K.ACC2)
-    ax.text(-9, 3.0, "one state", fontsize=12, color=K.INK)
-    ax.set_xlabel("input $I$"); ax.set_ylabel("recurrent weight $w$"); ax.set_title("the cusp: bistability needs strong recurrence")
-    ax.set_xlim(-12, 6); ax.set_ylim(0, 13); ax.legend(fontsize=9, loc="upper right")
-    K.save(fig, "ch02_cusp")
-    wc = 4 / BETA
-    print("cusp: w_min (analytic 4/beta) =", wc, " numerical min w on fold curve:", pts[:, 1].min())
-
-
-def switch():
-    """Working memory: a brief pulse switches the population on; a brief negative pulse switches it off."""
-    r = W.load_text("""f(x)=1/(1+exp(-beta*(x-th)))
-a'=(-a+f(w*a+i+pulse(t)))/tau
-pulse(t)=3*heav(t-20)*heav(22-t)-3*heav(t-60)*heav(62-t)
-par w=10,beta=1,th=5,tau=1,i=0
-init a=0.0
-@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.05,total=90,maxstor=200000
-done""")
-    tr = r.run(total=90, dt=0.05)
-    t, a = np.asarray(tr.t, float), np.asarray(tr["a"], float)
-    K.savedata("ch02_switch", t=t, a=a)
-    fig, axs = plt.subplots(2, 1, figsize=(8.4, 4.4), sharex=True, gridspec_kw={"height_ratios": [1, 2]})
-    pulse = 3 * ((t > 20) & (t < 22)) - 3 * ((t > 60) & (t < 62))
-    axs[0].plot(t, pulse, color=K.ORANGE, lw=1.8); axs[0].set_ylabel("extra input"); axs[0].set_title("a brief pulse is remembered")
-    axs[1].plot(t, a, color=K.ACC2, lw=2); axs[1].set_ylabel("activity $a$"); axs[1].set_xlabel("time $t$")
-    axs[1].set_ylim(-0.03, 1.05)
+    ax.plot(v, v - v ** 3 / 3, color=K.GREEN, lw=2, label="$\\dot v = 0$")
+    ax.plot(v, (v + 0.7) / 0.8, color=K.RED if hasattr(K, "RED") else "#c0392b", lw=2, label="$\\dot w = 0$")
+    v0, w0 = -1.199, -0.624
+    for dv, col in [(0.45, K.BLUE), (0.65, K.ACC2)]:
+        m.set(v=v0 + dv, w=w0, i=0); tr = m.run(total=60)
+        ax.plot(tr["v"], tr["w"], color=col, lw=2, label=f"kick $\\Delta v = {dv}$")
+        axs[1].plot(tr.t, tr["v"], color=col, lw=2, label=f"kick $\\Delta v = {dv}$")
+    ax.plot(v0, w0, "o", ms=9, color="#f2c14e", mec=K.INK, zorder=5)
+    ax.set_xlim(-2.5, 2.5); ax.set_ylim(-1, 2); ax.set_xlabel("$v$ (fast, voltage-like)"); ax.set_ylabel("$w$ (slow recovery)")
+    ax.legend(fontsize=8, loc="upper left"); ax.set_title("excitability: the middle branch is the threshold")
+    axs[1].set_xlabel("time"); axs[1].set_ylabel("$v$"); axs[1].legend(fontsize=9); axs[1].set_title("small kick decays, large kick fires")
     fig.tight_layout()
-    K.save(fig, "ch02_switch", wide=True)
+    K.save(fig, "ch02_fhn", wide=True)
+
+
+def fi():
+    m = W.load_text(HH)
+    rest = dict(v=-65, m=0.0529, h=0.596, n=0.3177)
+    I = np.linspace(0, 40, 41)
+    f = []
+    for i0 in I:
+        m.set(amp=0, i0=i0, **rest); tr = m.run(total=600)
+        t, V = np.asarray(tr.t), np.asarray(tr["v"])
+        up = np.where((V[1:] > 0) & (V[:-1] <= 0))[0]
+        sp = t[up][t[up] > 200]
+        f.append(1000 * (len(sp) - 1) / (sp[-1] - sp[0]) if len(sp) > 2 else 0.0)
+    fig, axs = plt.subplots(1, 3, figsize=(13.4, 4.0))
+    axs[0].plot(I, f, "o-", ms=4, color=K.ACC2, lw=1.5)
+    axs[0].set_xlabel("current $I$ (µA/cm²)"); axs[0].set_ylabel("firing rate (Hz)")
+    axs[0].set_title("Hodgkin–Huxley: firing starts at a jump (type II)")
+    Iq = np.linspace(-0.5, 2, 300)
+    axs[1].plot(Iq, np.where(Iq > 0, np.sqrt(np.maximum(Iq, 0)) / np.pi, 0), color=K.ACC, lw=2.2, label="θ-neuron / QIF: $\\sqrt{I}/\\pi$")
+    tau, Il = 1.0, np.linspace(0, 4, 300)
+    with np.errstate(divide="ignore"):
+        lif = np.where(Il > 1, 1 / (tau * np.log(Il / np.maximum(Il - 1, 1e-12))), 0)
+    axs[1].plot(Il - 1, lif, color=K.ORANGE, lw=2.2, ls="--", label="leaky integrate-and-fire")
+    axs[1].set_xlabel("input above threshold"); axs[1].set_ylabel("rate (per time unit)"); axs[1].legend(fontsize=9)
+    axs[1].set_title("type I: firing starts from zero")
+    th = np.linspace(-np.pi, np.pi, 400)
+    for Ib, col in [(-0.3, K.BLUE), (0.0, K.INK), (0.3, K.ACC2)]:
+        axs[2].plot(th, 1 - np.cos(th) + (1 + np.cos(th)) * Ib, color=col, lw=2, label=f"$I = {Ib}$")
+    axs[2].axhline(0, color=K.GREY, lw=0.8)
+    axs[2].set_xlabel("phase $\\theta$"); axs[2].set_ylabel("$\\dot\\theta$")
+    axs[2].set_title("the θ-neuron: rest and threshold merge at $I = 0$"); axs[2].legend(fontsize=9)
+    axs[2].set_xticks([-np.pi, 0, np.pi]); axs[2].set_xticklabels(["$-\\pi$", "0", "$\\pi$ (spike)"])
+    K.savedata("ch02_fi", I=I, f=np.array(f))
+    fig.tight_layout()
+    K.save(fig, "ch02_fi", wide=True)
 
 
 if __name__ == "__main__":
-    graphical()
-    auto_and_hysteresis()
-    slide_gif()
-    switch()
+    which = sys.argv[1:] or ["hh", "fhn", "fi"]
+    for w in which:
+        globals()[w]()

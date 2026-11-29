@@ -1,0 +1,11 @@
+# a synthetic resting EEG (time in seconds): Ornstein-Uhlenbeck 'background' u plus a noise-driven damped
+# oscillator (y, z) at f0 = 10 Hz (a stable focus kicked by noise)
+wiener w1, w2
+u'=-u/tu+su*w1
+y'=z
+z'=-2*g*z-(2*pi*f0)^2*y+sy*w2
+aux v=u+y
+par tu=0.05,su=1,g=4,f0=10,sy=60
+init u=0,y=0,z=0
+@ meth=euler,dt=0.001,total=120,maxstor=200000,bound=1e6,nout=1
+done

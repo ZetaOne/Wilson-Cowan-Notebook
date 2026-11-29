@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch14_figs.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch14">Read chapter</a>
 <a class="btn ghost" href="raw/ch14_figs.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch14_figs.py &middot; 162 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch14_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch14_figs.py &middot; 137 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch14_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -747,191 +747,141 @@ footer a { color: var(--fg) }
 134
 135
 136
-137
-138
-139
-140
-141
-142
-143
-144
-145
-146
-147
-148
-149
-150
-151
-152
-153
-154
-155
-156
-157
-158
-159
-160
-161
-162</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 14 figures: fluctuations and finite size in a stochastic population (Buice-Cowan style two-state
-neurons).  Each of N neurons is active or quiescent: active -&gt; quiescent at rate 1, quiescent -&gt; active at rate
-f(w a + I) with a the fraction active.  Mean field: a&#x27; = -a + (1 - a) f(w a + I), a Wilson-Cowan equation.
-Exact simulations: Gillespie (numpy).  Diffusion (Langevin) approximation: XPPAUT with a Wiener process.
+137</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 14 figures: mean field theory for a spiking (theta-neuron) network: phase density, the Klimontovich
+equation, where the gain function comes from, and the exact Montbrio-Pazo-Roxin mean field.
 Run:  .venv/bin/python scripts/wilson-cowan/figs/ch14_figs.py [name ...]&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import matplotlib.pyplot as plt
 import wc_lib as W
 import figkit as K
 
-MONO = dict(w=4.0, I=0.0, b=2.0, th=1.5)
-BI = dict(w=14.0, I=0.0, b=1.0, th=4.0)
+TH = np.linspace(-np.pi, np.pi, 721)
 
 
-def f(x, p):
-    return 1 / (1 + np.exp(-p[&quot;b&quot;] * (x - p[&quot;th&quot;])))
+def Fth(th, eta):
+    return 1 - np.cos(th) + (1 + np.cos(th)) * eta
 
 
-def Fmf(a, p):
-    return -a + (1 - a) * f(p[&quot;w&quot;] * a + p[&quot;I&quot;], p)
+def identical_pop(eta, N, th0, total, dt=0.01):
+    txt = f&quot;&quot;&quot;# {N} identical theta-neurons, no coupling
+par eta={eta}
+th[1..{N}]&#x27;=1-cos(th[j])+(1+cos(th[j]))*eta
+&quot;&quot;&quot; + &quot;\n&quot;.join(f&quot;init th{k + 1}={th0[k]:.6f}&quot; for k in range(N)) + f&quot;&quot;&quot;
+@ meth=cvode,tol=1e-9,atol=1e-9,dt={dt},total={total},maxstor=200000,bound=1e9
+done
+&quot;&quot;&quot;
+    m = W.load_text(txt)
+    tr = m.run(total=total, dt=dt)
+    t = np.asarray(tr.t)
+    th = np.column_stack([np.asarray(tr[f&quot;th{k}&quot;]) for k in range(1, N + 1)])
+    return t, th
 
 
-def Gd(a, p):
-    return a + (1 - a) * f(p[&quot;w&quot;] * a + p[&quot;I&quot;], p)
+def density():
+    &quot;&quot;&quot;Steady density of phases is C/F(theta): neurons pile up where they move slowly.&quot;&quot;&quot;
+    eta = 0.3
+    T = np.pi / np.sqrt(eta)
+    N = 200
+    # stationary (&#x27;splay&#x27;) state: neurons equally spaced in TIME along the orbit
+    # theta(t) for a single neuron starting at -pi: tan(theta/2) = sqrt(eta) tan(sqrt(eta) t - pi/2)
+    tt = (np.arange(N) + 0.5) / N * T
+    th0 = 2 * np.arctan(np.sqrt(eta) * np.tan(np.sqrt(eta) * tt - np.pi / 2))
+    t, th = identical_pop(eta, N, th0, total=3 * T)
+    ph = np.mod(th[-1] + np.pi, 2 * np.pi) - np.pi
+    C = 1 / np.trapezoid(1 / Fth(TH, eta), TH)
+    # uniform start: no relaxation (dissipation-free)
+    th0u = np.linspace(-np.pi, np.pi, N, endpoint=False)
+    tu, thu = identical_pop(eta, N, th0u, total=6 * T)
+    k = np.floor((thu + np.pi) / (2 * np.pi))
+    idx = np.argwhere(np.diff(k, axis=0) &gt; 0)
+    spu = tu[idx[:, 0] + 1]
+    edges = np.arange(0, tu[-1], 0.25)
+    hu, _ = np.histogram(spu, edges)
+    K.savedata(&quot;ch14_density&quot;, th=TH, F=Fth(TH, eta), C=C, phases=ph, tu=0.5 * (edges[1:] + edges[:-1]), ru=hu / (N * 0.25))
+    fig, axs = plt.subplots(1, 3, figsize=(13.0, 4.1))
+    ax = axs[0]
+    ax.plot(TH, Fth(TH, eta), color=K.INK, lw=2.2)
+    ax.set_xlabel(&quot;phase $\\theta$&quot;); ax.set_ylabel(&quot;speed $F(\\theta) = \\dot\\theta$&quot;)
+    ax.set_title(f&quot;a θ-neuron&#x27;s speed around its cycle ($\\eta = {eta}$)&quot;)
+    ax.axvline(np.pi, color=K.ORANGE, lw=1, ls=&quot;--&quot;); ax.text(np.pi - 0.1, 0.4, &quot;spike&quot;, ha=&quot;right&quot;, color=K.ORANGE)
+    ax = axs[1]
+    ax.hist(ph, bins=36, range=(-np.pi, np.pi), density=True, color=K.ACC2, alpha=0.45, label=f&quot;{N} neurons (XPPAUT)&quot;)
+    ax.plot(TH, C / Fth(TH, eta), color=K.INK, lw=2.2, label=&quot;$C/F(\\theta)$&quot;)
+    ax.set_xlabel(&quot;phase $\\theta$&quot;); ax.set_ylabel(&quot;density $\\eta(\\theta)$&quot;); ax.legend(fontsize=9)
+    ax.set_title(&quot;steady state: crowded where neurons are slow&quot;)
+    ax = axs[2]
+    ax.plot(0.5 * (edges[1:] + edges[:-1]), hu / (N * 0.25), color=K.ACC2, lw=1.6, label=&quot;uniform start&quot;)
+    ax.axhline(np.sqrt(eta) / np.pi, color=K.INK, lw=1.4, ls=&quot;--&quot;, label=&quot;steady rate $\\sqrt{\\eta}/\\pi$&quot;)
+    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;population rate&quot;); ax.legend(fontsize=9)
+    ax.set_title(&quot;identical neurons never relax (no dissipation)&quot;)
+    fig.tight_layout()
+    K.save(fig, &quot;ch14_density&quot;, wide=True)
 
 
-def roots(p):
-    a = np.linspace(0, 1, 200001); F = Fmf(a, p)
-    return a[np.where(np.diff(np.sign(F)) != 0)[0]]
+def gain():
+    &quot;&quot;&quot;The gain function from mean field: f(s) = C F(pi) = 1/T = sqrt(eta + s)/pi; Lorentzian average.&quot;&quot;&quot;
+    s = np.linspace(-1.5, 2.5, 400)
+    single = np.where(s &gt; 0, np.sqrt(np.clip(s, 0, None)) / np.pi, 0)
+    fig, ax = plt.subplots(figsize=(6.6, 4.3))
+    ax.plot(s, single, color=K.INK, lw=2.2, label=&quot;identical neurons: $\\sqrt{s}/\\pi$&quot;)
+    for d, col in [(0.1, K.BLUE), (0.4, K.ACC2), (1.0, K.ORANGE)]:
+        ax.plot(s, np.sqrt(s + np.sqrt(s ** 2 + d ** 2)) / (np.pi * np.sqrt(2)), color=col, lw=2, label=f&quot;Lorentzian spread $\\Delta = {d}$&quot;)
+    # simulation check (Delta = 0.4) with XPPAUT
+    ax.set_xlabel(&quot;mean input $\\eta_0 + s$&quot;); ax.set_ylabel(&quot;population rate $f$&quot;)
+    ax.set_title(&quot;gain functions derived from θ-neurons&quot;); ax.legend(fontsize=9)
+    K.save(fig, &quot;ch14_gain&quot;)
 
 
-def gillespie(N, p, T, a0, seed=0, dt_out=0.1):
-    rng = np.random.default_rng(seed)
-    n = int(round(a0 * N)); t = 0.0
-    tout = np.arange(0, T, dt_out); out = np.empty_like(tout); k = 0
-    while k &lt; len(tout):
-        up = (N - n) * f(p[&quot;w&quot;] * n / N + p[&quot;I&quot;], p); dn = float(n)
-        tot = up + dn
-        tau = rng.exponential(1 / tot)
-        while k &lt; len(tout) and tout[k] &lt; t + tau:
-            out[k] = n / N; k += 1
-        t += tau
-        n += 1 if rng.random() * tot &lt; up else -1
-    return tout, out
-
-
-def langevin_text(p, N):
-    return f&quot;&quot;&quot;# diffusion approximation of the two-state population (linear noise / Langevin)
-f(x)=1/(1+exp(-b*(x-th)))
-wiener xi
-a&#x27;=-a+(1-a)*f(w*a+i0)+sqrt(max(a+(1-a)*f(w*a+i0),0)/nn)*xi
-par w={p[&#x27;w&#x27;]},i0={p[&#x27;I&#x27;]},b={p[&#x27;b&#x27;]},th={p[&#x27;th&#x27;]},nn={N}
-init a=0.03
-@ meth=euler,dt=0.005,total=400,maxstor=200000,bound=100
+MPR = &quot;&quot;&quot;# Montbrio-Pazo-Roxin exact mean field for Lorentzian theta/QIF neurons
+r&#x27;=delta/pi+2*r*v
+v&#x27;=v^2+eta0+st*heav(t-t0)+j*r-(pi*r)^2
+par delta=0.01,eta0=-0.3,st=1,t0=10,j=0
+init r=0.1,v=-0.1
+@ meth=cvode,tol=1e-10,atol=1e-10,dt=0.01,total=40,maxstor=100000
 done
 &quot;&quot;&quot;
 
 
-def finite_size():
-    p = MONO
-    ast = roots(p)[0]
-    h = 1e-6
-    Fp = (Fmf(ast + h, p) - Fmf(ast - h, p)) / (2 * h)
-    var_lna = Gd(ast, p) / (2 * abs(Fp))                     # N * Var(a)
-    Ns = [25, 50, 100, 200, 400, 800]
-    vars_ = []; traces = {}
-    for N in Ns:
-        t, a = gillespie(N, p, 400, ast, seed=N)
-        vars_.append(a[t &gt; 20].var())
-        if N in (25, 200, 800):
-            traces[N] = (t, a)
-    vars_ = np.array(vars_)
-    K.savedata(&quot;ch14_finite&quot;, Ns=np.array(Ns), var=vars_, var_lna=var_lna, ast=ast)
-    fig, axs = plt.subplots(1, 3, figsize=(13.0, 4.1), gridspec_kw={&quot;width_ratios&quot;: [1.5, 1, 1]})
-    ax = axs[0]
-    for N, col in zip((25, 200, 800), (K.ORANGE, K.BLUE, K.ACC2)):
-        t, a = traces[N]
-        ax.plot(t, a, color=col, lw=0.9, label=f&quot;$N = {N}$&quot;)
-    ax.axhline(ast, color=K.INK, lw=1.8, ls=&quot;--&quot;, label=&quot;mean field $a^*$&quot;)
-    ax.set_xlim(0, 100); ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;fraction active $a$&quot;); ax.legend(fontsize=8.5, ncol=2)
-    ax.set_title(&quot;finite populations fluctuate around mean field&quot;)
-    ax = axs[1]
-    t, a = traces[200]
-    x = np.linspace(ast - 0.15, ast + 0.15, 300)
-    s2 = var_lna / 200
-    ax.hist(a[t &gt; 20], bins=np.arange(0, 1, 1 / 200) - 0.5 / 200, density=True, color=K.BLUE, alpha=0.45, label=&quot;Gillespie, $N = 200$&quot;)
-    ax.plot(x, np.exp(-(x - ast) ** 2 / (2 * s2)) / np.sqrt(2 * np.pi * s2), color=K.INK, lw=2, label=&quot;linear noise (Gaussian)&quot;)
-    ax.set_xlim(ast - 0.15, ast + 0.15); ax.set_xlabel(&quot;$a$&quot;); ax.legend(fontsize=8.5); ax.set_title(&quot;distribution at $N = 200$&quot;)
+def mpr():
+    d12 = K.loaddata(&quot;ch13_transient&quot;)
+    m = W.load_text(MPR)
+    fig, axs = plt.subplots(1, 3, figsize=(13.2, 4.2), gridspec_kw={&quot;width_ratios&quot;: [1.15, 1.15, 1]})
+    res = {}
+    for col, delta in enumerate([0.01, 0.2]):
+        r0 = np.sqrt(-0.3 + np.sqrt(0.09 + delta ** 2)) / (np.pi * np.sqrt(2))
+        v0 = -delta / (2 * np.pi * r0)
+        m.set(delta=delta, r=float(r0), v=float(v0))
+        tr = m.run(total=40, dt=0.01)
+        t, r, v = np.asarray(tr.t), np.asarray(tr[&quot;r&quot;]), np.asarray(tr[&quot;v&quot;])
+        res[delta] = (t, r, v)
+        ax = axs[col]
+        ax.plot(d12[&quot;tc&quot;], d12[f&quot;r{col}&quot;], color=K.ACC2, lw=1.4, alpha=0.8, label=&quot;300 θ-neurons (Ch. 12)&quot;)
+        ax.plot(t, r, color=K.INK, lw=1.8, label=&quot;exact mean field (MPR)&quot;)
+        ax.plot(d12[&quot;tm&quot;], d12[f&quot;rm{col}&quot;], color=K.BLUE, lw=1.6, ls=&quot;--&quot;, label=&quot;first-order rate model&quot;)
+        ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;population rate&quot;)
+        ax.set_title(f&quot;$\\Delta = {delta}$&quot;); ax.set_xlim(5, 40)
+        ax.legend(fontsize=8, loc=&quot;upper right&quot;)
+    axs[0].set_ylim(0, 4.8); axs[1].set_ylim(0, 0.8)
     ax = axs[2]
-    ax.loglog(Ns, vars_, &quot;o&quot;, color=K.ACC2, ms=8, mec=&quot;k&quot;, label=&quot;Gillespie&quot;)
-    nn = np.array([20, 1000])
-    ax.loglog(nn, var_lna / nn, color=K.INK, lw=1.8, label=&quot;LNA: $G(a^*)/(2|F&#x27;(a^*)|\\,N)$&quot;)
-    ax.set_xlabel(&quot;population size $N$&quot;); ax.set_ylabel(&quot;variance of $a$&quot;); ax.legend(fontsize=8.5); ax.set_title(&quot;variance $\\propto 1/N$&quot;)
+    for delta, col in [(0.01, K.ACC2), (0.2, K.BLUE)]:
+        t, r, v = res[delta]
+        sel = t &gt; 10
+        ax.plot(v[sel], r[sel], color=col, lw=1.4, label=f&quot;$\\Delta = {delta}$&quot;)
+    ax.set_xlim(-3, 3); ax.set_ylim(0, 1.2)
+    ax.set_xlabel(&quot;mean voltage $v$&quot;); ax.set_ylabel(&quot;rate $r$&quot;); ax.set_title(&quot;the same in the $(v, r)$ plane: spirals&quot;)
+    ax.legend(fontsize=9)
+    K.savedata(&quot;ch14_mpr&quot;, **{f&quot;t{k}&quot;: res[d][0] for k, d in enumerate([0.01, 0.2])},
+               **{f&quot;r{k}&quot;: res[d][1] for k, d in enumerate([0.01, 0.2])}, **{f&quot;v{k}&quot;: res[d][2] for k, d in enumerate([0.01, 0.2])})
     fig.tight_layout()
-    K.save(fig, &quot;ch14_finite&quot;, wide=True)
-    print(&quot;a*&quot;, ast, &quot;N*var LNA&quot;, var_lna, &quot;measured N*var&quot;, vars_ * np.array(Ns))
-
-
-def switching():
-    p = BI
-    r = roots(p)
-    a = np.linspace(1e-4, 0.6, 6000)
-    Phi = -2 * np.cumsum(Fmf(a, p) / Gd(a, p)) * (a[1] - a[0])
-    Phi -= Phi.min()
-    # XPP Langevin traces
-    trs = {}
-    for N in (40, 80):
-        m = W.load_text(langevin_text(p, N))
-        m.set(a=float(r[0]))
-        tr = m.run(total=400, dt=0.005)
-        trs[N] = (np.asarray(tr.t)[::20], np.asarray(tr[&quot;a&quot;])[::20])
-    # mean switching time low -&gt; high from Gillespie (exact)
-    Ns = [20, 30, 40, 50, 60]
-    mts = []
-    thr = r[1]
-    for N in Ns:
-        times = []
-        for rep in range(16):
-            t, x = gillespie(N, p, 8000, r[0], seed=1000 * N + rep, dt_out=0.2)
-            k = np.argmax(x &gt; r[2] - 0.05)
-            if x[k] &gt; r[2] - 0.05:
-                times.append(t[k])
-        mts.append(np.mean(times) if times else np.nan)
-        print(&quot;N&quot;, N, &quot;switch times&quot;, len(times), np.mean(times) if times else None)
-    mts = np.array(mts)
-    dPhi = Phi[np.argmin(abs(a - r[1]))] - Phi[np.argmin(abs(a - r[0]))]
-    K.savedata(&quot;ch14_switch&quot;, a=a, Phi=Phi, roots=r, Ns=np.array(Ns), mts=mts, dPhi=dPhi,
-               t40=trs[40][0], a40=trs[40][1], t80=trs[80][0], a80=trs[80][1])
-    fig, axs = plt.subplots(1, 3, figsize=(13.2, 4.1), gridspec_kw={&quot;width_ratios&quot;: [1, 1.5, 1]})
-    ax = axs[0]
-    ax.plot(a, Phi, color=K.INK, lw=2.2)
-    for x0, st in zip(r, [True, False, True]):
-        ax.plot(x0, Phi[np.argmin(abs(a - x0))], &quot;o&quot;, ms=9, mfc=K.ACC if st else &quot;white&quot;, mec=K.INK, zorder=5)
-    ax.set_xlabel(&quot;fraction active $a$&quot;); ax.set_ylabel(&quot;quasi-potential $\\Phi(a)$&quot;)
-    ax.set_title(&quot;$p(a) \\propto e^{-N\\Phi(a)}$: two wells&quot;)
-    ax = axs[1]
-    for N, col in [(40, K.ORANGE), (80, K.ACC2)]:
-        ax.plot(*trs[N], color=col, lw=0.8, label=f&quot;$N = {N}$&quot;)
-    for x0 in (r[0], r[2]):
-        ax.axhline(x0, color=K.INK, lw=1, ls=&quot;--&quot;)
-    ax.set_xlabel(&quot;time&quot;); ax.set_ylabel(&quot;$a$&quot;); ax.legend(fontsize=9, loc=&quot;center right&quot;)
-    ax.set_title(&quot;noise-driven switching (XPPAUT, Langevin)&quot;)
-    ax = axs[2]
-    ax.semilogy(Ns, mts, &quot;o&quot;, color=K.ACC2, ms=8, mec=&quot;k&quot;, label=&quot;Gillespie&quot;)
-    ok = np.isfinite(mts)
-    c = np.polyfit(np.array(Ns)[ok], np.log(mts[ok]), 1)
-    nn = np.linspace(15, 65, 50)
-    ax.semilogy(nn, np.exp(np.polyval(c, nn)), color=K.INK, lw=1.4, label=f&quot;slope {c[0]:.3f} (barrier $\\Delta\\Phi = {dPhi:.3f}$)&quot;)
-    ax.set_xlabel(&quot;population size $N$&quot;); ax.set_ylabel(&quot;mean time to switch on&quot;); ax.legend(fontsize=8.5)
-    ax.set_title(&quot;switching time grows like $e^{N\\Delta\\Phi}$&quot;)
-    fig.tight_layout()
-    K.save(fig, &quot;ch14_switch&quot;, wide=True)
-    print(&quot;roots&quot;, r, &quot;barrier&quot;, dPhi, &quot;fit slope&quot;, c[0])
+    K.save(fig, &quot;ch14_mpr&quot;, wide=True)
 
 
 if __name__ == &quot;__main__&quot;:
-    which = sys.argv[1:] or [&quot;finite_size&quot;, &quot;switching&quot;]
+    which = sys.argv[1:] or [&quot;density&quot;, &quot;gain&quot;, &quot;mpr&quot;]
     for w in which:
         globals()[w]()
 </code></pre></div></div>

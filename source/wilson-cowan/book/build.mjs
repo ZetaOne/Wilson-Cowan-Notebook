@@ -114,7 +114,7 @@ for (const part of book.parts) {
   body += `<section class="part" id="${part.id}"><div class="part-kicker">${part.kicker}</div><h1 class="part-title">${part.title}</h1><p class="part-blurb">${part.blurb}</p></section>`;
   for (const ch of part.chapters) {
     const isApp = ch.appendix;
-    const num = isApp ? ch.letter : String(++chapNum);
+    const num = isApp ? ch.letter : (ch.label !== undefined ? String(ch.label) : String(++chapNum));
     const chap = { id: ch.id, num, secs: [], fig: 0 };
     const file = path.join(HERE, "chapters", `${ch.id}.md`);
     let md = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : `*This chapter is being written.*`;
@@ -143,7 +143,7 @@ const page = `<!doctype html>
   <div class="cover-kicker">${book.kicker}</div>
   <h1 class="cover-title">${book.title}</h1>
   <p class="cover-sub">${book.subtitle}</p>
-  <div class="cover-art"><img src="figs/${(manifest["cover"] || {}).file || "ch06_fig11.png"}" alt=""></div>
+  <div class="cover-art"><img src="figs/${(manifest["cover"] || {}).file || "ch07_fig11.png"}" alt=""></div>
   <p class="cover-meta">${book.meta}</p>
   <aside class="cover-note"><div class="cover-note-h">A note before you read</div>
     <p>I made these notebooks to teach myself topics I found hard. I come from a pure biology background, and writing them,

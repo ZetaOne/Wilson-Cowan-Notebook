@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch14.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch14">Read chapter</a>
 <a class="btn ghost" href="raw/ch14.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch14.py &middot; 63 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch14.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch14.py &middot; 115 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch14.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -673,7 +673,59 @@ footer a { color: var(--fg) }
 60
 61
 62
-63</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 14: Fluctuations and finite size.&quot;&quot;&quot;
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 14: Mean field theory for spiking networks.&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -684,57 +736,109 @@ from deckkit import *  # noqa: F401,F403
 
 class Deck14(GeoDeck):
     chapter = &quot;Chapter 14&quot;
-    title = &quot;Fluctuations and Finite Size&quot;
-    subtitle = &quot;Moment hierarchies, Fokker–Planck and the linear noise approximation&quot;
+    title = &quot;Mean Field Theory for Spiking Networks&quot;
+    subtitle = &quot;θ-neurons, the Klimontovich equation, and where the gain function comes from&quot;
 
     def construct(self):
         self.title_card()
-        self.model()
-        self.show_figure(&quot;ch14_finite&quot;, &quot;Finite populations fluctuate; the variance falls like $1/N$&quot;,
-                         &quot;Exact (Gillespie) simulations against the linear noise approximation.&quot;)
-        self.lna()
-        self.wells()
-        self.recap([&quot;$N$ two-state neurons: an exact master equation; mean field = Wilson–Cowan&quot;,
-                    &quot;Variance $\\propto 1/N$: $\\sigma^2 = G/(2|F&#x27;|N)$ (linear noise)&quot;,
-                    &quot;Curved flow + fluctuations shift the mean by $O(1/N)$&quot;,
-                    &quot;Bistable states become metastable: switching time $\\sim e^{N\\Delta\\Phi}$&quot;])
+        self.circle()
+        self.klim()
+        self.density()
+        self.gain_steps()
+        self.show_figure(&quot;ch14_gain&quot;, &quot;Gain functions derived from θ-neurons&quot;,
+                         &quot;A spread of excitabilities smooths the square-root corner into a sigmoid-like curve.&quot;)
+        self.mpr()
+        self.recap([&quot;A spiking neuron is a point running round a circle; a population is a density&quot;,
+                    &quot;Conservation: $\\partial_t\\eta + \\partial_\\theta(F\\eta) = 0$ (Klimontovich)&quot;,
+                    &quot;Steady density $C/F$: crowded where slow; flux $C = 1/T(s)$ is the gain&quot;,
+                    &quot;Mean field alone never relaxes; MPR is an exact two-variable mean field&quot;])
 
-    def model(self):
-        self.steps(&quot;A population of $N$ stochastic neurons&quot;, [
-            (r&quot;n \to n+1 \;\text{ at rate } (N-n)\,f(wn/N + I)&quot;, &quot;a quiescent neuron switches on&quot;),
-            (r&quot;n \to n-1 \;\text{ at rate } n&quot;, &quot;an active neuron switches off&quot;),
-            (r&quot;\dot a = -a + (1 - a)\,f(wa + I)&quot;, &quot;large $N$: (up $-$ down)$/N$, a Wilson–Cowan equation&quot;),
+    def circle(self):
+        h = heading(&quot;A spiking neuron is a point running round a circle&quot;)
+        ax = plane((-1.5, 1.5, 1.5), (-1.5, 1.5, 1.5), width=4.8, height=4.8, at=pt(-3.4, -0.5), xlabel=&quot;&quot;, ylabel=&quot;&quot;, ticks=False)
+        R = ax.c2p(1, 0)[0] - ax.c2p(0, 0)[0]
+        circ = m.Circle(radius=R, color=MUTED, stroke_width=3).move_to(ax.c2p(0, 0))
+        e = tex(r&quot;\dot\theta = 1 - \cos\theta + (1 + \cos\theta)(\eta + s)&quot;, font_size=34).move_to(pt(3.4, 2.0))
+        self.play(m.FadeIn(h), m.Create(circ), m.Write(e), run_time=1.2)
+        sp = m.Dot(ax.c2p(-1, 0), radius=0.12, color=ORANGE)
+        self.add(sp, prose(&quot;spike&quot;, font_size=22, color=ORANGE).next_to(sp, m.LEFT, buff=0.1))
+        eta = 0.3
+        T = m.ValueTracker(0.0)
+        def p():
+            tt = T.get_value()
+            th = 2 * np.arctan(np.sqrt(eta) * np.tan(np.sqrt(eta) * tt - np.pi / 2 + 1e-6))
+            return m.Dot(ax.c2p(np.cos(th + np.pi), np.sin(th + np.pi)), radius=0.12, color=MAGENTA)
+        d = m.always_redraw(p)
+        self.add(d)
+        t = prose(&quot;slow near $\\theta = 0$ (speed $2\\eta$),\nfast through the spike (speed 2)&quot;, font_size=26, color=YELLOW).move_to(pt(3.4, 0.2))
+        self.play(m.FadeIn(t))
+        self.play(T.animate.set_value(3 * np.pi / np.sqrt(eta) - 0.01), run_time=8, rate_func=m.linear)
+        self.wait(BEAT)
+        self.next_slide(&quot;one neuron&quot;)
+        self.clear()
+
+    def klim(self):
+        self.steps(&quot;From points to a density&quot;, [
+            (r&quot;\eta_i(\theta, t) = \delta(\theta - \theta_i(t))&quot;, &quot;density of one neuron: a spike of density at its phase&quot;),
+            (r&quot;\delta(t - t_j^s) = F(\pi, s_j)\,\eta_j(\pi, t)&quot;, &quot;firing = flux through $\\theta = \\pi$&quot;),
+            (r&quot;\partial_t\eta + \partial_\theta(F\eta) = 0&quot;, &quot;neurons are conserved: inflow minus outflow&quot;),
+            (r&quot;F\,\eta = C \;\Rightarrow\; \eta = C/F&quot;, &quot;at steady state: constant flux, crowded where slow&quot;),
         ], eq_size=36)
 
-    def lna(self):
-        self.steps(&quot;Why the variance is $G/(2|F&#x27;|N)$&quot;, [
-            (r&quot;\dot a = F(a) + \sqrt{G(a)/N}\;\xi(t)&quot;, &quot;Langevin: drift = difference, noise = sum of rates&quot;),
-            (r&quot;x = a - a^*:\quad \dot x = F&#x27;(a^*)\,x + \sqrt{G/N}\,\xi&quot;, &quot;linearise near the steady state&quot;),
-            (r&quot;\sigma^2 = \frac{G(a^*)}{2\,|F&#x27;(a^*)|\,N}&quot;, &quot;restoring force vs noise: a steeper flow, a tighter cloud&quot;),
-        ], eq_size=36)
-
-    def wells(self):
-        d = data(&quot;ch14_switch&quot;)
-        a, Phi, r = d[&quot;a&quot;], d[&quot;Phi&quot;], d[&quot;roots&quot;]
-        h = heading(&quot;Finite size can change the behaviour: hopping between wells&quot;)
-        ax = plane((0, 0.6, 0.3), (0, 0.08, 0.04), width=5.2, height=3.8, at=pt(-3.6, -0.3), xlabel=&quot;a&quot;, ylabel=&quot;\\Phi&quot;)
+    def density(self):
+        d = data(&quot;ch14_density&quot;)
+        th, F, C, ph = d[&quot;th&quot;], d[&quot;F&quot;], float(d[&quot;C&quot;]), d[&quot;phases&quot;]
+        h = heading(&quot;Crowded where slow, like traffic&quot;)
+        ax = plane((-3, 3, 3), (0, 0.35, 0.1), width=6.4, height=4.0, at=pt(-3.0, -0.4), xlabel=&quot;\\theta&quot;, ylabel=&quot;\\eta&quot;)
         self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
-        self.play(m.Create(curve(ax, np.column_stack([a, Phi])[::10], color=TEAL, width=4)), run_time=1.2)
-        tq = prose(&quot;$p(a) \\propto e^{-N\\Phi(a)}$&quot;, font_size=28).next_to(ax, m.UP, buff=0.1)
-        self.play(m.FadeIn(tq))
-        ball = m.ValueTracker(0)
-        traj = d[&quot;a80&quot;]
-        bd = m.always_redraw(lambda: m.Dot(ax.c2p(traj[int(ball.get_value())], np.interp(traj[int(ball.get_value())], a, Phi)) + np.array([0, 0.12, 0]),
-                                           radius=0.11, color=MAGENTA))
-        ax2 = plane((0, 400, 100), (0, 0.6, 0.3), width=5.4, height=3.8, at=pt(3.4, -0.3), xlabel=&quot;t&quot;, ylabel=&quot;a&quot;)
-        tr = m.always_redraw(lambda: curve(ax2, np.column_stack([d[&quot;t80&quot;], traj])[: max(2, int(ball.get_value()))], color=MAGENTA, width=1.5))
-        self.play(m.Create(ax2))
-        self.add(bd, tr)
-        self.play(ball.animate.set_value(len(traj) - 1), run_time=9, rate_func=m.linear)
-        t = prose(&quot;80 neurons (XPPAUT, Langevin): noise carries the state over the ridge.\nMean field says it stays forever; the waiting time grows like $e^{N\\Delta\\Phi}$.&quot;, font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        hist, edges = np.histogram(ph, bins=24, range=(-np.pi, np.pi), density=True)
+        lo, hi = -3, 3                                       # the axis; the outer bars (to -pi, pi) are cut there
+        bars = m.VGroup(*[m.Polygon(ax.c2p(max(a, lo), 0), ax.c2p(min(b, hi), 0), ax.c2p(min(b, hi), v), ax.c2p(max(a, lo), v),
+                                    fill_color=MAGENTA, fill_opacity=0.45, stroke_width=0)
+                          for a, b, v in zip(edges[:-1], edges[1:], hist)])
+        self.play(m.FadeIn(bars), run_time=1.0)
+        self.play(m.Create(curve(ax, np.column_stack([th, C / F]), color=INK, width=4)), run_time=1.2)
+        t = prose(&quot;200 neurons (XPPAUT) vs $C/F(\\theta)$&quot;, font_size=24).next_to(ax, m.UP, buff=0.05)
+        self.play(m.FadeIn(t))
+        ax2 = plane((0, 35, 10), (0, 0.35, 0.1), width=5.0, height=3.2, at=pt(3.7, -0.4), xlabel=&quot;t&quot;, ylabel=&quot;A&quot;)
+        self.play(m.Create(ax2), m.Create(curve(ax2, np.column_stack([d[&quot;tu&quot;], d[&quot;ru&quot;]]), color=TEAL, width=3)), run_time=2)
+        t2 = prose(&quot;started uniformly: the rate\nnever settles (no dissipation)&quot;, font_size=22, color=TEAL).next_to(ax2, m.UP, buff=0.05)
+        self.play(m.FadeIn(t2))
+        self.wait(HOLD)
+        self.next_slide(&quot;density&quot;)
+        self.clear()
+
+    def gain_steps(self):
+        self.steps(&quot;Where the gain function comes from&quot;, [
+            (r&quot;\langle F\eta\rangle \to F(\theta, \langle s\rangle)\langle\eta\rangle&quot;, &quot;mean field: factorise all averages&quot;),
+            (r&quot;\tau_s\dot s = -s + \sum_j w\,F(\pi)\langle\eta_j(\pi)\rangle&quot;, &quot;the STM form, with the firing rate as gain&quot;),
+            (r&quot;F(\pi)\,\eta(\pi) = C = 1/T(s)&quot;, &quot;steady density: the rate is one over the period&quot;),
+            (r&quot;f(s) = \sqrt{\eta + s}/\pi&quot;, &quot;for the θ-neuron&quot;),
+        ], eq_size=36)
+
+    def mpr(self):
+        d = data(&quot;ch14_mpr&quot;)
+        d12 = data(&quot;ch13_transient&quot;)
+        h = heading(&quot;Exact mean field (Montbrió–Pazó–Roxin): two variables catch the volleys&quot;)
+        e = tex(r&quot;\dot r = \frac{\Delta}{\pi} + 2rv,\qquad \dot v = v^2 + \eta_0 + I - \pi^2r^2&quot;, font_size=34).to_edge(m.UP, buff=1.1)
+        ax = plane((5, 40, 5), (0, 4, 2), width=6.0, height=3.2, at=pt(-3.2, -0.6), xlabel=&quot;t&quot;, ylabel=&quot;r&quot;)
+        ax2 = plane((-3, 3, 3), (0, 1.2, 0.6), width=4.2, height=3.2, at=pt(3.8, -0.6), xlabel=&quot;v&quot;, ylabel=&quot;r&quot;)
+        self.play(m.FadeIn(h), m.Write(e), m.Create(ax), m.Create(ax2), run_time=1.2)
+        net = np.column_stack([d12[&quot;tc&quot;], np.minimum(d12[&quot;r0&quot;], 4)])
+        net = net[net[:, 0] &gt;= 5]
+        self.play(m.Create(curve(ax, net, color=MAGENTA, width=3)), run_time=1.5)
+        sel = d[&quot;t0&quot;] &gt;= 5
+        mp = np.column_stack([d[&quot;t0&quot;][sel], np.minimum(d[&quot;r0&quot;][sel], 4)])[::4]
+        self.play(m.Create(curve(ax, mp, color=INK, width=2.5)), run_time=2.5)
+        sel2 = d[&quot;t1&quot;] &gt; 10
+        vr = np.column_stack([d[&quot;v1&quot;][sel2], d[&quot;r1&quot;][sel2]])[::4]
+        vr0 = np.column_stack([d[&quot;v0&quot;][d[&quot;t0&quot;] &gt; 10], d[&quot;r0&quot;][d[&quot;t0&quot;] &gt; 10]])[::2]
+        vr0 = vr0[(np.abs(vr0[:, 0]) &lt; 3) &amp; (vr0[:, 1] &lt; 1.2)]
+        self.play(m.Create(curve(ax2, vr, color=BLUE, width=3)), run_time=2)
+        t = prose(&quot;magenta: network; white: MPR. In the $(v, r)$ plane: a spiral into a focus,\na second variable that remembers the phase&quot;, font_size=20, color=YELLOW).to_edge(m.DOWN, buff=0.08)
         self.play(m.FadeIn(t))
         self.wait(HOLD)
-        self.next_slide(&quot;switching&quot;)
+        self.next_slide(&quot;MPR&quot;)
         self.clear()
 </code></pre></div></div>
 </div>

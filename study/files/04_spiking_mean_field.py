@@ -1,4 +1,4 @@
-# # 4. Spiking neurons and their exact mean field (Chapters 12–13)
+# # 4. Spiking neurons and their exact mean field (Chapters 13–14)
 # 200 θ-neurons with Lorentzian excitabilities, against the Montbrió–Pazó–Roxin equations $\dot r = \Delta/\pi + 2rv$, $\dot v = v^2 + \eta_0 + I - \pi^2r^2$.
 # 
 # **Picture first:** each neuron is a point running round a circle; the population is a density on the circle, crowded where the neurons are slow.

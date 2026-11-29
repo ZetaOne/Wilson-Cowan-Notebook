@@ -1,4 +1,4 @@
-"""Deck for Chapter 8: Neural fields."""
+"""Deck for Chapter 8: Multistability and two-parameter maps."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -6,118 +6,85 @@ import numpy as np
 import manimgx as m
 from deckkit import *  # noqa: F401,F403
 
+Wl = wc()
+HY = dict(Wl.WC_HYST)
+
 
 class Deck08(GeoDeck):
     chapter = "Chapter 8"
-    title = "Neural Fields"
-    subtitle = "Wilson–Cowan 1973 and Amari: bumps, fronts and waves"
+    title = "Multistability and Two-Parameter Maps"
+    subtitle = "Hysteresis loops, cusps and Bogdanov–Takens points"
 
     def construct(self):
         self.title_card()
-        self.sum_to_integral()
-        self.kernel()
-        self.bump_width()
-        self.bump()
-        self.front()
-        self.pulse()
-        self.recap(["Field: $\\sum_j w_{ij}a_j \\to \\int w(x-y)f(u(y))\\,dy$ (Amari)",
-                    "Bumps: local excitation + surround inhibition; width solves $W(a) = \\theta$",
-                    "Stable when the edge reaches into inhibition: $w(a) < 0$",
-                    "Fronts: speed $(1 - 2\\theta)/2\\theta$; adaptation turns fronts into pulses"])
+        self.lift()
+        self.slide()
+        self.loop()
+        self.show_figure("ch08_fig67", "Wilson & Cowan's Figures 6 and 7: more folds",
+                         "Left: two separate loops. Right: overlapping loops, three stable states at once (shaded).")
+        self.show_figure("ch08_twopar", "Two inputs at once: the $(P, Q)$ map",
+                         "Blue: folds (crossings born or lost). Orange: Hopf (spiral turns outward). They meet at a cusp and Bogdanov–Takens points.")
+        self.recap(["Input $P$ lifts the $E$-nullcline by $P/c_2$; the $I$-nullcline stays put",
+                    "Crossings appear and vanish in pairs at tangencies: folds",
+                    "S-shaped steady-state curve: hysteresis, a memory of recent input",
+                    "Two-parameter maps: fold and Hopf curves divide the input plane into regions"])
 
-    def sum_to_integral(self):
-        self.steps("From populations to a sheet", [
-            (r"\sum_j w_{ij}\,f(s_j)", "input to population $i$ (Chapter 4)"),
-            (r"w_{ij} \to w(x - y)", "put populations at positions; strength depends on distance"),
-            (r"\partial_t u = -u + \int w(x-y)\,f\big(u(y,t)\big)\,dy + I", "Amari's equation: the sum becomes an integral"),
+    def lift(self):
+        self.steps("The one geometric move: $P$ lifts the $E$-nullcline", [
+            (r"E = (k_E - r_EE)\,\mathcal S_E(c_1E - c_2I + P)", "steady state of the $E$ equation"),
+            (r"c_1E - c_2I + P = \mathcal S_E^{-1}\!\Big(\frac{E}{k_E - r_EE}\Big)", "invert the sigmoid"),
+            (r"I = \frac{c_1E - \mathcal S_E^{-1}(\dots)}{c_2} + \frac{P}{c_2}", "$P$ only adds a constant: a vertical shift"),
         ], eq_size=36)
 
-    def kernel(self):
-        d = data("ch08_kernel")
-        h = heading("A Mexican hat: excite neighbours, inhibit the surround")
-        ax = plane((-8, 8, 4), (-0.5, 1, 0.5), width=9.0, height=4.0, at=pt(-0.6, -0.4), xlabel="x - y", ylabel="w")
-        c = curve(ax, np.column_stack([d["x"], d["w"]]), color=TEAL, width=4)
-        self.play(m.FadeIn(h), m.Create(ax), m.Create(c), run_time=1.5)
-        t = prose("near: excitation (positive)\nfar: inhibition (negative)", font_size=26, color=YELLOW).move_to(pt(4.6, 1.4))
+    def slide(self):
+        h = heading("Raise and lower $P$: crossings appear and vanish in pairs")
+        # axes from -0.1: the fixed point near (0, 0) then stays clear of the tick labels
+        ax = plane((-0.1, 0.5, 0.1), (-0.1, 0.5, 0.1), width=5.8, height=5.8, at=pt(-2.8, -0.5), xlabel="E", ylabel="I")
+        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
+        P = m.ValueTracker(-0.8)
+        def scene():
+            q = dict(HY); q["p"] = P.get_value()
+            ce, ci = nullcline_curves(ax, q, n=300, width=4)
+            return m.VGroup(ce, ci, fp_dots(ax, q, n=700))
+        sc = m.always_redraw(scene)
+        lab = m.always_redraw(lambda: prose(f"$P = {P.get_value():+.2f}$", font_size=34).move_to(pt(3.6, 1.8)))
+        self.add(sc, lab)
+        self.next_slide("low P")
+        self.play(P.animate.set_value(0.8), run_time=7, rate_func=m.linear)
+        t = prose("at each tangency two crossings\ncollide and vanish: a fold\n(saddle-node), exactly as\nfor one population", font_size=26, color=YELLOW).move_to(pt(3.6, -0.6))
+        self.play(m.FadeIn(t))
+        self.play(P.animate.set_value(-0.8), run_time=7, rate_func=m.linear)
+        self.wait(BEAT)
+        self.next_slide("folds")
+        self.clear()
+
+    def loop(self):
+        d = data("ch08_fig5")
+        h = heading("Wilson & Cowan's Figure 5: a hysteresis loop")
+        # y from -0.1: the lower branch (E ~ 0) then runs above the P tick labels, not through them
+        ax = plane((-0.8, 0.8, 0.4), (-0.1, 0.5, 0.1), width=8.4, height=4.4, at=pt(-1.4, -0.2), xlabel="P", ylabel="E^*")
+        inside = lambda P: (P >= -0.8) & (P <= 0.8)          # only what lies in the window is drawn
+        eg = np.linspace(-0.02, Wl.wc_emax(HY) - 1e-3, 3000)
+        Pb, Ib, tr, det = Wl.wc_branch_in_P(HY, eg)
+        stab = (tr < 0) & (det > 0)
+        segs = m.VGroup()
+        cur = []
+        for k in range(len(eg)):
+            if stab[k] and np.isfinite(Pb[k]) and inside(Pb[k]):
+                cur.append((Pb[k], eg[k]))
+            elif cur:
+                segs.add(curve(ax, np.array(cur), color=INK, width=4)); cur = []
+        if cur:
+            segs.add(curve(ax, np.array(cur), color=INK, width=4))
+        un = ~stab & np.isfinite(Pb) & inside(np.nan_to_num(Pb, nan=9))
+        dash = m.DashedVMobject(curve(ax, np.column_stack([Pb[un], eg[un]]), color=INK, width=2.5), num_dashes=30)
+        self.play(m.FadeIn(h), m.Create(ax), m.Create(segs), m.Create(dash), run_time=1.6)
+        self.next_slide("S curve")
+        X = np.column_stack([d["P"], d["E"]])[::20]
+        X = X[inside(X[:, 0])]
+        self.trace(ax, X, color=MAGENTA, run_time=8, width=3)
+        t = prose("up: stay at rest until rest is destroyed (fold at $P = 0.30$), then jump.\ndown: stay active until the active state is destroyed ($P = -0.40$).", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
         self.play(m.FadeIn(t))
         self.wait(HOLD)
-        self.next_slide("kernel")
-        self.clear()
-
-    def bump_width(self):
-        d = data("ch08_kernel")
-        h = heading("A bump of width $a$: the input at its edge is $W(a) = \\int_0^a w$")
-        ax = plane((0, 6, 2), (-0.3, 0.6, 0.3), width=7.0, height=4.4, at=pt(-2.2, -0.4), xlabel="a", ylabel="W(a)")
-        c = curve(ax, np.column_stack([d["d"], d["Wd"]]), color=TEAL, width=4)
-        th = m.DashedLine(ax.c2p(0, 0.3), ax.c2p(6, 0.3), color=ORANGE, stroke_width=3)
-        lab = prose("threshold $\\theta = 0.3$", font_size=24, color=ORANGE).next_to(ax.c2p(6, 0.3), m.UP, buff=0.1).shift(m.LEFT * 1.2)
-        self.play(m.FadeIn(h), m.Create(ax), m.Create(c), m.Create(th), m.FadeIn(lab), run_time=1.5)
-        r1, r2 = d["roots"]
-        d1 = m.Dot(ax.c2p(r1, 0.3), radius=0.11, color=m.BLACK, stroke_color=YELLOW, stroke_width=3)
-        d2 = m.Dot(ax.c2p(r2, 0.3), radius=0.11, color=YELLOW)
-        self.play(m.FadeIn(d1), m.FadeIn(d2))
-        t = prose(f"edge exactly at threshold:\ntwo widths, $a = {r1:.2f}$ and $a = {r2:.2f}$", font_size=24).move_to(pt(4.6, 1.6))
-        self.play(m.FadeIn(t))
-        self.next_slide("two widths")
-        t2 = prose("grow the wide bump a little:\n$W$ falls, the edge drops below\nthreshold, the bump shrinks back.\nStable. The narrow one is a\nthreshold: unstable.", font_size=24, color=YELLOW).move_to(pt(4.6, -1.2))
-        self.play(m.FadeIn(t2))
-        self.wait(HOLD)
-        self.next_slide("stability")
-        self.clear()
-
-    def bump(self):
-        d = data("ch08_bump")
-        t, x, U = d["t"], d["x"], d["strong"]
-        h = heading("A brief stimulus leaves a bump: a memory of position")
-        ax = plane((-8, 8, 4), (-0.6, 1.2, 0.6), width=9.0, height=4.2, at=pt(-0.6, -0.4), xlabel="x", ylabel="u")
-        thl = m.DashedLine(ax.c2p(-8, 0.3), ax.c2p(8, 0.3), color=ORANGE, stroke_width=2)
-        self.play(m.FadeIn(h), m.Create(ax), m.Create(thl), run_time=1.0)
-        k = m.ValueTracker(0)
-        sel = (x >= -8) & (x <= 8)
-        prof = m.always_redraw(lambda: curve(ax, np.column_stack([x[sel], U[sel, int(k.get_value())]]), color=MAGENTA, width=4))
-        stim = m.always_redraw(lambda: curve(ax, np.column_stack([x[sel], np.exp(-x[sel] ** 2)]), color=BLUE, width=2)
-                               .set_stroke(opacity=1.0 if t[int(k.get_value())] < 5 else 0.0))
-        lab = m.always_redraw(lambda: prose(f"$t = {t[int(k.get_value())]:.1f}$" + ("   stimulus on" if t[int(k.get_value())] < 5 else "   stimulus off"),
-                                            font_size=28).move_to(pt(4.2, 2.1)))
-        self.add(prof, stim, lab)
-        self.play(k.animate.set_value(len(t) - 1), run_time=8, rate_func=m.linear)
-        msg = prose("active in the middle, pushed below rest on both sides by the inhibitory surround", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
-        self.play(m.FadeIn(msg))
-        self.wait(HOLD)
-        self.next_slide("bump")
-        self.clear()
-
-    def front(self):
-        d = data("ch08_front")
-        t, x, U = d["t"], d["x"], d["u"]
-        h = heading("Excitation only: a front of activity invades")
-        ax = plane((0, 80, 20), (0, 1.2, 0.6), width=9.0, height=3.6, at=pt(-0.6, 0.4), xlabel="x", ylabel="u")
-        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
-        k = m.ValueTracker(0)
-        prof = m.always_redraw(lambda: curve(ax, np.column_stack([x, U[:, int(k.get_value())]]), color=MAGENTA, width=4))
-        self.add(prof)
-        self.play(k.animate.set_value(len(t) - 1), run_time=6, rate_func=m.linear)
-        e = tex(r"c = \frac{1 - 2\theta}{2\theta}", font_size=48, color=YELLOW).move_to(pt(-3.0, -2.4))
-        w = prose("cells ahead of the edge are pushed over threshold\nby the tail of the kernel; at $\\theta = 1/2$ the front stalls.\nXPPAUT speeds match this to three digits.", font_size=22).move_to(pt(2.6, -2.4))
-        self.play(m.Write(e), m.FadeIn(w))
-        self.wait(HOLD)
-        self.next_slide("front")
-        self.clear()
-
-    def pulse(self):
-        d = data("ch08_pulse")
-        t, x, U, V = d["t"], d["x"], d["u"], d["v"]
-        h = heading("Add a slow brake (adaptation): the front grows a back")
-        ax = plane((0, 100, 25), (-0.6, 1.0, 0.5), width=9.0, height=4.0, at=pt(-0.6, -0.2), xlabel="x", ylabel="")
-        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
-        k = m.ValueTracker(0)
-        pu = m.always_redraw(lambda: curve(ax, np.column_stack([x, U[:, int(k.get_value())]]), color=MAGENTA, width=4))
-        pv = m.always_redraw(lambda: curve(ax, np.column_stack([x, V[:, int(k.get_value())]]), color=BLUE, width=3))
-        lab = m.VGroup(prose("activity $u$", font_size=26, color=MAGENTA), prose("adaptation $v$", font_size=26, color=BLUE)).arrange(m.RIGHT, buff=0.6).next_to(ax, m.UP, buff=0.05)
-        self.add(pu, pv, lab)
-        self.play(k.animate.set_value(len(t) - 1), run_time=8, rate_func=m.linear)
-        msg = prose("$v$ builds up behind the front and switches the activity off: a travelling pulse", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
-        self.play(m.FadeIn(msg))
-        self.wait(HOLD)
-        self.next_slide("pulse")
+        self.next_slide("hysteresis")
         self.clear()

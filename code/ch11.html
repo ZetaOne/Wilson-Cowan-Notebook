@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch11.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch11">Read chapter</a>
 <a class="btn ghost" href="raw/ch11.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch11.py &middot; 98 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch11.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch11.py &middot; 76 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch11.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -686,29 +686,7 @@ footer a { color: var(--fg) }
 73
 74
 75
-76
-77
-78
-79
-80
-81
-82
-83
-84
-85
-86
-87
-88
-89
-90
-91
-92
-93
-94
-95
-96
-97
-98</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 11: Short-term memory models.&quot;&quot;&quot;
+76</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 11: Before Wilson and Cowan.&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -717,94 +695,72 @@ import manimgx as m
 from deckkit import *  # noqa: F401,F403
 
 
+def gB(a):
+    return (4 * a) ** 4 / (1 + (4 * a) ** 4)
+
+
+def gG(a):
+    return 1 / (1 + np.exp(-8 * (1.6 * a - 0.45)))
+
+
 class Deck11(GeoDeck):
     chapter = &quot;Chapter 11&quot;
-    title = &quot;Short-Term Memory Models&quot;
-    subtitle = &quot;Grossberg, Cohen–Grossberg Lyapunov functions and Hopfield&quot;
+    title = &quot;Before Wilson and Cowan&quot;
+    subtitle = &quot;McCulloch–Pitts, Shimbel–Rapoport, Beurle and Griffith&quot;
 
     def construct(self):
         self.title_card()
-        self.steps(&quot;Grossberg&#x27;s STM equations&quot;, [
-            (r&quot;\tau\dot s_i = -s_i + \sum_j w_{ij}f_j(s_j) + I_i&quot;, &quot;additive STM: the input form of Wilson–Cowan&quot;),
-            (r&quot;\dot x_i = -Ax_i + (B - x_i)[\text{exc}]_i - (x_i + C)[\text{inh}]_i&quot;, &quot;shunting: activity bounded between $-C$ and $B$&quot;),
-        ], eq_size=34)
-        self.landscape()
-        self.derivation()
-        self.asym()
-        self.hopfield()
-        self.recap([&quot;Symmetric weights: an energy that never increases&quot;,
-                    &quot;Every trajectory rolls into a valley: steady states only&quot;,
-                    &quot;Hebbian weights put memories at valley bottoms&quot;,
-                    &quot;Asymmetric E–I coupling: no landscape, rhythms are possible&quot;])
+        self.show_figure(&quot;ch11_timeline&quot;, &quot;Thirty years of ideas&quot;, &quot;After Table 1 of the review.&quot;)
+        self.show_figure(&quot;ch11_mcp&quot;, &quot;1943: McCulloch and Pitts, neurons as logic gates&quot;,
+                         &quot;Fire when $\\sum_i w_ix_i \\geq h$: AND, OR, NOT, hence any computation.&quot;)
+        self.bullets(&quot;1948: Shimbel and Rapoport, statistics instead of wiring&quot;, [
+            &quot;many different circuits compute the same thing; brains survive losing neurons&quot;,
+            &quot;genes cannot specify every synapse, only statistics of connectivity&quot;,
+            &quot;so: describe the fraction of neurons firing, from probabilities&quot;,
+            &quot;firing probability depends only on the mean input: mean field&quot;], font_size=28)
+        self.compare()
+        self.griffith()
+        self.recap([&quot;McCulloch–Pitts: threshold logic&quot;, &quot;Shimbel–Rapoport: statistical laws, mean input&quot;,
+                    &quot;Beurle: first neural field; excitation only, so activity dies or saturates&quot;,
+                    &quot;Griffith: inhibition and the gain function allow stable spontaneous activity&quot;])
 
-    def landscape(self):
-        d = data(&quot;ch11_energy&quot;)
-        g, E, P = d[&quot;g&quot;], d[&quot;E&quot;], d[&quot;paths&quot;]
-        h = heading(&quot;Symmetric weights: the state rolls downhill&quot;)
-        im = image_from_array(E, cmap=&quot;Blues_r&quot;, height=5.4).move_to(pt(-2.6, -0.5))
-        ax = plane((-6, 6, 3), (-6, 6, 3), width=im.width, height=im.height, at=im.get_center(), xlabel=&quot;u_1&quot;, ylabel=&quot;u_2&quot;)
-        self.play(m.FadeIn(h), m.FadeIn(im), m.Create(ax), run_time=1.2)
-        t = prose(&quot;colour = energy $L$\n(dark = low)\ntwo valleys:\nunit 1 on, unit 2 off,\nor the reverse&quot;, font_size=26).move_to(pt(4.2, 0.6))
-        self.play(m.FadeIn(t))
-        self.next_slide(&quot;landscape&quot;)
-        cols = [ORANGE, YELLOW, MAGENTA, RED, TEAL, GREEN, BLUE, ORANGE, YELLOW, MAGENTA]
-        k = m.ValueTracker(2)
-        paths = m.always_redraw(lambda: m.VGroup(*[curve(ax, P[j, : max(2, int(k.get_value())), 1:3], color=cols[j], width=3) for j in range(len(P))]))
-        self.add(paths)
-        self.play(k.animate.set_value(P.shape[1] - 1), run_time=6, rate_func=m.linear)
+    def compare(self):
+        h = heading(&quot;Beurle vs Griffith on a line: $\\dot A = -A + (1-A)\\,g(A)$&quot;)
+        axl = plane((0, 0.6, 0.3), (-0.2, 0.2, 0.2), width=4.8, height=3.8, at=pt(-3.7, -0.2), xlabel=&quot;A&quot;, ylabel=&quot;\\dot A&quot;)
+        axr = plane((0, 0.6, 0.3), (-0.2, 0.2, 0.2), width=4.8, height=3.8, at=pt(3.3, -0.2), xlabel=&quot;A&quot;, ylabel=&quot;\\dot A&quot;)
+        l1 = prose(&quot;Beurle 1956: excitation only&quot;, font_size=26, color=TEAL).next_to(axl, m.UP, buff=0.1)
+        l2 = prose(&quot;Griffith 1963: sigmoid, spontaneous output&quot;, font_size=24, color=MAGENTA, width=5.6).next_to(axr, m.UP, buff=0.1)
+        a = np.linspace(0, 0.6, 400)
+        F1 = -a + (1 - a) * gB(a); F2 = -a + (1 - a) * gG(a)
+        self.play(m.FadeIn(h), m.Create(axl), m.Create(axr), m.FadeIn(l1), m.FadeIn(l2), run_time=1.0)
+        self.play(m.Create(curve(axl, np.column_stack([a, F1]), color=TEAL, width=4)),
+                  m.Create(curve(axr, np.column_stack([a, F2]), color=MAGENTA, width=4)), run_time=1.4)
+        fa = flow_arrows(axl, np.linspace(0.03, 0.57, 12), lambda x: -x + (1 - x) * gB(x), scale=0.18)
+        fb = flow_arrows(axr, np.linspace(0.03, 0.57, 12), lambda x: -x + (1 - x) * gG(x), scale=0.18)
+        self.play(m.FadeIn(fa), m.FadeIn(fb))
+        self.next_slide(&quot;flows&quot;)
+        t1 = prose(&quot;middle state repels: activity\ndies (to 0) or saturates&quot;, font_size=22, color=TEAL).next_to(axl, m.DOWN, buff=0.35)
+        t2 = prose(&quot;a stable LOW state exists:\nongoing spontaneous activity&quot;, font_size=22, color=MAGENTA).next_to(axr, m.DOWN, buff=0.35)
+        self.play(m.FadeIn(t1), m.FadeIn(t2))
         self.wait(HOLD)
-        self.next_slide(&quot;roll down&quot;)
+        self.next_slide(&quot;compare&quot;)
         self.clear()
 
-    def derivation(self):
-        self.steps(&quot;Why the energy never increases (needs $w_{ij} = w_{ji}$)&quot;, [
-            (r&quot;L = -\tfrac12\sum_{ij}w_{ij}a_ia_j - \sum_i I_ia_i + \sum_i\int_0^{a_i}f^{-1}&quot;, &quot;the Cohen–Grossberg / Hopfield energy&quot;),
-            (r&quot;\frac{\partial L}{\partial a_i} = -\sum_j w_{ij}a_j - I_i + u_i = -\tau\dot u_i&quot;, &quot;symmetry joins the two halves of the double sum&quot;),
-            (r&quot;\frac{dL}{dt} = \sum_i \frac{\partial L}{\partial a_i}\,f&#x27;(u_i)\,\dot u_i&quot;, &quot;chain rule, $\\dot a_i = f&#x27;(u_i)\\dot u_i$&quot;),
-            (r&quot;\frac{dL}{dt} = -\tau\sum_i f&#x27;(u_i)\,\dot u_i^{\,2} \le 0&quot;, &quot;$f&#x27; &gt; 0$ and squares are positive&quot;),
-        ], eq_size=34)
-
-    def asym(self):
-        d = data(&quot;ch11_asym&quot;)
-        h = heading(&quot;Asymmetric E–I weights: no landscape, a cycle&quot;)
-        ax = plane((0, 5, 1), (0, 5, 1), width=4.2, height=4.2, at=pt(-3.6, -0.1), xlabel=&quot;s_E&quot;, ylabel=&quot;s_I&quot;)
-        ax2 = plane((0, 60, 20), (-5, 1, 2), width=5.4, height=3.4, at=pt(3.4, -0.1), xlabel=&quot;t&quot;, ylabel=&quot;L&quot;)
-        self.play(m.FadeIn(h), m.Create(ax), m.Create(ax2), run_time=1.0)
-        X = np.column_stack([d[&quot;ue&quot;], d[&quot;ui&quot;]])[::10]
-        L = np.column_stack([d[&quot;t&quot;], d[&quot;L&quot;]])[::10]
-        self.play(m.Create(curve(ax, X, color=MAGENTA, width=3)), m.Create(curve(ax2, L, color=BLUE, width=3)), run_time=4)
-        t = prose(&quot;$E$ excites $I$ ($+c_3$) but $I$ inhibits $E$ ($-c_2$):\nthe ‘energy’ rises and falls, so the flow can circulate&quot;, font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
-        self.play(m.FadeIn(t))
-        self.wait(HOLD)
-        self.next_slide(&quot;asymmetric&quot;)
-        self.clear()
-
-    def hopfield(self):
-        d = data(&quot;ch11_hopfield&quot;)
-        t, U, xi, cue, ov = d[&quot;t&quot;], d[&quot;U&quot;], d[&quot;xi&quot;], d[&quot;cue&quot;], d[&quot;overlaps&quot;]
-        h = heading(&quot;Hopfield: memories are valleys (64 units, XPPAUT)&quot;)
-        mem = m.Group(*[image_from_array(xi[k].reshape(8, 8), cmap=&quot;Greys&quot;, vmin=-1, vmax=1, height=1.6, origin_lower=False) for k in range(3)]).arrange(m.RIGHT, buff=0.3).move_to(pt(-3.6, 1.6))
-        lm = prose(&quot;stored patterns ($w_{ij} = \\frac1N\\sum_\\mu\\xi^\\mu_i\\xi^\\mu_j$)&quot;, font_size=22, color=MUTED).next_to(mem, m.DOWN, buff=0.15)
-        self.play(m.FadeIn(h), m.FadeIn(mem), m.FadeIn(lm), run_time=1.0)
+    def griffith(self):
+        d = data(&quot;ch11_griffith&quot;)
+        t, x, S = d[&quot;t&quot;], d[&quot;x&quot;], d[&quot;s&quot;]
+        h = heading(&quot;Griffith&#x27;s reaction–diffusion field: a front of excitation&quot;)
+        e = tex(r&quot;\partial_t s = \nabla^2 s - \mu s + f(s)&quot;, font_size=40).to_edge(m.UP, buff=1.2)
+        ax = plane((0, 100, 25), (0, 2.2, 1), width=9.0, height=3.6, at=pt(-0.6, -1.0), xlabel=&quot;x&quot;, ylabel=&quot;s&quot;)
+        self.play(m.FadeIn(h), m.Write(e), m.Create(ax), run_time=1.2)
         k = m.ValueTracker(0)
-        def state():
-            j = int(k.get_value())
-            img = cue if j == 0 else np.tanh(4 * U[:, j])
-            return image_from_array(img.reshape(8, 8), cmap=&quot;Greys&quot;, vmin=-1, vmax=1, height=3.2, origin_lower=False).move_to(pt(3.6, 0.3))
-        st = m.always_redraw(state)
-        lab = m.always_redraw(lambda: prose(f&quot;$t = {t[int(k.get_value())]:.1f}$&quot; + (&quot;  (noisy cue, 18 pixels wrong)&quot; if int(k.get_value()) == 0 else &quot;&quot;), font_size=24).move_to(pt(3.6, 2.3)))
-        ax = plane((0, 4, 1), (-0.4, 1, 0.5), width=5.4, height=2.4, at=pt(-3.4, -2.2), xlabel=&quot;t&quot;, ylabel=&quot;m_\\mu&quot;)
-        cols = [MAGENTA, BLUE, ORANGE]
-        ovc = m.always_redraw(lambda: m.VGroup(*[curve(ax, np.column_stack([t, ov[q]])[: max(2, int(k.get_value()) + 1)], color=cols[q], width=3) for q in range(3)]))
-        self.add(st, lab)
-        self.play(m.Create(ax))
-        self.add(ovc)
-        self.next_slide(&quot;cue&quot;)
-        self.play(k.animate.set_value(np.searchsorted(t, 4.0)), run_time=6, rate_func=m.linear)
-        msg = prose(&quot;the state rolls into the valley\nof pattern 1: overlap $\\to 1$&quot;, font_size=24, color=YELLOW).move_to(pt(3.6, -2.5))
+        prof = m.always_redraw(lambda: curve(ax, np.column_stack([x, S[:, int(k.get_value())]]), color=MAGENTA, width=4))
+        self.add(prof)
+        self.play(k.animate.set_value(len(t) - 1), run_time=6, rate_func=m.linear)
+        msg = prose(&quot;moves towards the weaker state; stalls when $\\int (f(s) - \\mu s)\\,ds = 0$&quot;, font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
-        self.next_slide(&quot;recall&quot;)
+        self.next_slide(&quot;front&quot;)
         self.clear()
 </code></pre></div></div>
 </div>

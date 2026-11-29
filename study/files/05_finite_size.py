@@ -1,4 +1,4 @@
-# # 5. Finite size: fluctuations and switching (Chapters 14–15)
+# # 5. Finite size: fluctuations and switching (Chapters 15–16)
 # $N$ two-state neurons: off→on at rate $f(wa+I)$, on→off at rate 1. Mean field: $\dot a = -a + (1-a)f(wa+I)$.
 # 
 # **Picture first:** a finite population is a cloud around the mean field state; with two wells, noise carries it over the ridge.

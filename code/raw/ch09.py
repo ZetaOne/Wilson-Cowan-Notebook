@@ -1,4 +1,4 @@
-"""Deck for Chapter 9: Patterns and hallucinations."""
+"""Deck for Chapter 9: Neural fields."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -6,126 +6,118 @@ import numpy as np
 import manimgx as m
 from deckkit import *  # noqa: F401,F403
 
-A, C = 1.5, 0.6
-
-
-def what(k):
-    return np.sqrt(np.pi) * (A * np.exp(-k ** 2 / 4) - 3 * C * np.exp(-9 * k ** 2 / 4))
-
 
 class Deck09(GeoDeck):
     chapter = "Chapter 9"
-    title = "Patterns and Hallucinations"
-    subtitle = "Turing instabilities and the Ermentrout–Cowan theory"
+    title = "Neural Fields"
+    subtitle = "Wilson–Cowan 1973 and Amari: bumps, fronts and waves"
 
     def construct(self):
         self.title_card()
-        self.linearise()
-        self.dispersion()
-        self.ring()
-        self.sheets()
-        self.logmap()
-        self.show_figure("ch09_logpolar", "Stripes and spots in cortex, seen as form constants",
-                         "Vertical stripes: tunnel. Horizontal: funnel. Oblique: spiral. Hexagons: a lattice of blobs.")
-        self.recap(["Linearise a field: each wave $e^{ikx}$ grows at $\\lambda(k) = -1 + \\gamma\\hat w(k)$",
-                    "Mexican hat: $\\hat w$ peaks at $k_c > 0$; raising gain destabilises a pattern first",
-                    "2-D: stripes (symmetric gain) or hexagons (asymmetric)",
-                    "Retina $\\to$ cortex is a complex log: stripes are seen as tunnels, funnels, spirals"])
+        self.sum_to_integral()
+        self.kernel()
+        self.bump_width()
+        self.bump()
+        self.front()
+        self.pulse()
+        self.recap(["Field: $\\sum_j w_{ij}a_j \\to \\int w(x-y)f(u(y))\\,dy$ (Amari)",
+                    "Bumps: local excitation + surround inhibition; width solves $W(a) = \\theta$",
+                    "Stable when the edge reaches into inhibition: $w(a) < 0$",
+                    "Fronts: speed $(1 - 2\\theta)/2\\theta$; adaptation turns fronts into pulses"])
 
-    def linearise(self):
-        self.steps("When does a uniform state break into a pattern?", [
-            (r"u = u_0 + \delta u", "perturb the uniform state"),
-            (r"\partial_t\delta u = -\delta u + \gamma\!\int w(x-y)\,\delta u(y)\,dy", "keep first order; $\\gamma = f'(u_0)$ is the gain"),
-            (r"\delta u = e^{\lambda t}e^{ikx}", "try one wave: convolution just multiplies it by $\\hat w(k)$"),
-            (r"\lambda(k) = -1 + \gamma\,\hat w(k)", "each wavelength grows or decays on its own"),
+    def sum_to_integral(self):
+        self.steps("From populations to a sheet", [
+            (r"\sum_j w_{ij}\,f(s_j)", "input to population $i$ (Chapter 5)"),
+            (r"w_{ij} \to w(x - y)", "put populations at positions; strength depends on distance"),
+            (r"\partial_t u = -u + \int w(x-y)\,f\big(u(y,t)\big)\,dy + I", "Amari's equation: the sum becomes an integral"),
         ], eq_size=36)
 
-    def dispersion(self):
-        h = heading("Raise the gain: the peak of $\\lambda(k)$ crosses zero first")
-        ax = plane((0, 4, 1), (-2, 1, 1), width=7.6, height=4.4, at=pt(-2.0, -0.3), xlabel="k", ylabel="\\lambda")
-        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
-        k = np.linspace(0, 4, 400)
-        gc = 1 / what(k).max()
-        kc = k[np.argmax(what(k))]
-        g = m.ValueTracker(0.5)
-        cur = m.always_redraw(lambda: curve(ax, np.column_stack([k, np.clip(-1 + g.get_value() * gc * what(k), -2, 1)]), color=TEAL, width=4))
-        zero = m.DashedLine(ax.c2p(0, 0), ax.c2p(4, 0), color=MUTED, stroke_width=2)
-        lab = m.always_redraw(lambda: prose(f"gain $= {g.get_value():.2f}\\,\\gamma_c$", font_size=30).move_to(pt(4.6, 1.8)))
-        self.add(zero, cur, lab)
-        self.play(g.animate.set_value(1.3), run_time=6, rate_func=m.linear)
-        mk = m.DashedLine(ax.c2p(kc, -2), ax.c2p(kc, 1), color=ORANGE, stroke_width=2)
-        t = prose(f"$k = 0$ stays negative (far inhibition wins);\nthe peak at $k_c = {kc:.2f}$ grows first:\na pattern of wavelength $2\\pi/k_c$", font_size=22, color=YELLOW, width=4.0).move_to(pt(4.9, -1.6))
-        self.play(m.Create(mk), m.FadeIn(t))
-        self.wait(HOLD)
-        self.next_slide("dispersion")
-        self.clear()
-
-    def ring(self):
-        d = data("ch09_ring")
-        t, x, U = d["t"], d["x"], d["u"]
-        h = heading("On a ring of 256 populations (XPPAUT): noise grows into a pattern")
-        ax = plane((0, 64, 16), (-0.8, 0.8, 0.4), width=9.0, height=4.0, at=pt(-0.6, -0.3), xlabel="x", ylabel="u - \\theta")
-        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
-        k = m.ValueTracker(0)
-        prof = m.always_redraw(lambda: curve(ax, np.column_stack([x, U[:, int(k.get_value())]]), color=MAGENTA, width=3))
-        lab = m.always_redraw(lambda: prose(f"$t = {t[int(k.get_value())]:.0f}$", font_size=30).move_to(pt(5.2, 2.0)))
-        self.add(prof, lab)
-        self.play(k.animate.set_value(len(t) - 1), run_time=7, rate_func=m.linear)
-        msg = prose("ten peaks on a ring of length 64: wavelength 6.4, the allowed one closest to $2\\pi/k_c = 5.76$", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
-        self.play(m.FadeIn(msg))
-        self.wait(HOLD)
-        self.next_slide("ring")
-        self.clear()
-
-    def sheets(self):
-        d = data("ch09_2d")
-        h = heading("On a sheet: stripes, spots or holes")
-        ims = m.Group(*[image_from_array(d[k], cmap="RdBu_r", height=3.8) for k in ("stripes", "spots", "holes")]).arrange(m.RIGHT, buff=0.4).move_to(pt(0, -0.2))
-        labs = m.VGroup(*[prose(s, font_size=24).next_to(im, m.DOWN, buff=0.2) for s, im in zip(
-            ["symmetric gain: stripes", "threshold above: spots", "threshold below: holes"], ims)])
-        self.play(m.FadeIn(h), m.FadeIn(ims), m.FadeIn(labs), run_time=1.4)
-        t = prose("all directions with $|\\vec k| = k_c$ are equally unstable; the nonlinearity chooses the combination", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+    def kernel(self):
+        d = data("ch09_kernel")
+        h = heading("A Mexican hat: excite neighbours, inhibit the surround")
+        ax = plane((-8, 8, 4), (-0.5, 1, 0.5), width=9.0, height=4.0, at=pt(-0.6, -0.4), xlabel="x - y", ylabel="w")
+        c = curve(ax, np.column_stack([d["x"], d["w"]]), color=TEAL, width=4)
+        self.play(m.FadeIn(h), m.Create(ax), m.Create(c), run_time=1.5)
+        t = prose("near: excitation (positive)\nfar: inhibition (negative)", font_size=26, color=YELLOW).move_to(pt(4.6, 1.4))
         self.play(m.FadeIn(t))
         self.wait(HOLD)
-        self.next_slide("2d patterns")
+        self.next_slide("kernel")
         self.clear()
 
-    def logmap(self):
-        h = heading("Retina to cortex is a complex logarithm: $(x_1, x_2) = (\\log r, \\varphi)$")
-        cx = plane((-1.5, 1.5, 1.5), (-3.2, 3.2, 3.2), width=4.4, height=4.4, at=pt(-3.6, -0.6), xlabel="x_1", ylabel="x_2", ticks=False)
-        vx = plane((-1.6, 1.6, 0.8), (-1.6, 1.6, 0.8), width=4.4, height=4.4, at=pt(3.4, -0.6), xlabel="", ylabel="", ticks=False)
-        l1 = prose("cortex", font_size=26, color=MUTED).next_to(cx, m.UP, buff=0.05)
-        l2 = prose("visual field", font_size=26, color=MUTED).next_to(vx, m.UP, buff=0.05)
-        self.play(m.FadeIn(h), m.Create(cx), m.Create(vx), m.FadeIn(l1), m.FadeIn(l2), run_time=1.0)
-        s = m.ValueTracker(0)
-        # path 1: vertical line in cortex (x1 = 0) -> circle r = 1
-        p1 = m.always_redraw(lambda: curve(cx, np.column_stack([np.zeros(50), np.linspace(-np.pi, -np.pi + s.get_value(), 50)]), color=MAGENTA, width=4))
-        q1 = m.always_redraw(lambda: curve(vx, np.column_stack([np.cos(np.linspace(-np.pi, -np.pi + s.get_value(), 80)),
-                                                                 np.sin(np.linspace(-np.pi, -np.pi + s.get_value(), 80))]), color=MAGENTA, width=4))
-        self.add(p1, q1)
-        self.play(s.animate.set_value(2 * np.pi), run_time=3, rate_func=m.linear)
-        t1 = prose("vertical line $\\to$ circle", font_size=24, color=MAGENTA).move_to(pt(0, 2.2))
-        self.play(m.FadeIn(t1))
-        self.next_slide("vertical to circle")
-        s2 = m.ValueTracker(-1.5)
-        p2 = m.always_redraw(lambda: curve(cx, np.column_stack([np.linspace(-1.5, s2.get_value(), 50), np.full(50, 0.8)]), color=TEAL, width=4))
-        q2 = m.always_redraw(lambda: curve(vx, np.column_stack([np.exp(np.linspace(-1.5, s2.get_value(), 50)) * np.cos(0.8),
-                                                                 np.exp(np.linspace(-1.5, s2.get_value(), 50)) * np.sin(0.8)]), color=TEAL, width=4))
-        self.add(p2, q2)
-        self.play(s2.animate.set_value(0.4), run_time=3, rate_func=m.linear)
-        t2 = prose("horizontal line $\\to$ ray", font_size=24, color=TEAL).move_to(pt(0, 1.6))
+    def bump_width(self):
+        d = data("ch09_kernel")
+        h = heading("A bump of width $a$: the input at its edge is $W(a) = \\int_0^a w$")
+        ax = plane((0, 6, 2), (-0.3, 0.6, 0.3), width=7.0, height=4.4, at=pt(-2.2, -0.4), xlabel="a", ylabel="W(a)")
+        c = curve(ax, np.column_stack([d["d"], d["Wd"]]), color=TEAL, width=4)
+        th = m.DashedLine(ax.c2p(0, 0.3), ax.c2p(6, 0.3), color=ORANGE, stroke_width=3)
+        lab = prose("threshold $\\theta = 0.3$", font_size=24, color=ORANGE).next_to(ax.c2p(6, 0.3), m.UP, buff=0.1).shift(m.LEFT * 1.2)
+        self.play(m.FadeIn(h), m.Create(ax), m.Create(c), m.Create(th), m.FadeIn(lab), run_time=1.5)
+        r1, r2 = d["roots"]
+        d1 = m.Dot(ax.c2p(r1, 0.3), radius=0.11, color=m.BLACK, stroke_color=YELLOW, stroke_width=3)
+        d2 = m.Dot(ax.c2p(r2, 0.3), radius=0.11, color=YELLOW)
+        self.play(m.FadeIn(d1), m.FadeIn(d2))
+        t = prose(f"edge exactly at threshold:\ntwo widths, $a = {r1:.2f}$ and $a = {r2:.2f}$", font_size=24).move_to(pt(4.6, 1.6))
+        self.play(m.FadeIn(t))
+        self.next_slide("two widths")
+        t2 = prose("grow the wide bump a little:\n$W$ falls, the edge drops below\nthreshold, the bump shrinks back.\nStable. The narrow one is a\nthreshold: unstable.", font_size=24, color=YELLOW).move_to(pt(4.6, -1.2))
         self.play(m.FadeIn(t2))
-        self.next_slide("horizontal to ray")
-        s3 = m.ValueTracker(-1.5)
-        p3 = m.always_redraw(lambda: curve(cx, np.column_stack([np.linspace(-1.5, s3.get_value(), 60), -2.5 + 2.0 * (np.linspace(-1.5, s3.get_value(), 60) + 1.5)]), color=ORANGE, width=4))
-        q3 = m.always_redraw(lambda: curve(vx, np.column_stack([np.exp(np.linspace(-1.5, s3.get_value(), 120)) * np.cos(-2.5 + 2.0 * (np.linspace(-1.5, s3.get_value(), 120) + 1.5)),
-                                                                 np.exp(np.linspace(-1.5, s3.get_value(), 120)) * np.sin(-2.5 + 2.0 * (np.linspace(-1.5, s3.get_value(), 120) + 1.5))]), color=ORANGE, width=4))
-        self.add(p3, q3)
-        self.play(s3.animate.set_value(0.45), run_time=3, rate_func=m.linear)
-        t3 = prose("oblique line $\\to$ spiral", font_size=24, color=ORANGE).move_to(pt(0, 1.0))
-        self.play(m.FadeIn(t3))
-        msg = prose("so cortical stripes are seen as tunnels, funnels and spirals", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        self.wait(HOLD)
+        self.next_slide("stability")
+        self.clear()
+
+    def bump(self):
+        d = data("ch09_bump")
+        t, x, U = d["t"], d["x"], d["strong"]
+        h = heading("A brief stimulus leaves a bump: a memory of position")
+        ax = plane((-8, 8, 4), (-0.6, 1.2, 0.6), width=9.0, height=4.2, at=pt(-0.6, -0.4), xlabel="x", ylabel="u")
+        thl = m.DashedLine(ax.c2p(-8, 0.3), ax.c2p(8, 0.3), color=ORANGE, stroke_width=2)
+        self.play(m.FadeIn(h), m.Create(ax), m.Create(thl), run_time=1.0)
+        k = m.ValueTracker(0)
+        sel = (x >= -8) & (x <= 8)
+        prof = m.always_redraw(lambda: curve(ax, np.column_stack([x[sel], U[sel, int(k.get_value())]]), color=MAGENTA, width=4))
+        stim = m.always_redraw(lambda: curve(ax, np.column_stack([x[sel], np.exp(-x[sel] ** 2)]), color=BLUE, width=2)
+                               .set_stroke(opacity=1.0 if t[int(k.get_value())] < 5 else 0.0))
+        lab = m.always_redraw(lambda: prose(f"$t = {t[int(k.get_value())]:.1f}$" + ("   stimulus on" if t[int(k.get_value())] < 5 else "   stimulus off"),
+                                            font_size=28).move_to(pt(4.2, 2.1)))
+        self.add(prof, stim, lab)
+        self.play(k.animate.set_value(len(t) - 1), run_time=8, rate_func=m.linear)
+        msg = prose("active in the middle, pushed below rest on both sides by the inhibitory surround", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
-        self.next_slide("spiral")
+        self.next_slide("bump")
+        self.clear()
+
+    def front(self):
+        d = data("ch09_front")
+        t, x, U = d["t"], d["x"], d["u"]
+        h = heading("Excitation only: a front of activity invades")
+        ax = plane((0, 80, 20), (0, 1.2, 0.6), width=9.0, height=3.6, at=pt(-0.6, 0.4), xlabel="x", ylabel="u")
+        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
+        k = m.ValueTracker(0)
+        prof = m.always_redraw(lambda: curve(ax, np.column_stack([x, U[:, int(k.get_value())]]), color=MAGENTA, width=4))
+        self.add(prof)
+        self.play(k.animate.set_value(len(t) - 1), run_time=6, rate_func=m.linear)
+        e = tex(r"c = \frac{1 - 2\theta}{2\theta}", font_size=48, color=YELLOW).move_to(pt(-3.0, -2.4))
+        w = prose("cells ahead of the edge are pushed over threshold\nby the tail of the kernel; at $\\theta = 1/2$ the front stalls.\nXPPAUT speeds match this to three digits.", font_size=22).move_to(pt(2.6, -2.4))
+        self.play(m.Write(e), m.FadeIn(w))
+        self.wait(HOLD)
+        self.next_slide("front")
+        self.clear()
+
+    def pulse(self):
+        d = data("ch09_pulse")
+        t, x, U, V = d["t"], d["x"], d["u"], d["v"]
+        h = heading("Add a slow brake (adaptation): the front grows a back")
+        ax = plane((0, 100, 25), (-0.6, 1.0, 0.5), width=9.0, height=4.0, at=pt(-0.6, -0.2), xlabel="x", ylabel="")
+        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
+        k = m.ValueTracker(0)
+        pu = m.always_redraw(lambda: curve(ax, np.column_stack([x, U[:, int(k.get_value())]]), color=MAGENTA, width=4))
+        pv = m.always_redraw(lambda: curve(ax, np.column_stack([x, V[:, int(k.get_value())]]), color=BLUE, width=3))
+        lab = m.VGroup(prose("activity $u$", font_size=26, color=MAGENTA), prose("adaptation $v$", font_size=26, color=BLUE)).arrange(m.RIGHT, buff=0.6).next_to(ax, m.UP, buff=0.05)
+        self.add(pu, pv, lab)
+        self.play(k.animate.set_value(len(t) - 1), run_time=8, rate_func=m.linear)
+        msg = prose("$v$ builds up behind the front and switches the activity off: a travelling pulse", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        self.play(m.FadeIn(msg))
+        self.wait(HOLD)
+        self.next_slide("pulse")
         self.clear()

@@ -53,9 +53,10 @@ def tex(*parts: str, font_size: float = 40, **kw) -> m.MathTex:
 
 def prose(text: str, font_size: float = 28, color=INK, width: float | None = None) -> m.VGroup:
     """Left-aligned lines that may contain $maths$ (lines split at \\n)."""
-    lines = [m.Tex(line, font_size=1.3 * font_size, color=color) for line in text.split("\n")]
+    lines = [m.Tex(line, font_size=1.3 * font_size, color=color) for line in text.split("\n") if line.strip()]
     g = m.VGroup(*lines).arrange(m.DOWN, aligned_edge=m.LEFT, buff=0.14)
-    if width and g.width > width:
+    width = width or 13.0
+    if g.width > width:
         g.scale_to_fit_width(width)
     return g
 

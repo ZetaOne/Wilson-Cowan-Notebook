@@ -1,4 +1,4 @@
-# # 2. The Wilson–Cowan pair: phase plane, oscillations, Hopf (Chapters 5–7)
+# # 2. The Wilson–Cowan pair: phase plane, oscillations, Hopf (Chapters 6–8)
 # $\dot E = -E + (k_E - E)\mathcal S_E(c_1E - c_2I + P)$, $\dot I = -I + (k_I - I)\mathcal S_I(c_3E - c_4I + Q)$.
 # 
 # **Picture first:** draw both nullclines; their crossings are the steady states; the $E$-nullcline has a hump because of self-excitation.

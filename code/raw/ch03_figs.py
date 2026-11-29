@@ -1,143 +1,181 @@
-"""Chapter 3 figures: where the sigmoid comes from.
+"""Chapter 3 figures: one recurrent population, tau a' = -a + f(w a + I).
 Run:  .venv/bin/python scripts/wilson-cowan/figs/ch03_figs.py"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import matplotlib.pyplot as plt
-from math import erf
 import wc_lib as W
 import figkit as K
 
-x = np.linspace(0, 10, 800)
+W_, BETA, TH = 10.0, 1.0, 5.0
+f = lambda x: 1 / (1 + np.exp(-BETA * (x - TH)))
+aa = np.linspace(-0.02, 1.02, 600)
 
 
-def gauss(z, m, s):
-    return np.exp(-0.5 * ((z - m) / s) ** 2) / (s * np.sqrt(2 * np.pi))
+def s_curve(w=W_):
+    """Exact curve of fixed points: a = f(w a + I)  <=>  I = f^{-1}(a) - w a, for 0 < a < 1.
+    Stable where -1 + w f'(w a + I) < 0, i.e. w beta a (1 - a) < 1."""
+    a = np.linspace(1e-5, 1 - 1e-5, 4000)
+    I = TH - np.log(1 / a - 1) / BETA - w * a
+    stable = w * BETA * a * (1 - a) < 1
+    return I, a, stable
 
 
-def thresholds():
-    """f(x) = integral_0^x p(theta) dtheta: the fraction of cells whose threshold is below the input."""
-    uni = gauss(x, 5, 1.2)
-    bi = 0.5 * gauss(x, 3.2, 0.7) + 0.5 * gauss(x, 6.8, 0.7)
-    fig, axs = plt.subplots(2, 2, figsize=(11, 6.4), sharex=True)
-    for col, (p, name) in enumerate([(uni, "one group of cells (unimodal)"), (bi, "two groups of cells (bimodal)")]):
-        cdf = np.cumsum(p) * (x[1] - x[0])
-        ax = axs[0, col]
-        ax.plot(x, p, color=K.INK, lw=2)
-        k = x <= 4.2
-        ax.fill_between(x[k], 0, p[k], color=K.ACC, alpha=0.35)
-        ax.axvline(4.2, color=K.ACC2, lw=1.4)
-        ax.text(4.3, p.max() * 0.85, "input $x$", color=K.ACC2, fontsize=11)
-        ax.set_title(name); ax.set_ylabel("threshold density $p(\\theta)$")
-        ax = axs[1, col]
-        ax.plot(x, cdf, color=K.ACC2, lw=2.4)
-        ax.plot(4.2, cdf[np.searchsorted(x, 4.2)], "o", color=K.ACC, ms=9, zorder=5)
-        ax.set_xlabel("input $x$ (or threshold $\\theta$)"); ax.set_ylabel("$f(x)$ = shaded area")
-        if col == 1:
-            for xi in (3.2, 6.8):
-                ax.plot(xi, cdf[np.searchsorted(x, xi)], "s", color=K.ORANGE, ms=7)
-            ax.text(7.2, 0.45, "two inflection\npoints", color=K.ORANGE, fontsize=10)
+def plot_s(ax, w=W_, lw=2.4):
+    I, a, st = s_curve(w)
+    ax.plot(np.where(st, I, np.nan), a, color=K.INK, lw=lw, label="stable states")
+    ax.plot(np.where(~st, I, np.nan), a, "--", color=K.INK, lw=lw * 0.65, label="unstable state")
+
+
+def fixed_points(I):
+    g = -aa + f(W_ * aa + I)
+    idx = np.where(np.diff(np.sign(g)) != 0)[0]
+    pts = []
+    for k in idx:
+        a0, a1 = aa[k], aa[k + 1]
+        for _ in range(60):
+            m = 0.5 * (a0 + a1)
+            if np.sign(-a0 + f(W_ * a0 + I)) * np.sign(-m + f(W_ * m + I)) <= 0:
+                a1 = m
+            else:
+                a0 = m
+        a = 0.5 * (a0 + a1)
+        slope = -1 + W_ * BETA * f(W_ * a + I) * (1 - f(W_ * a + I))
+        pts.append((a, slope < 0))
+    return pts
+
+
+def graphical():
+    """Fixed points are where the gain curve a -> f(w a + I) meets the diagonal; arrows on the line show the flow."""
+    fig, axs = plt.subplots(1, 3, figsize=(12.4, 4.2), sharey=True)
+    for ax, I, title in zip(axs, [-3.0, 0.0, 3.0], ["low input: one state (rest)", "middle input: three states", "high input: one state (active)"]):
+        ax.plot(aa, aa, color=K.GREY, lw=1.4, ls="--", label="$a$")
+        ax.plot(aa, f(W_ * aa + I), color=K.INK, lw=2.2, label="$f(wa + I)$")
+        for a, st in fixed_points(I):
+            ax.plot(a, a, "o", ms=10, color=K.ACC if st else "white", mec=K.INK, mew=1.6, zorder=6)
+        # flow arrows along the bottom: sign of -a + f
+        for a in np.linspace(0.05, 0.95, 10):
+            g = -a + f(W_ * a + I)
+            if abs(g) > 0.02:
+                ax.annotate("", xy=(a + 0.035 * np.sign(g), -0.08), xytext=(a - 0.035 * np.sign(g), -0.08),
+                            arrowprops=dict(arrowstyle="-|>", color=K.ACC2, lw=1.6))
+        ax.axhline(-0.08, color=K.GREY, lw=0.6)
+        ax.set_title(f"{title}\n$I = {I}$"); ax.set_xlabel("activity $a$")
+        ax.set_xlim(-0.03, 1.03); ax.set_ylim(-0.14, 1.05)
+    axs[0].set_ylabel("value"); axs[0].legend(loc="upper left", fontsize=9)
     fig.tight_layout()
-    K.save(fig, "ch03_thresholds", wide=True)
+    K.save(fig, "ch03_graphical", wide=True)
 
 
-def area_gif():
-    p = gauss(x, 5, 1.2); cdf = np.cumsum(p) * (x[1] - x[0])
-    fig, axs = plt.subplots(2, 1, figsize=(6.6, 5.6), sharex=True)
-    axs[0].plot(x, p, color=K.INK, lw=2); axs[0].set_ylabel("$p(\\theta)$")
-    axs[0].set_title("the shaded area is the fraction of cells that fire")
-    axs[1].plot(x, cdf, color=K.GREY, lw=1, ls=":")
-    tr, = axs[1].plot([], [], color=K.ACC2, lw=2.4)
-    dt, = axs[1].plot([], [], "o", color=K.ACC, ms=8)
-    vl = axs[0].axvline(0, color=K.ACC2)
-    axs[1].set_xlabel("input $x$"); axs[1].set_ylabel("$f(x)$"); axs[1].set_ylim(-0.03, 1.05)
-    fills = []
-    frames = 90
+def slide_gif():
+    """Raise I: the gain curve slides left past the diagonal; fixed points are born and die in pairs."""
+    Is = np.r_[np.linspace(-4, 4, 70), np.linspace(4, -4, 70)]
+    fig, axs = plt.subplots(1, 2, figsize=(10.4, 4.3))
+    ax = axs[0]
+    ax.plot(aa, aa, color=K.GREY, lw=1.4, ls="--")
+    curve, = ax.plot([], [], color=K.INK, lw=2.2)
+    dots = ax.scatter([], [], s=80, zorder=6, edgecolor=K.INK, linewidths=1.5)
+    lab = ax.text(0.03, 0.95, "", transform=ax.transAxes, va="top", fontsize=12, bbox=K.BOX)
+    ax.set_xlim(-0.03, 1.03); ax.set_ylim(-0.03, 1.05); ax.set_xlabel("activity $a$"); ax.set_title("$f(wa + I)$ against the diagonal")
+    ax = axs[1]
+    plot_s(ax, lw=2)
+    marker = ax.axvline(-4, color=K.ACC2, lw=1.5)
+    ax.set_xlim(-4.2, 4.2); ax.set_ylim(-0.03, 1.05); ax.set_xlabel("input $I$"); ax.set_ylabel("fixed points $a^*$")
+    ax.set_title("all fixed points against $I$")
 
-    def upd(i):
-        xx = 10 * i / (frames - 1)
-        for fobj in fills:
-            fobj.remove()
-        fills.clear()
-        k = x <= xx
-        fills.append(axs[0].fill_between(x[k], 0, p[k], color=K.ACC, alpha=0.35))
-        vl.set_xdata([xx, xx])
-        tr.set_data(x[k], cdf[k]); dt.set_data([xx], [cdf[k][-1] if k.any() else 0])
-    K.save_gif(fig, upd, frames, "ch03_area", fps=15, still_frame=40)
-
-
-def measured_gain():
-    """An uncoupled population of theta-neurons with Gaussian-spread thresholds, driven by a common input x;
-    the population rate against x, measured in XPPAUT, against the threshold-average formula."""
-    N = 150
-    rng = np.random.default_rng(5)
-    shifts = np.sort(rng.normal(0.0, 0.3, N))
-    lines = [f"par x=0"] + [f"par d{k+1}={shifts[k]:.6f}" for k in range(N)]
-    lines += [f"th[1..{N}]'=1-cos(th[j])+(1+cos(th[j]))*(x-d[j])", f"init th[1..{N}]=0",
-              "@ meth=cvode,tol=1e-8,atol=1e-8,dt=0.05,total=200,maxstor=100000,bound=1e8", "done"]
-    m = W.load_text("\n".join(lines))
-    xs = np.linspace(-0.8, 1.0, 25)
-    rates = []
-    for xv in xs:
-        m.set(x=float(xv), **{f"th{k+1}": 0.0 for k in range(N)})
-        tr = m.run(total=200, dt=0.05)
-        th = np.column_stack([np.asarray(tr[f"th{k+1}"], float) for k in range(N)])
-        half = len(th) // 2
-        n = (np.floor((th[-1] + np.pi) / (2 * np.pi)) - np.floor((th[half] + np.pi) / (2 * np.pi))).sum()
-        rates.append(n / N / 100)
-    rates = np.array(rates)
-    xx = np.linspace(-0.8, 1.0, 400)
-    theory = np.array([np.mean(np.sqrt(np.clip(v - shifts, 0, None)) / np.pi) for v in xx])
-    frac = np.array([np.mean(v > shifts) for v in xx])
-    K.savedata("ch03_gain", xs=xs, rates=rates, xx=xx, theory=theory)
-    fig, axs = plt.subplots(1, 2, figsize=(11, 4.2))
-    axs[0].plot(xs, rates, "o", color=K.ACC, ms=6, label=f"{N} θ-neurons, measured in XPP")
-    axs[0].plot(xx, theory, color=K.ACC2, lw=2, label="average of $\\sqrt{x-\\theta_i}/\\pi$")
-    axs[0].set_xlabel("common input $x$"); axs[0].set_ylabel("population rate"); axs[0].legend(fontsize=9, loc="upper left")
-    axs[0].set_title("population gain = average of single-cell f–I curves")
-    axs[1].plot(xx, frac, color=K.INK, lw=2, label="fraction of cells above threshold")
-    axs[1].plot(xx, 0.5 * (1 + np.vectorize(erf)(xx / (0.3 * np.sqrt(2)))), "--", color=K.ORANGE, lw=1.5, label="Gaussian CDF (erf)")
-    axs[1].set_xlabel("common input $x$"); axs[1].set_ylabel("fraction"); axs[1].legend(fontsize=9, loc="upper left")
-    axs[1].set_title("Wilson–Cowan's sigmoid: the fraction that fires")
-    fig.tight_layout()
-    K.save(fig, "ch03_gain", wide=True)
+    def upd(k):
+        I = Is[k]
+        curve.set_data(aa, f(W_ * aa + I))
+        fp = fixed_points(I)
+        dots.set_offsets(np.array([[a, a] for a, _ in fp]))
+        dots.set_facecolors([K.ACC if s else "white" for _, s in fp])
+        lab.set_text(f"$I = {I:+.2f}$:  {len(fp)} fixed point{'s' if len(fp) > 1 else ''}")
+        marker.set_xdata([I, I])
+    K.save_gif(fig, upd, len(Is), "ch03_slide", fps=14, still_frame=50)
 
 
-def refractory():
-    """Wilson & Cowan (1972) Fig. 3: the integral equation with an explicit refractory period r
-       E(t + tau) = [1 - int_{t-r}^{t} E dt'] S(x(t))      (their eq. 9, discretised)
-    against the time-coarse-grained ODE  tau dE/dt = -E + (1 - r E) S(x)  (their eq. 10).
-    The map is iterated in numpy (it is a discrete-time recursion, not an ODE)."""
-    tau, r, dt = 1.0, 3.0, 0.01
-    Sx = 0.3                                      # constant drive S(x) after a step at t = 0
-    n_tau, n_r = int(tau / dt), int(r / dt)
-    T = 30.0; n = int(T / dt)
-    E = np.zeros(n)
-    for k in range(n_tau, n):
-        R = E[max(0, k - n_tau - n_r):k - n_tau].sum() * dt
-        E[k] = (1 - R) * Sx
-    t = np.arange(n) * dt
-    # coarse-grained ODE, with XPPAUT
-    m = W.load_text(f"""e'=(-e+(1-r*e)*sx)/tau
-par r={r},sx={Sx},tau={tau}
-init e=0
-@ meth=cvode,tol=1e-10,atol=1e-10,dt=0.01,total=30
+def auto_and_hysteresis():
+    m = W.load("pop1", w=W_, beta=BETA, th=TH, i=-4.0, tau=1)
+    m.set(a=0.0)
+    m.run(total=60); m.run_last(total=20)
+    eq = m.auto.run("i", start="steady", ds=0.02, dsmax=0.05, parmin=-4, parmax=4, nmax=2000)
+    df = eq.to_pandas("a")
+    # the folds (AUTO marks them LP, and sometimes BP in a one-variable system); keep one per fold
+    cand = [p for p in eq.labeled() if p.type in ("LP", "BP")]
+    lps = []
+    for p in sorted(cand, key=lambda q: q.x):
+        if not lps or abs(p.x - lps[-1].x) > 0.5:
+            lps.append(p)
+    lps = [p for p in lps if 0.02 < p.u0["a"] < 0.98]
+    print("saddle-nodes at I =", [round(p.x, 4) for p in lps])
+    K.savedata("ch03_auto", eq=df[["par", "ymax", "stable"]].to_numpy(float), lp=np.array([[p.x, p.u0["a"]] for p in lps]))
+    # slow ramp of I up and down, simulated with XPP (I is a slow variable)
+    r = W.load_text("""f(x)=1/(1+exp(-beta*(x-th)))
+a'=(-a+f(w*a+i))/tau
+i'=eps*sgn
+sgn=if(t<tt)then(1)else(-1)
+par w=10,beta=1,th=5,tau=1,eps=0.016,tt=500
+init a=0.0,i=-4
+@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.1,total=1000,maxstor=200000
 done""")
-    tr = m.run(total=T, dt=0.01)
-    K.savedata("ch03_refr", t=t, E=E, t2=np.asarray(tr.t), e2=np.asarray(tr["e"]))
-    fig, ax = plt.subplots(figsize=(7.4, 3.8))
-    ax.plot(t, E, color=K.GREY, lw=1.6, label="integral equation with refractory period $r=3$ (eq. 9)")
-    ax.plot(tr.t, tr["e"], color=K.ACC2, lw=2.4, label="coarse-grained ODE $\\tau\\dot E = -E + (1-rE)S$ (eq. 10)")
-    ax.axhline(Sx / (1 + r * Sx), color=K.ACC, ls=":", lw=1.2, label="common steady state $S/(1+rS)$")
-    ax.set_xlabel("time $t$ (units of $\\tau$)"); ax.set_ylabel("active fraction $E$"); ax.legend(fontsize=9, loc="lower right")
-    ax.set_title("Wilson & Cowan's Figure 3: same steady state, smoother approach")
-    K.save(fig, "ch03_refractory")
-    print("steady states:", E[-1], tr["e"][-1], Sx / (1 + r * Sx))
+    tr = r.run(total=1000, dt=0.1)
+    I_, A_ = np.asarray(tr["i"], float), np.asarray(tr["a"], float)
+    t_ = np.asarray(tr.t, float)
+    up = t_ < 500
+    K.savedata("ch03_ramp", I=I_, A=A_, t=t_)
+    fig, ax = plt.subplots(figsize=(7.4, 4.6))
+    plot_s(ax)
+    for p in lps:
+        ax.plot(p.x, p.u0["a"], "s", color=K.ORANGE, ms=9, zorder=6, label="saddle-node found by AUTO" if p is lps[0] else None)
+    ax.plot(I_[up], A_[up], color=K.ACC2, lw=1.4, alpha=0.9, label="slow ramp up")
+    ax.plot(I_[~up], A_[~up], color=K.ACC, lw=1.4, alpha=0.9, label="slow ramp down")
+    ax.set_xlim(-4, 4); ax.set_ylim(-0.03, 1.05); ax.set_xlabel("input $I$"); ax.set_ylabel("activity $a$")
+    ax.legend(fontsize=9, loc="center right"); ax.set_title("an S-shaped curve of states and a hysteresis loop")
+    K.save(fig, "ch03_hysteresis")
+    # cusp: continue both folds in (I, w)
+    lp0 = [p for p in eq.special("LP")][0]
+    up_ = m.auto.run(grab=lp0.label, param2="w", ds=0.02, nmax=600, parmin=-30, parmax=14)
+    dn_ = m.auto.run(grab=lp0.label, ds=-0.02)
+    pts = [(p.x, p.par["w"]) for c in (up_, dn_) for p in c]
+    pts = np.array(sorted(pts, key=lambda z: z[1]))
+    K.savedata("ch03_cusp", pts=pts)
+    fig, ax = plt.subplots(figsize=(6.6, 4.6))
+    ax.plot(pts[:, 0], pts[:, 1], ".", color=K.ACC2, ms=3, label="saddle-nodes (AUTO, two parameters)")
+    ax.axhline(W_, color=K.GREY, lw=0.8, ls=":")
+    ax.text(-11, W_ + 0.2, "$w = 10$ (Figures 2.1–2.3)", fontsize=10, color=K.GREY)
+    ax.text(-0.9, 9.0, "bistable", fontsize=12, color=K.ACC2)
+    ax.text(-9, 3.0, "one state", fontsize=12, color=K.INK)
+    ax.set_xlabel("input $I$"); ax.set_ylabel("recurrent weight $w$"); ax.set_title("the cusp: bistability needs strong recurrence")
+    ax.set_xlim(-12, 6); ax.set_ylim(0, 13); ax.legend(fontsize=9, loc="upper right")
+    K.save(fig, "ch03_cusp")
+    wc = 4 / BETA
+    print("cusp: w_min (analytic 4/beta) =", wc, " numerical min w on fold curve:", pts[:, 1].min())
+
+
+def switch():
+    """Working memory: a brief pulse switches the population on; a brief negative pulse switches it off."""
+    r = W.load_text("""f(x)=1/(1+exp(-beta*(x-th)))
+a'=(-a+f(w*a+i+pulse(t)))/tau
+pulse(t)=3*heav(t-20)*heav(22-t)-3*heav(t-60)*heav(62-t)
+par w=10,beta=1,th=5,tau=1,i=0
+init a=0.0
+@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.05,total=90,maxstor=200000
+done""")
+    tr = r.run(total=90, dt=0.05)
+    t, a = np.asarray(tr.t, float), np.asarray(tr["a"], float)
+    K.savedata("ch03_switch", t=t, a=a)
+    fig, axs = plt.subplots(2, 1, figsize=(8.4, 4.4), sharex=True, gridspec_kw={"height_ratios": [1, 2]})
+    pulse = 3 * ((t > 20) & (t < 22)) - 3 * ((t > 60) & (t < 62))
+    axs[0].plot(t, pulse, color=K.ORANGE, lw=1.8); axs[0].set_ylabel("extra input"); axs[0].set_title("a brief pulse is remembered")
+    axs[1].plot(t, a, color=K.ACC2, lw=2); axs[1].set_ylabel("activity $a$"); axs[1].set_xlabel("time $t$")
+    axs[1].set_ylim(-0.03, 1.05)
+    fig.tight_layout()
+    K.save(fig, "ch03_switch", wide=True)
 
 
 if __name__ == "__main__":
-    thresholds()
-    area_gif()
-    measured_gain()
-    refractory()
+    graphical()
+    auto_and_hysteresis()
+    slide_gif()
+    switch()

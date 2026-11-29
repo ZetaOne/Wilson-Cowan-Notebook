@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BOOK = ROOT / "rendered-anims/wilson-cowan/book/wc-book.html"
 OUT = ROOT / "rendered-anims/wilson-cowan/themes"
-CHAPTER = "ch05"
+CHAPTER = "ch06"
 
 # key, name, repo, licence, package@version/file, look, mode ("light"/"dark"/"auto"), extra
 THEMES = [

@@ -1,137 +1,113 @@
-"""Chapter 13 figures: mean field theory for a spiking (theta-neuron) network: phase density, the Klimontovich
-equation, where the gain function comes from, and the exact Montbrio-Pazo-Roxin mean field.
+"""Chapter 13 figures: Gerstner's spike-response formalism and where rate models fail (fast transients).
 Run:  .venv/bin/python scripts/wilson-cowan/figs/ch13_figs.py [name ...]"""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import matplotlib.pyplot as plt
 import wc_lib as W
 import figkit as K
 
-TH = np.linspace(-np.pi, np.pi, 721)
+N = 300
+ETA0, STEP, T0, TOT = -0.3, 1.0, 10.0, 40.0
 
 
-def Fth(th, eta):
-    return 1 - np.cos(th) + (1 + np.cos(th)) * eta
+def F_lor(eta, delta):
+    """Steady firing rate of a population of uncoupled theta-neurons with Lorentzian excitabilities."""
+    return np.sqrt(eta + np.sqrt(eta ** 2 + delta ** 2)) / (np.pi * np.sqrt(2))
 
 
-def identical_pop(eta, N, th0, total, dt=0.01):
-    txt = f"""# {N} identical theta-neurons, no coupling
-par eta={eta}
-th[1..{N}]'=1-cos(th[j])+(1+cos(th[j]))*eta
-""" + "\n".join(f"init th{k + 1}={th0[k]:.6f}" for k in range(N)) + f"""
-@ meth=cvode,tol=1e-9,atol=1e-9,dt={dt},total={total},maxstor=200000,bound=1e9
-done
-"""
+def run_pop(delta, seed=2):
+    txt, etas = W.theta_network(N=N, J=0.0, tau=1.0, eta0=ETA0, delta=delta, seed=seed,
+                                stim=f"{STEP}*heav(t-{T0})")
     m = W.load_text(txt)
-    tr = m.run(total=total, dt=dt)
-    t = np.asarray(tr.t)
-    th = np.column_stack([np.asarray(tr[f"th{k}"]) for k in range(1, N + 1)])
-    return t, th
-
-
-def density():
-    """Steady density of phases is C/F(theta): neurons pile up where they move slowly."""
-    eta = 0.3
-    T = np.pi / np.sqrt(eta)
-    N = 200
-    # stationary ('splay') state: neurons equally spaced in TIME along the orbit
-    # theta(t) for a single neuron starting at -pi: tan(theta/2) = sqrt(eta) tan(sqrt(eta) t - pi/2)
-    tt = (np.arange(N) + 0.5) / N * T
-    th0 = 2 * np.arctan(np.sqrt(eta) * np.tan(np.sqrt(eta) * tt - np.pi / 2))
-    t, th = identical_pop(eta, N, th0, total=3 * T)
-    ph = np.mod(th[-1] + np.pi, 2 * np.pi) - np.pi
-    C = 1 / np.trapezoid(1 / Fth(TH, eta), TH)
-    # uniform start: no relaxation (dissipation-free)
-    th0u = np.linspace(-np.pi, np.pi, N, endpoint=False)
-    tu, thu = identical_pop(eta, N, th0u, total=6 * T)
-    k = np.floor((thu + np.pi) / (2 * np.pi))
+    tr = m.run(total=TOT, dt=0.01)
+    t = np.asarray(tr.t, float)
+    th = np.column_stack([np.asarray(tr[f"th{k}"], float) for k in range(1, N + 1)])
+    k = np.floor((th + np.pi) / (2 * np.pi))
     idx = np.argwhere(np.diff(k, axis=0) > 0)
-    spu = tu[idx[:, 0] + 1]
-    edges = np.arange(0, tu[-1], 0.25)
-    hu, _ = np.histogram(spu, edges)
-    K.savedata("ch13_density", th=TH, F=Fth(TH, eta), C=C, phases=ph, tu=0.5 * (edges[1:] + edges[:-1]), ru=hu / (N * 0.25))
-    fig, axs = plt.subplots(1, 3, figsize=(13.0, 4.1))
-    ax = axs[0]
-    ax.plot(TH, Fth(TH, eta), color=K.INK, lw=2.2)
-    ax.set_xlabel("phase $\\theta$"); ax.set_ylabel("speed $F(\\theta) = \\dot\\theta$")
-    ax.set_title(f"a θ-neuron's speed around its cycle ($\\eta = {eta}$)")
-    ax.axvline(np.pi, color=K.ORANGE, lw=1, ls="--"); ax.text(np.pi - 0.1, 0.4, "spike", ha="right", color=K.ORANGE)
-    ax = axs[1]
-    ax.hist(ph, bins=36, range=(-np.pi, np.pi), density=True, color=K.ACC2, alpha=0.45, label=f"{N} neurons (XPPAUT)")
-    ax.plot(TH, C / Fth(TH, eta), color=K.INK, lw=2.2, label="$C/F(\\theta)$")
-    ax.set_xlabel("phase $\\theta$"); ax.set_ylabel("density $\\eta(\\theta)$"); ax.legend(fontsize=9)
-    ax.set_title("steady state: crowded where neurons are slow")
-    ax = axs[2]
-    ax.plot(0.5 * (edges[1:] + edges[:-1]), hu / (N * 0.25), color=K.ACC2, lw=1.6, label="uniform start")
-    ax.axhline(np.sqrt(eta) / np.pi, color=K.INK, lw=1.4, ls="--", label="steady rate $\\sqrt{\\eta}/\\pi$")
-    ax.set_xlabel("time"); ax.set_ylabel("population rate"); ax.legend(fontsize=9)
-    ax.set_title("identical neurons never relax (no dissipation)")
-    fig.tight_layout()
-    K.save(fig, "ch13_density", wide=True)
+    sp = np.array([(t[i + 1], j) for i, j in idx])
+    return t, sp
 
 
-def gain():
-    """The gain function from mean field: f(s) = C F(pi) = 1/T = sqrt(eta + s)/pi; Lorentzian average."""
-    s = np.linspace(-1.5, 2.5, 400)
-    single = np.where(s > 0, np.sqrt(np.clip(s, 0, None)) / np.pi, 0)
-    fig, ax = plt.subplots(figsize=(6.6, 4.3))
-    ax.plot(s, single, color=K.INK, lw=2.2, label="identical neurons: $\\sqrt{s}/\\pi$")
-    for d, col in [(0.1, K.BLUE), (0.4, K.ACC2), (1.0, K.ORANGE)]:
-        ax.plot(s, np.sqrt(s + np.sqrt(s ** 2 + d ** 2)) / (np.pi * np.sqrt(2)), color=col, lw=2, label=f"Lorentzian spread $\\Delta = {d}$")
-    # simulation check (Delta = 0.4) with XPPAUT
-    ax.set_xlabel("mean input $\\eta_0 + s$"); ax.set_ylabel("population rate $f$")
-    ax.set_title("gain functions derived from θ-neurons"); ax.legend(fontsize=9)
-    K.save(fig, "ch13_gain")
+def rate(sp, width=0.2):
+    edges = np.arange(0, TOT + width, width)
+    h, _ = np.histogram(sp[:, 0], edges)
+    return 0.5 * (edges[1:] + edges[:-1]), h / (N * width)
 
 
-MPR = """# Montbrio-Pazo-Roxin exact mean field for Lorentzian theta/QIF neurons
-r'=delta/pi+2*r*v
-v'=v^2+eta0+st*heav(t-t0)+j*r-(pi*r)^2
-par delta=0.01,eta0=-0.3,st=1,t0=10,j=0
-init r=0.1,v=-0.1
-@ meth=cvode,tol=1e-10,atol=1e-10,dt=0.01,total=40,maxstor=100000
-done
-"""
+def rate_model(delta, tau=1.0):
+    """first-order rate model  tau r' = -r + F(input)"""
+    t = np.linspace(0, TOT, 4001)
+    r = np.empty_like(t); r[0] = F_lor(ETA0, delta)
+    dt = t[1] - t[0]
+    for k in range(1, len(t)):
+        drive = ETA0 + (STEP if t[k - 1] >= T0 else 0.0)
+        r[k] = r[k - 1] + dt / tau * (-r[k - 1] + F_lor(drive, delta))
+    return t, r
 
 
-def mpr():
-    d12 = K.loaddata("ch12_transient")
-    m = W.load_text(MPR)
-    fig, axs = plt.subplots(1, 3, figsize=(13.2, 4.2), gridspec_kw={"width_ratios": [1.15, 1.15, 1]})
-    res = {}
+def transient():
+    fig, axs = plt.subplots(2, 2, figsize=(12.0, 6.8), gridspec_kw={"height_ratios": [1, 1.1]}, sharex=True)
+    out = {}
     for col, delta in enumerate([0.01, 0.2]):
-        r0 = np.sqrt(-0.3 + np.sqrt(0.09 + delta ** 2)) / (np.pi * np.sqrt(2))
-        v0 = -delta / (2 * np.pi * r0)
-        m.set(delta=delta, r=float(r0), v=float(v0))
-        tr = m.run(total=40, dt=0.01)
-        t, r, v = np.asarray(tr.t), np.asarray(tr["r"]), np.asarray(tr["v"])
-        res[delta] = (t, r, v)
-        ax = axs[col]
-        ax.plot(d12["tc"], d12[f"r{col}"], color=K.ACC2, lw=1.4, alpha=0.8, label="300 θ-neurons (Ch. 12)")
-        ax.plot(t, r, color=K.INK, lw=1.8, label="exact mean field (MPR)")
-        ax.plot(d12["tm"], d12[f"rm{col}"], color=K.BLUE, lw=1.6, ls="--", label="first-order rate model")
-        ax.set_xlabel("time"); ax.set_ylabel("population rate")
-        ax.set_title(f"$\\Delta = {delta}$"); ax.set_xlim(5, 40)
-        ax.legend(fontsize=8, loc="upper right")
-    axs[0].set_ylim(0, 4.8); axs[1].set_ylim(0, 0.8)
-    ax = axs[2]
-    for delta, col in [(0.01, K.ACC2), (0.2, K.BLUE)]:
-        t, r, v = res[delta]
-        sel = t > 10
-        ax.plot(v[sel], r[sel], color=col, lw=1.4, label=f"$\\Delta = {delta}$")
-    ax.set_xlim(-3, 3); ax.set_ylim(0, 1.2)
-    ax.set_xlabel("mean voltage $v$"); ax.set_ylabel("rate $r$"); ax.set_title("the same in the $(v, r)$ plane: spirals")
-    ax.legend(fontsize=9)
-    K.savedata("ch13_mpr", **{f"t{k}": res[d][0] for k, d in enumerate([0.01, 0.2])},
-               **{f"r{k}": res[d][1] for k, d in enumerate([0.01, 0.2])}, **{f"v{k}": res[d][2] for k, d in enumerate([0.01, 0.2])})
+        t, sp = run_pop(delta)
+        tc, r = rate(sp)
+        tm, rm = rate_model(delta)
+        out[f"sp{col}"] = sp; out[f"r{col}"] = r; out[f"rm{col}"] = rm
+        ax = axs[0, col]
+        ax.plot(sp[:, 0], sp[:, 1], "|", ms=1.6, color=K.INK, mew=0.5)
+        ax.axvline(T0, color=K.ORANGE, lw=1, ls="--")
+        ax.set_ylim(0, N); ax.set_ylabel("neuron")
+        ax.set_title(("nearly identical neurons ($\\Delta = 0.01$)" if col == 0 else "heterogeneous neurons ($\\Delta = 0.2$)"))
+        ax = axs[1, col]
+        ax.plot(tc, r, color=K.ACC2, lw=1.6, label="spiking population (XPPAUT, 300 θ-neurons)")
+        ax.plot(tm, rm, color=K.BLUE, lw=2, ls="--", label="rate model $\\dot r = -r + F(\\eta)$")
+        ax.axhline(F_lor(ETA0 + STEP, delta), color=K.GREY, lw=0.8, ls=":")
+        ax.set_xlabel("time"); ax.set_ylabel("population rate $A(t)$"); ax.legend(fontsize=8.5, loc="upper right")
+        ax.set_ylim(0, 3.5 if col == 0 else 0.8)
+        print("delta", delta, "late rate", r[tc > 30].mean(), "theory", F_lor(ETA0 + STEP, delta), "peak", r.max())
+    out["tc"] = tc; out["tm"] = tm
+    K.savedata("ch13_transient", **out)
     fig.tight_layout()
-    K.save(fig, "ch13_mpr", wide=True)
+    K.save(fig, "ch13_transient", wide=True)
+
+
+def kernels():
+    """Schematic of the spike-response model: u(t) = eta(t - t_hat) + sum_j w_j kappa(t - t_j); escape noise."""
+    t = np.linspace(0, 60, 3000)
+    eta = lambda s: np.where(s > 0, -6 * np.exp(-s / 4), 0)
+    kap = lambda s: np.where(s > 0, (s / 2) * np.exp(1 - s / 2), 0)
+    rng = np.random.default_rng(5)
+    tin = np.sort(rng.uniform(2, 58, 40))
+    u = np.zeros_like(t); spikes = []
+    th = 4.0
+    last = -1e9
+    for k, tk in enumerate(t):
+        val = eta(tk - last) + sum(1.1 * kap(tk - tj) for tj in tin if tj < tk)
+        u[k] = val
+        if val > th and tk - last > 2:
+            spikes.append(tk); last = tk
+    fig, axs = plt.subplots(1, 3, figsize=(12.6, 3.9), gridspec_kw={"width_ratios": [1, 1, 2.2]})
+    s = np.linspace(-2, 20, 400)
+    axs[0].plot(s, eta(s), color=K.BLUE, lw=2.2); axs[0].axhline(0, color=K.GREY, lw=0.8)
+    axs[0].set_title("refractory kernel $\\eta(s)$"); axs[0].set_xlabel("time since own spike $s$")
+    axs[1].plot(s, kap(s), color=K.ACC2, lw=2.2); axs[1].axhline(0, color=K.GREY, lw=0.8)
+    axs[1].set_title("response kernel $\\kappa(s)$"); axs[1].set_xlabel("time since input spike $s$")
+    ax = axs[2]
+    ax.plot(t, u, color=K.INK, lw=1.4, label="$u(t) = \\eta(t - \\hat t) + \\sum_j w\\,\\kappa(t - t_j)$")
+    ax.axhline(th, color=K.ORANGE, ls="--", lw=1.2, label="threshold")
+    for tj in tin:
+        ax.plot([tj, tj], [-7.6, -7.0], color=K.ACC2, lw=1)
+    for ts in spikes:
+        ax.plot([ts, ts], [th, th + 2.5], color=K.INK, lw=1.6)
+    ax.set_ylim(-8, 7); ax.set_xlabel("time"); ax.set_title("input spikes (bottom ticks) build $u$; crossing threshold fires and resets")
+    ax.legend(fontsize=8.5, loc="upper left")
+    fig.tight_layout()
+    K.save(fig, "ch13_srm", wide=True)
 
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["density", "gain", "mpr"]
+    which = sys.argv[1:] or ["kernels", "transient"]
     for w in which:
         globals()[w]()

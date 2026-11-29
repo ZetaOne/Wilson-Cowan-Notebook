@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
-<title>Chapter 3: Where the Sigmoid Comes From (slides)</title><link rel="icon" href="../../icon-32.png">
+<title>Chapter 3: One Population (slides)</title><link rel="icon" href="../../icon-32.png">
 <link href="wc-ch03_deck_assets/reveal.css" rel="stylesheet"/>
 <link href="wc-ch03_deck_assets/black.css" rel="stylesheet"/>
 <!-- Theme used for syntax highlighting of code -->
@@ -16,46 +16,46 @@
 <div class="reveal">
 <div class="slides">
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_00.mp4" data-background-video-muted="">
-<aside class="notes" data-markdown="">Where the Sigmoid Comes From</aside>
+<aside class="notes" data-markdown="">One Population</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_01.mp4">
-<aside class="notes" data-markdown="">density</aside>
+<aside class="notes" data-markdown="">self-excitation $w$, outside input $I$</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_02.mp4">
-<aside class="notes" data-markdown="">area grows into a sigmoid</aside>
+<aside class="notes" data-markdown="">steady state: activity reproduces itself</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_03.mp4">
-<aside class="notes" data-markdown="">inflection</aside>
+<aside class="notes" data-markdown="">intersection of a line and an S-curve: draw both</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_04.mp4">
-<aside class="notes" data-markdown="">The shape of the threshold density sets the shape of the gain</aside>
+<aside class="notes" data-markdown="">three crossings</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_05.mp4">
-<aside class="notes" data-markdown="">Checked on 150 simulated θ-neurons (XPPAUT)</aside>
+<aside class="notes" data-markdown="">stability rule</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_06.mp4">
-<aside class="notes" data-markdown="">fraction that fired in the last $r$: still refractory</aside>
+<aside class="notes" data-markdown="">phase line</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_07.mp4">
-<aside class="notes" data-markdown="">the sensitive fraction</aside>
+<aside class="notes" data-markdown="">start low input</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_08.mp4">
-<aside class="notes" data-markdown="">sensitive $\times$ above threshold</aside>
+<aside class="notes" data-markdown="">slide up</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_09.mp4">
-<aside class="notes" data-markdown="">if $E$ changes slowly over $r$ (next slide)</aside>
+<aside class="notes" data-markdown="">saddle node</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_10.mp4">
-<aside class="notes" data-markdown="">area</aside>
+<aside class="notes" data-markdown="">S curve</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_11.mp4">
-<aside class="notes" data-markdown="">window slides</aside>
+<aside class="notes" data-markdown="">hysteresis</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_12.mp4">
-<aside class="notes" data-markdown="">Wilson and Cowan's Figure 3: integral equation vs ODE</aside>
+<aside class="notes" data-markdown="">A memory: a pulse switches the population on, and it stays on</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_13.mp4">
-<aside class="notes" data-markdown="">recap</aside>
+<aside class="notes" data-markdown="">Two knobs, $I$ and $w$: the cusp</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_14.mp4">
 <aside class="notes" data-markdown="">recap</aside>
@@ -67,6 +67,12 @@
 <aside class="notes" data-markdown="">recap</aside>
 </section>
 <section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_17.mp4">
+<aside class="notes" data-markdown="">recap</aside>
+</section>
+<section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_18.mp4">
+<aside class="notes" data-markdown="">recap</aside>
+</section>
+<section data-background-color="black" data-background-size="contain" data-background-video="wc-ch03_deck_assets/Deck03_19.mp4">
 </section>
 </div>
 </div>
@@ -295,7 +301,7 @@
         }
       );
     </script>
-<script src="../../deck.js" data-deck="ch03" data-title="Chapter 3: Where the Sigmoid Comes From (slides)"></script>
+<script src="../../deck.js" data-deck="ch03" data-title="Chapter 3: One Population (slides)"></script>
 <script src="../../disclaimer.js" data-key="wilson-cowan" data-mode="strip" data-report="https://github.com/ZetaOne/Wilson-Cowan-Notebook/issues" defer></script>
 </body>
 </html>

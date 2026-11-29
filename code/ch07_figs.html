@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch07_figs.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch07">Read chapter</a>
 <a class="btn ghost" href="raw/ch07_figs.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch07_figs.py &middot; 209 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch07_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch07_figs.py &middot; 184 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch07_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -794,33 +794,9 @@ footer a { color: var(--fg) }
 181
 182
 183
-184
-185
-186
-187
-188
-189
-190
-191
-192
-193
-194
-195
-196
-197
-198
-199
-200
-201
-202
-203
-204
-205
-206
-207
-208
-209</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 7 figures: multistability and hysteresis (Wilson &amp; Cowan 1972, Figs. 5-8) and two-parameter maps.
-Run:  .venv/bin/python scripts/wilson-cowan/figs/ch07_figs.py [name ...]&quot;&quot;&quot;
+184</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 7 figures: oscillations of the Wilson–Cowan pair (their Fig. 11), Hopf bifurcations with AUTO,
+frequency against input, isochrons and the phase response curve.
+Run:  .venv/bin/python scripts/wilson-cowan/figs/ch07_figs.py&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -828,206 +804,180 @@ import numpy as np
 import matplotlib.pyplot as plt
 import wc_lib as W
 import figkit as K
+import iso_lib as IL
 
 EG = np.linspace(0.0005, 0.49, 1500)
 
 
-def turning(P):
-    &quot;&quot;&quot;indices where the finite sequence P turns around (folds), ignoring NaNs&quot;&quot;&quot;
-    dP = np.diff(P)
-    sg = np.sign(dP)
-    ok = np.isfinite(dP[:-1]) &amp; np.isfinite(dP[1:])
-    return np.where((sg[:-1] * sg[1:] &lt; 0) &amp; ok)[0] + 1
-
-
-def crossings(x, mask):
-    ok = np.isfinite(x[:-1]) &amp; np.isfinite(x[1:])
-    return np.where((np.sign(x[:-1]) * np.sign(x[1:]) &lt; 0) &amp; ok &amp; mask[:-1])[0]
-
-
-def branch(pars, emax=0.49, n=5000):
-    eg = np.linspace(-0.02, min(emax, W.wc_emax(pars) - 1e-4), n)
-    P, I, tr, det = W.wc_branch_in_P(pars, eg)
-    stab = (tr &lt; 0) &amp; (det &gt; 0)
-    folds = [(eg[j], P[j]) for j in turning(P)]
-    hopf = [(eg[j], P[j]) for j in crossings(tr, det &gt; 0)]
-    return eg, P, I, stab, folds, hopf
-
-
-def plot_branch(ax, pars, xlim, title, emax=0.49):
-    eg, P, I, stab, folds, hopf = branch(pars, emax)
-    ax.plot(np.where(stab, P, np.nan), eg, color=K.INK, lw=2.4, label=&quot;stable&quot;)
-    ax.plot(np.where(~stab, P, np.nan), eg, &quot;--&quot;, color=K.INK, lw=1.3, label=&quot;unstable&quot;)
-    for e, p in folds:
-        ax.plot(p, e, &quot;D&quot;, color=K.BLUE, ms=6, zorder=6)
-    for e, p in hopf:
-        ax.plot(p, e, &quot;s&quot;, color=K.ORANGE, ms=7, zorder=6)
-    ax.set_xlim(*xlim); ax.set_ylim(-0.02, emax); ax.set_xlabel(&quot;input $P$&quot;); ax.set_ylabel(&quot;steady-state $E$&quot;)
-    ax.set_title(title)
-    return folds, hopf
-
-
-def nullslide():
-    &quot;&quot;&quot;Raising P lifts the E-nullcline by P/c2: the number of crossings goes 1 -&gt; 3 -&gt; 1.&quot;&quot;&quot;
-    pars = dict(W.WC_HYST)
-    Ps = [-0.6, 0.0, 0.6]
-    fig, axs = plt.subplots(1, 3, figsize=(12.6, 4.3), sharey=True)
-    for ax, P in zip(axs, Ps):
-        q = dict(pars); q[&quot;p&quot;] = P
-        F, ke, ki = W.wc_rhs(q)
-        eg = EG[EG &lt; ke]
-        ie, ii = W.wc_nullclines(q, eg)
-        q0 = dict(pars); ie0, _ = W.wc_nullclines(q0, eg)
-        if P != 0:
-            ax.plot(eg, ie0, color=K.NULL_X, lw=1.2, alpha=0.35, ls=&quot;--&quot;)
-        ax.plot(eg, ie, color=K.NULL_X, lw=2.4, label=&quot;$\\dot E = 0$&quot;)
-        ax.plot(eg, ii, color=K.NULL_Y, lw=2.4, label=&quot;$\\dot I = 0$&quot;)
-        for e, i, tr, det, st in W.wc_steady_states_fast(q):
-            ax.plot(e, i, &quot;o&quot;, ms=10, mfc=K.ACC if st else &quot;white&quot;, mec=K.INK, mew=1.6, zorder=6)
-        ax.set_xlim(0, 0.5); ax.set_ylim(0, 0.5); ax.set_xlabel(&quot;$E$&quot;)
-        n = len(W.wc_steady_states_fast(q))
-        ax.set_title(f&quot;$P = {P:+.1f}$: {n} steady state{&#x27;s&#x27; if n &gt; 1 else &#x27;&#x27;}&quot;)
-    axs[0].set_ylabel(&quot;$I$&quot;); axs[0].legend(loc=&quot;upper left&quot;, fontsize=9)
-    fig.tight_layout()
-    K.save(fig, &quot;ch07_nullslide&quot;, wide=True)
-
-
-def nullslide_gif():
-    pars = dict(W.WC_HYST)
-    Ps = np.r_[np.linspace(-0.8, 0.8, 40), np.linspace(0.8, -0.8, 40)]
-    fig, ax = plt.subplots(figsize=(6.4, 5.2))
+def nullclines(ax, pars):
     F, ke, ki = W.wc_rhs(pars)
     eg = EG[EG &lt; ke]
-    _, ii = W.wc_nullclines(pars, eg)
-    ax.plot(eg, ii, color=K.NULL_Y, lw=2.2)
-    ln, = ax.plot([], [], color=K.NULL_X, lw=2.2)
-    dots = []
+    ie, ii = W.wc_nullclines(pars, eg)
+    ax.plot(eg, ie, color=K.NULL_X, lw=2, label=&quot;$\\dot E = 0$&quot;)
+    ax.plot(eg, ii, color=K.NULL_Y, lw=2, label=&quot;$\\dot I = 0$&quot;)
+
+
+def fig11():
+    pars = dict(W.WC_OSC)
+    m = W.load(&quot;wc&quot;, **pars)
+    t, X, T = W.periodic_orbit(m, (0.1, 0.05), settle=200, dt=0.005)
+    fps = W.wc_fixed_points(pars)
+    print(&quot;period&quot;, T, &quot;fixed points&quot;, fps)
+    eE, eI = fps[-1][0], fps[-1][1]
+    tr, Y = W.traj(m, (0.02, 0.02), 40, dt=0.02)
+    K.savedata(&quot;ch07_cycle&quot;, t=t, X=X, T=T, eq=np.array([eE, eI]), Y=Y)
+    F, ke, ki = W.wc_rhs(pars)
+    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.5), gridspec_kw={&quot;width_ratios&quot;: [1, 1.25]})
+    ax = axs[0]
+    xs = np.linspace(0, 0.5, 30); ys = np.linspace(0, 0.5, 30)
+    XX, YY = np.meshgrid(xs, ys); U, V = F(np.array([XX, YY]))
+    ax.streamplot(xs, ys, U, V, color=&quot;#d5dade&quot;, density=1.0, linewidth=0.7, arrowsize=0.8)
+    nullclines(ax, pars)
+    ax.plot(Y[:, 0], Y[:, 1], color=K.BLUE, lw=1.1, label=&quot;trajectory from near the origin&quot;)
+    ax.plot(X[:, 0], X[:, 1], color=K.ACC2, lw=2.6, label=&quot;limit cycle&quot;)
+    for fE, fI, st, ev in fps:
+        ax.plot(fE, fI, &quot;o&quot;, mfc=K.ACC if st else &quot;white&quot;, mec=&quot;k&quot;, ms=8, zorder=6)
+    ax.set_xlim(0, 0.5); ax.set_ylim(0, 0.5); ax.set_xlabel(&quot;$E$&quot;); ax.set_ylabel(&quot;$I$&quot;); ax.legend(fontsize=8.5, loc=&quot;upper left&quot;)
+    ax.set_title(&quot;Wilson &amp; Cowan&#x27;s Figure 11a ($P = 1.25$)&quot;)
+    ax = axs[1]
+    tt = np.r_[t, t + T, t + 2 * T, t + 3 * T]
+    ax.plot(tt, np.tile(X[:, 0], 4), color=K.ACC2, lw=2, label=&quot;$E(t)$&quot;)
+    ax.plot(tt, np.tile(X[:, 1], 4), color=K.BLUE, lw=2, label=&quot;$I(t)$&quot;)
+    ax.set_xlabel(&quot;time (units of $\\tau$)&quot;); ax.legend(fontsize=9); ax.set_title(f&quot;Figure 11b: period $T = {T:.3f}\\,\\tau$&quot;)
+    fig.tight_layout()
+    K.save(fig, &quot;ch07_fig11&quot;, wide=True)
+
+
+def auto_P():
+    &quot;&quot;&quot;Bifurcation diagram in the input P.  Steady states: exact curve P(E) (wc_branch_in_P), stability from the
+    Jacobian.  Cycles: AUTO from the upper Hopf point (AUTO stalls at the folds near P = 1, so the steady-state
+    branch is started above them).&quot;&quot;&quot;
+    pars = dict(W.WC_OSC)
+    eg = np.linspace(0.0005, 0.42, 5000)
+    P, Ib, tr, det = W.wc_branch_in_P(pars, eg)
+    stab = (tr &lt; 0) &amp; (det &gt; 0)
+    folds = [(eg[j], P[j]) for j in np.where(np.diff(np.sign(np.diff(P))) != 0)[0]]
+    hopf = [(eg[j], P[j]) for j in np.where((np.diff(np.sign(tr)) != 0) &amp; (det[:-1] &gt; 0))[0]]
+    m = W.load(&quot;wc&quot;, **pars); m.set(p=3.0, e=0.3, i=0.2); m.run(total=200); m.run_last(total=20)
+    eq = m.auto.run(&quot;p&quot;, start=&quot;steady&quot;, ds=-0.02, dsmax=0.05, parmin=1.15, parmax=4.0, nmax=300)
+    hb = eq.special(&quot;HB&quot;)
+    po = m.auto.run(grab=hb[0].label, choice=&quot;periodic&quot;, ntst=120, dsmax=0.02, nmax=1500, parmin=0.9, parmax=4.0)
+    dpo = po.to_pandas(&quot;e&quot;)
+    dpo = dpo[dpo.period &lt; 1e3]
+    Phom = float(dpo.par.min())
+    print(&quot;folds&quot;, folds, &quot;hopf&quot;, hopf, &quot;homoclinic near P =&quot;, Phom)
+    K.savedata(&quot;ch07_auto&quot;, E=eg, P=P, I=Ib, tr=tr, det=det, po=dpo[[&quot;par&quot;, &quot;ymax&quot;, &quot;ymin&quot;, &quot;stable&quot;, &quot;period&quot;]].to_numpy(float),
+               folds=np.array(folds), hopf=np.array(hopf), Phom=Phom)
+    fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.5))
+    ax = axs[0]
+    ax.plot(np.where(stab, P, np.nan), eg, color=K.INK, lw=2.2, label=&quot;steady state, stable&quot;)
+    ax.plot(np.where(~stab, P, np.nan), eg, &quot;--&quot;, color=K.INK, lw=1.3, label=&quot;steady state, unstable&quot;)
+    s = dpo[dpo.stable == True]
+    ax.plot(s.par, s.ymax, color=K.ACC2, lw=2.4, label=&quot;limit cycle: max and min of $E$&quot;)
+    ax.plot(s.par, s.ymin, color=K.ACC2, lw=2.4)
+    for e, pp in hopf:
+        if pp &gt; 1.5:
+            ax.plot(pp, e, &quot;s&quot;, color=K.ORANGE, ms=8, zorder=6)
+            ax.annotate(&quot;Hopf&quot;, (pp, e), (pp + 0.25, e - 0.06), fontsize=10, color=K.ORANGE, arrowprops=dict(arrowstyle=&quot;-&quot;, color=K.ORANGE))
+    for e, pp in folds:
+        ax.plot(pp, e, &quot;D&quot;, color=K.BLUE, ms=6, zorder=6)
+    ax.annotate(&quot;folds (saddle-node)&quot;, (folds[0][1], folds[0][0]), (1.35, 0.02), fontsize=10, color=K.BLUE,
+                arrowprops=dict(arrowstyle=&quot;-&quot;, color=K.BLUE))
+    ax.axvline(Phom, color=K.GREY, lw=0.8, ls=&quot;:&quot;)
+    ax.text(Phom - 0.03, 0.41, &quot;homoclinic&quot;, rotation=90, fontsize=9.5, color=K.GREY, ha=&quot;right&quot;, va=&quot;top&quot;)
+    ax.set_xlabel(&quot;input to excitatory cells $P$&quot;); ax.set_ylabel(&quot;$E$&quot;); ax.legend(fontsize=8.5, loc=&quot;lower right&quot;)
+    ax.set_title(&quot;where oscillations live: $%.2f &lt; P &lt; %.2f$&quot; % (Phom, hopf[-1][1])); ax.set_xlim(0.5, 3.0); ax.set_ylim(0, 0.42)
+    ax = axs[1]
+    sf = s.sort_values(&quot;par&quot;)
+    ax.plot(sf.par, 1 / sf.period, color=K.ACC2, lw=2.4)
+    ax.set_xlabel(&quot;input $P$&quot;); ax.set_ylabel(&quot;frequency $1/T$ (cycles per $\\tau$)&quot;)
+    ax.set_title(&quot;frequency rises from zero as input grows&quot;); ax.set_ylim(0, None)
+    ax.axvline(Phom, color=K.GREY, lw=0.8, ls=&quot;:&quot;)
+    fig.tight_layout()
+    K.save(fig, &quot;ch07_auto&quot;, wide=True)
+    print(&quot;frequency range&quot;, (1 / sf.period).min(), (1 / sf.period).max())
+
+
+def hopf_gif():
+    pars = dict(W.WC_OSC)
+    Ps = np.r_[np.linspace(2.6, 1.3, 45), np.full(8, 1.3)]
+    m = W.load(&quot;wc&quot;, **pars)
+    paths = []
+    for P in Ps:
+        m.set(p=float(P))
+        t, X = W.traj(m, (0.33, 0.27), 60, dt=0.05)
+        paths.append(X)
+    K.savedata(&quot;ch07_hopfgif&quot;, Ps=Ps, paths=np.array(paths))
+    fig, ax = plt.subplots(figsize=(6.4, 5.2))
+    ln, = ax.plot([], [], color=K.ACC2, lw=1.4)
+    nl = []
     lab = ax.text(0.03, 0.96, &quot;&quot;, transform=ax.transAxes, va=&quot;top&quot;, fontsize=12, bbox=K.BOX)
     ax.set_xlim(0, 0.5); ax.set_ylim(0, 0.5); ax.set_xlabel(&quot;$E$&quot;); ax.set_ylabel(&quot;$I$&quot;)
-    ax.set_title(&quot;input $P$ slides the $E$-nullcline up and down&quot;)
+    ax.set_title(&quot;lowering $P$ through the Hopf point ($P = 1.88$)&quot;)
 
     def upd(k):
-        for d in dots:
-            d.remove()
-        dots.clear()
+        for l in nl:
+            l.remove()
+        nl.clear()
         q = dict(pars); q[&quot;p&quot;] = float(Ps[k])
-        ie, _ = W.wc_nullclines(q, eg)
-        ln.set_data(eg, ie)
-        for e, i, tr, det, st in W.wc_steady_states_fast(q, n=1500):
-            dots.append(ax.plot(e, i, &quot;o&quot;, ms=10, mfc=K.ACC if st else &quot;white&quot;, mec=K.INK, mew=1.6, zorder=6)[0])
-        lab.set_text(f&quot;$P = {Ps[k]:+.2f}$&quot;)
-    K.save_gif(fig, upd, len(Ps), &quot;ch07_slidegif&quot;, fps=10)
+        F, ke, ki = W.wc_rhs(q)
+        eg = EG[EG &lt; ke]; ie, ii = W.wc_nullclines(q, eg)
+        nl.append(ax.plot(eg, ie, color=K.NULL_X, lw=1.5)[0]); nl.append(ax.plot(eg, ii, color=K.NULL_Y, lw=1.5)[0])
+        ln.set_data(paths[k][:, 0], paths[k][:, 1])
+        lab.set_text(f&quot;$P = {Ps[k]:.2f}$&quot;)
+    K.save_gif(fig, upd, len(Ps), &quot;ch07_hopf&quot;, fps=10)
 
 
-def ramp(pars, p0, p1, Tr=400.0):
-    &quot;&quot;&quot;Slow triangular ramp of P from p0 to p1 and back; returns t, P(t), E(t).&quot;&quot;&quot;
-    q = dict(W.WC_OSC); q.update(pars)
-    txt = W.LOGISTIC + f&quot;&quot;&quot;ke=1-1/(1+exp(ae*the))
-ki=1-1/(1+exp(ai*thi))
-pp(t)=p0+(p1-p0)*(1-abs(t/tr-1))
-e&#x27;=-e+(ke-re*e)*S(c1*e-c2*i+pp(t),ae,the)
-i&#x27;=-i+(ki-ri*i)*S(c3*e-c4*i+q,ai,thi)
-aux pin=pp(t)
-par c1={q[&#x27;c1&#x27;]},c2={q[&#x27;c2&#x27;]},c3={q[&#x27;c3&#x27;]},c4={q[&#x27;c4&#x27;]},ae={q[&#x27;ae&#x27;]},the={q[&#x27;the&#x27;]},ai={q[&#x27;ai&#x27;]},thi={q[&#x27;thi&#x27;]}
-par re=1,ri=1,q={q[&#x27;q&#x27;]},p0={p0},p1={p1},tr={Tr}
-init e=0,i=0
-@ meth=cvode,tol=1e-9,atol=1e-9,dt=0.1,total={2 * Tr},maxstor=100000
-done
-&quot;&quot;&quot;
-    m = W.load_text(txt)
-    # start on the steady state at p0
-    m.set(p1=p0); m.run(total=200); m.run_last(total=10); m.set(p1=p1)
-    tr = m.run(total=2 * Tr, dt=0.1)
-    return np.asarray(tr.t), np.asarray(tr[&quot;pin&quot;]), np.asarray(tr[&quot;e&quot;])
-
-
-def fig5():
-    &quot;&quot;&quot;Wilson &amp; Cowan Fig. 5: a hysteresis loop in E against P.&quot;&quot;&quot;
-    pars = dict(W.WC_HYST)
-    t, P, E = ramp(pars, -0.8, 0.8)
-    K.savedata(&quot;ch07_fig5&quot;, t=t, P=P, E=E)
-    fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.4), gridspec_kw={&quot;width_ratios&quot;: [1.25, 1]})
+def phase_and_prc(recompute=False):
+    pars = dict(W.WC_OSC)
+    if recompute:
+        m = W.load(&quot;wc&quot;, **pars)
+        t, X, T = W.periodic_orbit(m, (0.1, 0.05), settle=200, dt=0.002)
+        kap, nu, adj = W.floquet(m)
+        tz = np.asarray(adj.t, float) / T
+        ZE = np.asarray(adj[adj.names[1]], float) / T
+        ZI = np.asarray(adj[adj.names[2]], float) / T
+        xs = np.linspace(0.0, 0.5, 161); ys = np.linspace(0.0, 0.5, 161)
+        th, _ = IL.phase_map(&quot;wc&quot;, pars, X, T, xs, ys, tol=1e-6, maxper=200, procs=7)
+        K.savedata(&quot;ch07_phase&quot;, xs=xs, ys=ys, th=th, X=X, T=T, tz=tz, ZE=ZE, ZI=ZI, kappa=kap if kap is not None else np.nan)
+        print(&quot;Floquet exponent&quot;, kap, &quot; multiplier&quot;, nu)
+    d = K.loaddata(&quot;ch07_phase&quot;)
+    xs, ys, th, X, T, tz, ZE, ZI = (d[k] for k in [&quot;xs&quot;, &quot;ys&quot;, &quot;th&quot;, &quot;X&quot;, &quot;T&quot;, &quot;tz&quot;, &quot;ZE&quot;, &quot;ZI&quot;])
+    fig, axs = plt.subplots(1, 2, figsize=(11.4, 4.7))
     ax = axs[0]
-    folds, _ = plot_branch(ax, pars, (-0.8, 0.8), &quot;Wilson &amp; Cowan&#x27;s Figure 5: a hysteresis loop&quot;, emax=0.47)
-    up = slice(0, len(t) // 2); dn = slice(len(t) // 2, None)
-    ax.plot(P[up], E[up], color=K.ACC2, lw=1.6, alpha=0.85, label=&quot;slow ramp up&quot;)
-    ax.plot(P[dn], E[dn], color=K.BLUE, lw=1.6, alpha=0.85, label=&quot;slow ramp down&quot;)
-    for e, p in folds:
-        ax.annotate(f&quot;fold $P={p:.2f}$&quot;, (p, e), (p + (0.08 if p &gt; 0 else -0.05), e + (0.12 if p &gt; 0 else -0.1)),
-                    fontsize=9.5, color=K.BLUE, ha=&quot;left&quot; if p &gt; 0 else &quot;right&quot;,
-                    arrowprops=dict(arrowstyle=&quot;-&quot;, color=K.BLUE))
-    ax.legend(fontsize=8.5, loc=&quot;lower right&quot;)
+    ax.pcolormesh(xs, ys, th, cmap=K.CYCLIC, shading=&quot;auto&quot;, alpha=0.55, rasterized=True)
+    lev = np.arange(8) / 8
+    curves = IL.isochron_curves(xs, ys, th, lev)
+    for c, segs in curves.items():
+        for sg in segs:
+            ax.plot(sg[:, 0], sg[:, 1], color=K.PHASE_CMAP(c), lw=1.5)
+    ax.plot(X[:, 0], X[:, 1], color=&quot;k&quot;, lw=2.4)
+    n = len(X)
+    for c in lev:
+        j = int(c * n) % n
+        ax.plot(X[j, 0], X[j, 1], &quot;o&quot;, ms=7, mfc=K.PHASE_CMAP(c), mec=&quot;k&quot;, zorder=6)
+    ax.set_xlim(0, 0.5); ax.set_ylim(0, 0.5); ax.set_xlabel(&quot;$E$&quot;); ax.set_ylabel(&quot;$I$&quot;)
+    ax.set_title(&quot;8 isochrons: they wind around the cycle&quot;)
     ax = axs[1]
-    ax.plot(t, E, color=K.ACC2, lw=2, label=&quot;$E(t)$&quot;)
-    ax2 = ax.twinx()
-    ax2.plot(t, P, color=K.ORANGE, lw=1.4, ls=&quot;--&quot;); ax2.set_ylabel(&quot;input $P(t)$&quot;, color=K.ORANGE)
-    ax2.spines[&quot;right&quot;].set_visible(True)
-    ax.set_xlabel(&quot;time (units of $\\tau$)&quot;); ax.set_ylabel(&quot;$E$&quot;); ax.set_title(&quot;the same ramp in time&quot;)
+    ax.plot(tz, ZE, color=K.ACC2, lw=2, label=&quot;kick to $E$&quot;)
+    ax.plot(tz, ZI, color=K.BLUE, lw=2, label=&quot;kick to $I$&quot;)
+    ax.axhline(0, color=K.GREY, lw=0.8)
+    ax.set_xlabel(&quot;phase $\\vartheta$ (0 = start of the stored cycle)&quot;); ax.set_ylabel(&quot;phase shift per unit kick&quot;)
+    ax.legend(fontsize=9); ax.set_title(&quot;phase response curves (XPP adjoint)&quot;)
     fig.tight_layout()
-    K.save(fig, &quot;ch07_fig5&quot;, wide=True)
-    print(&quot;fig5 folds&quot;, folds)
-
-
-def fig67():
-    &quot;&quot;&quot;Wilson &amp; Cowan Figs. 6-7: two hysteresis loops, and overlapping loops with three stable states.&quot;&quot;&quot;
-    fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.4))
-    f6, h6 = plot_branch(axs[0], W.WC_FIG6, (-0.6, 1.6), &quot;Figure 6: two separate loops&quot;, emax=0.49)
-    f7, h7 = plot_branch(axs[1], W.WC_FIG7, (-0.7, 1.0), &quot;Figure 7: three stable states at once&quot;, emax=0.49)
-    axs[0].legend(fontsize=9, loc=&quot;lower right&quot;)
-    eg, P, I, stab, _, _ = branch(W.WC_FIG7)
-    grid = np.linspace(-0.7, 1.0, 341)
-    counts = [sum(stab[j] for j in crossings(P - g, np.ones_like(P, bool))) for g in grid]
-    good = grid[np.array(counts) == 3]
-    print(&quot;P with three stable states:&quot;, good.min() if len(good) else None, good.max() if len(good) else None)
-    P0 = float(good[len(good) // 2]) if len(good) else 0.0
-    nst = 3 if len(good) else counts[len(grid) // 2]
-    axs[1].axvspan(good.min(), good.max(), color=K.ACC, alpha=0.12) if len(good) else None
-    axs[1].axvline(P0, color=K.GREY, lw=0.8, ls=&quot;:&quot;)
-    axs[1].text(0.23, 0.36, f&quot;{nst} stable states&quot;, fontsize=9.5, color=K.GREY, va=&quot;top&quot;)
-    fig.tight_layout()
-    K.save(fig, &quot;ch07_fig67&quot;, wide=True)
-    print(&quot;fig6 folds&quot;, f6, &quot;hopf&quot;, h6); print(&quot;fig7 folds&quot;, f7, &quot;hopf&quot;, h7, &quot;stable at P=0&quot;, nst)
-    K.savedata(&quot;ch07_fig67&quot;, f6=np.array(f6), f7=np.array(f7), h7=np.array(h7) if h7 else np.zeros((0, 2)))
-
-
-def twopar():
-    &quot;&quot;&quot;Two-parameter map in (P, Q) for the oscillator parameters: fold curves (number of steady states changes)
-    and the Hopf curve (a steady state changes stability with complex eigenvalues).  Computed exactly from the
-    steady-state curve P(E) at each Q.&quot;&quot;&quot;
-    base = dict(W.WC_OSC)
-    Qs = np.linspace(-3.0, 1.5, 181)
-    eg = np.linspace(-0.02, min(0.48, W.wc_emax(base) - 1e-4), 3000)
-    F1, H = [], []
-    for Q in Qs:
-        q = dict(base); q[&quot;q&quot;] = float(Q)
-        P, I, tr, det = W.wc_branch_in_P(q, eg)
-        for j in turning(P):
-            F1.append((P[j], Q, eg[j]))
-        for j in crossings(tr, det &gt; 0):
-            H.append((P[j], Q, eg[j]))
-    F1 = np.array(F1); H = np.array(H)
-    K.savedata(&quot;ch07_twopar&quot;, folds=F1, hopf=H, Qs=Qs)
-    fig, ax = plt.subplots(figsize=(7.4, 5.6))
-    ax.plot(F1[:, 0], F1[:, 1], &quot;.&quot;, ms=2.5, color=K.BLUE, label=&quot;fold (saddle-node) curve&quot;)
-    ax.plot(H[:, 0], H[:, 1], &quot;.&quot;, ms=2.5, color=K.ORANGE, label=&quot;Hopf curve&quot;)
-    ax.plot(1.25, 0, &quot;*&quot;, ms=14, color=K.ACC2, mec=&quot;k&quot;, zorder=6, label=&quot;Figure 11 ($P = 1.25,\\ Q = 0$)&quot;)
-    for (px, py, txt, col) in [(1.45, -0.35, &quot;oscillations&quot;, K.ACC2), (-0.3, -1.6, &quot;three\nsteady states&quot;, K.BLUE),
-                               (2.8, -1.8, &quot;one stable\nsteady state&quot;, K.INK), (-0.6, 0.6, &quot;one stable\nsteady state (rest)&quot;, K.INK)]:
-        ax.text(px, py, txt, fontsize=10.5, color=col, ha=&quot;center&quot;, va=&quot;center&quot;)
-    ax.set_xlabel(&quot;input to excitatory cells $P$&quot;); ax.set_ylabel(&quot;input to inhibitory cells $Q$&quot;)
-    ax.set_title(&quot;a two-parameter map of the Wilson–Cowan oscillator&quot;)
-    ax.legend(fontsize=9, loc=&quot;lower right&quot;)
-    ax.set_xlim(-1, 5); ax.set_ylim(Qs[0], Qs[-1])
-    K.save(fig, &quot;ch07_twopar&quot;)
-    print(&quot;fold points&quot;, len(F1), &quot;hopf points&quot;, len(H))
-    print(&quot;hopf P range&quot;, H[:, 0].min() if len(H) else None, H[:, 0].max() if len(H) else None)
-    print(&quot;fold Q range&quot;, F1[:, 1].min(), F1[:, 1].max())
+    K.save(fig, &quot;ch07_phase&quot;, wide=True)
 
 
 if __name__ == &quot;__main__&quot;:
-    which = sys.argv[1:] or [&quot;nullslide&quot;, &quot;nullslide_gif&quot;, &quot;fig5&quot;, &quot;fig67&quot;, &quot;twopar&quot;]
+    import sys as _s
+    which = _s.argv[1:] or [&quot;fig11&quot;, &quot;auto_P&quot;, &quot;hopf_gif&quot;, &quot;phase_and_prc&quot;]
     for w in which:
         globals()[w]()
+    raise SystemExit
+    fig11()
+    auto_P()
+    hopf_gif()
+    phase_and_prc()
 </code></pre></div></div>
 </div>
 </main>
