@@ -374,7 +374,7 @@ footer a { color: var(--fg) }
     --panel-bar-active: color-mix(in srgb, #33402a 22%, #ebe8de);
     --accent: #33402a;
     --accent-fg: #ffffff;
-    --book-kicker: color-mix(in srgb, #e2a75f 58%, #000000);
+    --book-kicker: color-mix(in srgb, #e2a75f 50%, #000000);
     --book-link: color-mix(in srgb, #33402a 80%, #e2a75f 20%);
     --book-side: #33402a;
     --book-side-fg: color-mix(in srgb, #e2a75f 18%, #f4efe2);
@@ -385,7 +385,7 @@ footer a { color: var(--fg) }
     color-scheme: dark;
     --bg: color-mix(in srgb, #33402a 38%, #0b0c0a);
     --fg: color-mix(in srgb, #e2a75f 10%, #ece7da);
-    --muted: color-mix(in srgb, #e2a75f 25%, #a39e92);
+    --muted: color-mix(in srgb, #e2a75f 25%, #bdb8ab);
     --bar: color-mix(in srgb, #33402a 55%, #0b0c0a);
     --line: color-mix(in srgb, #33402a 55%, #4a4a44);
     --panel-bar: color-mix(in srgb, #33402a 60%, #2a2a26);
@@ -410,7 +410,7 @@ footer a { color: var(--fg) }
     --panel-bar-active: color-mix(in srgb, #33402a 22%, #ebe8de);
     --accent: #33402a;
     --accent-fg: #ffffff;
-    --book-kicker: color-mix(in srgb, #e2a75f 58%, #000000);
+    --book-kicker: color-mix(in srgb, #e2a75f 50%, #000000);
     --book-link: color-mix(in srgb, #33402a 80%, #e2a75f 20%);
     --book-side: #33402a;
     --book-side-fg: color-mix(in srgb, #e2a75f 18%, #f4efe2);
@@ -421,7 +421,7 @@ footer a { color: var(--fg) }
     color-scheme: dark;
     --bg: color-mix(in srgb, #33402a 38%, #0b0c0a);
     --fg: color-mix(in srgb, #e2a75f 10%, #ece7da);
-    --muted: color-mix(in srgb, #e2a75f 25%, #a39e92);
+    --muted: color-mix(in srgb, #e2a75f 25%, #bdb8ab);
     --bar: color-mix(in srgb, #33402a 55%, #0b0c0a);
     --line: color-mix(in srgb, #33402a 55%, #4a4a44);
     --panel-bar: color-mix(in srgb, #33402a 60%, #2a2a26);
@@ -448,6 +448,59 @@ footer a { color: var(--fg) }
 :root[data-theme='light'] .chap-head h1 a.decklink-h, :root[data-theme='dark'] .chap-head h1 a.decklink-h,
 :root:not([data-theme]) .chap-head h1 a.decklink-h { color: var(--accent) }
 :root[data-theme='light'] .cover-title, :root[data-theme='dark'] .cover-title, :root:not([data-theme]) .cover-title { color: var(--accent) }
+
+/* ---- readability (book_theme.readable) ---- */
+:root[data-theme='light'] main .decklink a, :root[data-theme='light'] main .deckicon, :root[data-theme='dark'] main .decklink a, :root[data-theme='dark'] main .deckicon, :root:not([data-theme]) main .decklink a, :root:not([data-theme]) main .deckicon { color: var(--accent-fg) }
+:root[data-theme='light'] th, :root[data-theme='dark'] th, :root:not([data-theme]) th { background: color-mix(in srgb, var(--fg) 7%, var(--bg)); color: var(--fg) }
+:root[data-theme='light'] code, :root[data-theme='dark'] code, :root:not([data-theme]) code { background: color-mix(in srgb, var(--fg) 8%, var(--bg)); color: var(--fg) }
+:root[data-theme='light'] pre, :root[data-theme='dark'] pre, :root:not([data-theme]) pre { background: color-mix(in srgb, var(--fg) 5%, var(--bg)); color: var(--fg) }
+:root[data-theme='light'] main a:not([class]) code, :root[data-theme='dark'] main a:not([class]) code, :root:not([data-theme]) main a:not([class]) code { color: var(--link) }
+:root[data-theme='light'] .box.note, :root[data-theme='dark'] .box.note, :root:not([data-theme]) .box.note { background: color-mix(in srgb, var(--fg) 6%, var(--bg)) }
+:root[data-theme='light'] blockquote, :root[data-theme='dark'] blockquote, :root:not([data-theme]) blockquote { background: color-mix(in srgb, var(--book-kicker) 9%, var(--bg)); color: var(--fg) }
+:root[data-theme='light'] .animtag, :root[data-theme='dark'] .animtag, :root:not([data-theme]) .animtag { background: color-mix(in srgb, var(--accent) 18%, var(--bg)); color: var(--fg) }
+:root[data-theme='light'] a.code, :root[data-theme='dark'] a.code, :root:not([data-theme]) a.code { background: color-mix(in srgb, var(--fg) 9%, var(--bg)); color: var(--fg) }
+:root[data-theme='light'] .cb pre, :root[data-theme='light'] .cb code, :root[data-theme='dark'] .cb pre, :root[data-theme='dark'] .cb code, :root:not([data-theme]) .cb pre, :root:not([data-theme]) .cb code { background: var(--cb-bg); color: var(--cb-fg) }
+:root[data-theme='light'] span.row a, :root[data-theme='dark'] span.row a, :root:not([data-theme]) span.row a { color: var(--cb-headfg); text-decoration: underline }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) main .decklink a, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) main .deckicon { color: var(--accent-fg) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) th { background: color-mix(in srgb, var(--fg) 7%, var(--bg)); color: var(--fg) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) code { background: color-mix(in srgb, var(--fg) 8%, var(--bg)); color: var(--fg) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) pre { background: color-mix(in srgb, var(--fg) 5%, var(--bg)); color: var(--fg) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) main a:not([class]) code { color: var(--link) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .box.note { background: color-mix(in srgb, var(--fg) 6%, var(--bg)) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) blockquote { background: color-mix(in srgb, var(--book-kicker) 9%, var(--bg)); color: var(--fg) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .animtag { background: color-mix(in srgb, var(--accent) 18%, var(--bg)); color: var(--fg) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) a.code { background: color-mix(in srgb, var(--fg) 9%, var(--bg)); color: var(--fg) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .cb pre, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .cb code { background: var(--cb-bg); color: var(--cb-fg) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) span.row a { color: var(--cb-headfg); text-decoration: underline }
+:root[data-code='light'] .cb-body pre.ln { color: #6e7781 }
+:root[data-code='dark'] .cb-body pre.ln { color: #9198a1 }
+:root[data-code='light'] .token.number, :root[data-code='light'] .token.boolean { color: #0a7a52 }
+.cb-head a, .cb-head .row a { color: var(--cb-headfg); text-decoration: underline }
+
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) { --muted: color-mix(in srgb, var(--fg) 92%, var(--bg)); --accent2: color-mix(in srgb, #c0407a 32%, var(--fg));
+  --book-strong: color-mix(in srgb, var(--accent) 30%, var(--fg)) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) #side .tocnum, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .side-title, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .tocnum, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .secnum, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) #side a:hover { color: var(--book-strong) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .deckicon, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .decklink a { background: color-mix(in srgb, var(--accent) 72%, #000); color: #fff }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .animtag { color: var(--fg) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .kicker, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .pkick, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) main a:not([class]), :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) main p a:not([class]) { color: var(--book-strong) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) main p.decklink a:not([class]) { color: #fff }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .ckick, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) a.kt, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) a.kopen, :root[data-theme]:not([data-theme='light']):not([data-theme='dark']) main a:not([class]) code { color: var(--book-strong) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) span.row a:not([class]) { color: var(--cb-headfg) }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .box-label { opacity: 1 }
+:root[data-theme]:not([data-theme='light']):not([data-theme='dark']) .btn:not(.ghost) { background: color-mix(in srgb, var(--accent) 72%, #000); border-color: color-mix(in srgb, var(--accent) 72%, #000); color: #fff }
+.dpanel .seg button[aria-checked='true'] small, .dpanel .seg small { color: inherit; opacity: .85 }
+
+/* ---- "Read the book": a gentle pulse that invites the reader in (stops on hover and for reduced motion) ---- */
+.read-pulse { position: relative; animation: read-pulse 2.4s ease-out infinite }
+.read-pulse:hover, .read-pulse:focus-visible { animation: none }
+@keyframes read-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); transform: scale(1) }
+  12% { transform: scale(1.035) }
+  24% { transform: scale(1) }
+  70% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent) }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent) }
+}
+@media (prefers-reduced-motion: reduce) { .read-pulse { animation: none } }
 </style>
 <link rel="stylesheet" href="library.css">
 </head><body>
@@ -485,7 +538,7 @@ footer a { color: var(--fg) }
     <p class="sub">From spiking networks to activity equations and beyond mean field: a guided reading of
       C. C. Chow and Y. Karimipanah, <i>Before and beyond the Wilson&ndash;Cowan equations</i>, J. Neurophysiol. 123 (2020) 1645&ndash;1656, and of Wilson &amp; Cowan (1972).</p>
     <div class="row">
-      <a class="btn" href="wilson-cowan.html">Read the book</a>
+      <a class="btn read-pulse" href="wilson-cowan.html">Read the book</a>
       <a class="btn" id="resume" href="wilson-cowan.html#resume" hidden>Continue reading</a>
       <a class="btn ghost" href="wilson-cowan.pdf">PDF <small>6 MB</small></a>
       <a class="btn ghost" href="https://doi.org/10.1152/jn.00404.2019" target="_blank" rel="noopener">The review &#8599;</a>

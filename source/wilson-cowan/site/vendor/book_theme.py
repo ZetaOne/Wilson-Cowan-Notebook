@@ -33,7 +33,7 @@ def css(c):
     --panel-bar-active: color-mix(in srgb, {cl} 22%, #ebe8de);
     --accent: {cl};
     --accent-fg: #ffffff;
-    --book-kicker: color-mix(in srgb, {fo} 58%, #000000);
+    --book-kicker: color-mix(in srgb, {fo} 50%, #000000);
     --book-link: color-mix(in srgb, {cl} 80%, {fo} 20%);
     --book-side: {cl};
     --book-side-fg: color-mix(in srgb, {fo} 18%, #f4efe2);
@@ -43,7 +43,7 @@ def css(c):
     color-scheme: dark;
     --bg: color-mix(in srgb, {cl} 38%, #0b0c0a);
     --fg: color-mix(in srgb, {fo} 10%, #ece7da);
-    --muted: color-mix(in srgb, {fo} 25%, #a39e92);
+    --muted: color-mix(in srgb, {fo} 25%, #bdb8ab);
     --bar: color-mix(in srgb, {cl} 55%, #0b0c0a);
     --line: color-mix(in srgb, {cl} 55%, #4a4a44);
     --panel-bar: color-mix(in srgb, {cl} 60%, #2a2a26);
@@ -56,6 +56,10 @@ def css(c):
     --book-side-fg: color-mix(in srgb, {fo} 12%, #ece7da);
     --book-side-muted: color-mix(in srgb, {fo} 30%, #a8a397);
     --book-side-hi: {fo};"""
+    return _css(light, dark) + readable() + PULSE
+
+
+def _css(light, dark):
     return f"""
 /* ---- the book in its cover's colours (book_theme.py): Light, Dark and System ---- */
 :root[data-theme='light'] {{{light}
@@ -80,6 +84,82 @@ def css(c):
 :root:not([data-theme]) .chap-head h1 a.decklink-h {{ color: var(--accent) }}
 :root[data-theme='light'] .cover-title, :root[data-theme='dark'] .cover-title, :root:not([data-theme]) .cover-title {{ color: var(--accent) }}
 """
+
+
+_THEMED = (":root[data-theme='light']", ":root[data-theme='dark']", ":root:not([data-theme])")
+
+
+def _rule(sel, body):
+    return ", ".join(f"{t} {x.strip()}" for t in _THEMED for x in sel.split(",")) + " { " + body + " }"
+
+
+_OTHER = ":root[data-theme]:not([data-theme='light']):not([data-theme='dark'])"
+
+
+def _rule_all(sel, body):
+    return ", ".join(f"{_OTHER} {x.strip()}" for x in sel.split(",")) + " { " + body + " }"
+
+
+def other_themes():
+    """The Display panel's other themes (Sepia, Nord, Solarized...): keep their colours, but make the book's
+    secondary text, kickers, chapter numbers and slide buttons reach 4.5:1 on them."""
+    return f"""
+{_OTHER} {{ --muted: color-mix(in srgb, var(--fg) 92%, var(--bg)); --accent2: color-mix(in srgb, #c0407a 32%, var(--fg));
+  --book-strong: color-mix(in srgb, var(--accent) 30%, var(--fg)) }}
+{_OTHER} #side .tocnum, {_OTHER} .side-title, {_OTHER} .tocnum, {_OTHER} .secnum, {_OTHER} #side a:hover {{ color: var(--book-strong) }}
+{_OTHER} .deckicon, {_OTHER} .decklink a {{ background: color-mix(in srgb, var(--accent) 72%, #000); color: #fff }}
+{_OTHER} .animtag {{ color: var(--fg) }}
+{_OTHER} .kicker, {_OTHER} .pkick, {_OTHER} main a:not([class]), {_OTHER} main p a:not([class]) {{ color: var(--book-strong) }}
+{_OTHER} main p.decklink a:not([class]) {{ color: #fff }}
+{_OTHER} .ckick, {_OTHER} a.kt, {_OTHER} a.kopen, {_OTHER} main a:not([class]) code {{ color: var(--book-strong) }}
+{_OTHER} span.row a:not([class]) {{ color: var(--cb-headfg) }}
+{_OTHER} .box-label {{ opacity: 1 }}
+{_OTHER} .btn:not(.ghost) {{ background: color-mix(in srgb, var(--accent) 72%, #000); border-color: color-mix(in srgb, var(--accent) 72%, #000); color: #fff }}
+.dpanel .seg button[aria-checked='true'] small, .dpanel .seg small {{ color: inherit; opacity: .85 }}
+"""
+
+
+PULSE = """
+/* ---- "Read the book": a gentle pulse that invites the reader in (stops on hover and for reduced motion) ---- */
+.read-pulse { position: relative; animation: read-pulse 2.4s ease-out infinite }
+.read-pulse:hover, .read-pulse:focus-visible { animation: none }
+@keyframes read-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); transform: scale(1) }
+  12% { transform: scale(1.035) }
+  24% { transform: scale(1) }
+  70% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent) 0%, transparent) }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent) }
+}
+@media (prefers-reduced-motion: reduce) { .read-pulse { animation: none } }
+"""
+
+
+def readable():
+    """Elements whose colours the book's own CSS fixes for a white page: make them follow the theme.
+    (Checked with a contrast audit of every text element, Light and Dark: WCAG AA, 4.5:1.)"""
+    rules = [
+        ("main .decklink a, main .deckicon", "color: var(--accent-fg)"),
+        ("th", "background: color-mix(in srgb, var(--fg) 7%, var(--bg)); color: var(--fg)"),
+        ("code", "background: color-mix(in srgb, var(--fg) 8%, var(--bg)); color: var(--fg)"),
+        ("pre", "background: color-mix(in srgb, var(--fg) 5%, var(--bg)); color: var(--fg)"),
+        ("main a:not([class]) code", "color: var(--link)"),
+        (".box.note", "background: color-mix(in srgb, var(--fg) 6%, var(--bg))"),
+        ("blockquote", "background: color-mix(in srgb, var(--book-kicker) 9%, var(--bg)); color: var(--fg)"),
+        (".animtag", "background: color-mix(in srgb, var(--accent) 18%, var(--bg)); color: var(--fg)"),
+        ("a.code", "background: color-mix(in srgb, var(--fg) 9%, var(--bg)); color: var(--fg)"),
+        # code blocks keep their own (light or dark) code theme
+        (".cb pre, .cb code", "background: var(--cb-bg); color: var(--cb-fg)"),
+        ("span.row a", "color: var(--cb-headfg); text-decoration: underline"),
+    ]
+    out = [_rule(sel, body) for sel, body in rules]
+    out += [_rule_all(sel, body) for sel, body in rules]           # the same in every other theme too
+    out += [   # code pages (Prism): line numbers and numbers/booleans were too pale on white
+        ":root[data-code='light'] .cb-body pre.ln { color: #6e7781 }",
+        ":root[data-code='dark'] .cb-body pre.ln { color: #9198a1 }",
+        ":root[data-code='light'] .token.number, :root[data-code='light'] .token.boolean { color: #0a7a52 }",
+        ".cb-head a, .cb-head .row a { color: var(--cb-headfg); text-decoration: underline }",
+    ]
+    return "\n/* ---- readability (book_theme.readable) ---- */\n" + "\n".join(out) + "\n" + other_themes()
 
 
 if __name__ == "__main__":

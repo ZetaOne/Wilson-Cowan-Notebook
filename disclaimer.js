@@ -34,7 +34,7 @@
   .nldn-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px }
   .nldn label { font: 14px/1.3 system-ui, sans-serif; display: inline-flex; gap: 8px; align-items: center; cursor: pointer }
   .nldn button { font: 600 14px/1 system-ui, sans-serif; padding: 10px 18px; border-radius: 8px; border: 1px solid var(--n-acc);
-    background: var(--n-acc); color: var(--accent-fg, #fff); cursor: pointer }
+    background: color-mix(in srgb, var(--n-acc) 24%, var(--n-bg)); color: var(--n-fg); cursor: pointer }
   .nldn button.ghost { background: transparent; color: var(--n-fg); border-color: color-mix(in srgb, var(--n-fg) 30%, transparent) }
   .nldn-strip { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2147483000; width: min(760px, calc(100vw - 24px));
     background: color-mix(in srgb, var(--n-bg) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);

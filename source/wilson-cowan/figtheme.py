@@ -20,7 +20,26 @@ from matplotlib.patches import Patch
 from matplotlib.text import Text
 
 K = 2.0           # line thickness factor
+T = 1.25          # text size factor: tick labels, axis labels, titles, legends, annotations
 DARK_BG = "#1a1d17"   # what "white" becomes when it is a fill (legend boxes, label backgrounds)
+
+
+def enlarge_text(fig, t=T, column_px=730, tick_px=12.5, text_px=13.5, cap=2.4):
+    """Text large enough to read where the book shows the figure (about column_px wide): at least T times
+    larger, and at least tick_px / text_px on screen, but never more than cap times the original."""
+    pt_px = column_px / (fig.get_figwidth() * 72)            # screen px per point when shown at column width
+    def size(old, px):
+        return min(old * cap, max(old * t, px / pt_px))
+    for ax in fig.axes:
+        for a, name in ((ax.xaxis, "x"), (ax.yaxis, "y")):
+            for which, ticks in (("major", a.get_major_ticks()), ("minor", a.get_minor_ticks())):
+                if ticks:
+                    ax.tick_params(axis=name, which=which, labelsize=size(ticks[0].label1.get_fontsize(), tick_px))
+    tick_labels = {id(lb) for ax in fig.axes for a in (ax.xaxis, ax.yaxis)
+                   for tk in a.get_major_ticks() + a.get_minor_ticks() for lb in (tk.label1, tk.label2)}
+    for o in fig.findobj(Text):
+        if id(o) not in tick_labels and o.get_text():
+            o.set_fontsize(size(o.get_fontsize(), text_px))
 
 
 def thicken(fig, k=K):

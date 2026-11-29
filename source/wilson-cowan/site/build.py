@@ -630,7 +630,7 @@ def index(parts, names):
     <p class="sub">From spiking networks to activity equations and beyond mean field: a guided reading of
       {PAPER_REF}, and of Wilson &amp; Cowan (1972).</p>
     <div class="row">
-      <a class="btn" href="wilson-cowan.html">Read the book</a>
+      <a class="btn read-pulse" href="wilson-cowan.html">Read the book</a>
       <a class="btn" id="resume" href="wilson-cowan.html#resume" hidden>Continue reading</a>
       <a class="btn ghost" href="wilson-cowan.pdf">PDF <small>{pdf_mb:.0f} MB</small></a>
       <a class="btn ghost" href="{PAPER}" target="_blank" rel="noopener">The review &#8599;</a>
