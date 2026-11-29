@@ -316,7 +316,7 @@ def compose(img, anc, chk, dark=False):
         ax2.plot(p, chk["ZI_s"], "--", color=K.BLUE, lw=1.4, label="slope $\\partial\\vartheta/\\partial I$ of the surface")
         ax2.axhline(0, color=K.GREY, lw=0.8)
         ax2.set_xlabel("phase $\\vartheta$ on the cycle"); ax2.set_ylabel("phase shift per unit kick")
-        ax2.set_title("the PRC is the slope of the surface on the cycle"); ax2.legend(fontsize=8.5, loc="lower left")
+        ax2.set_title("the PRC is the slope of the surface on the cycle"); ax2.legend(fontsize=8.5, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2)
     fig.tight_layout()
     return fig
 

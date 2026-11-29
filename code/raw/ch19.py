@@ -18,6 +18,7 @@ class Deck19(GeoDeck):
         self.show_figure("ch19_lna", "Linear noise: variance $B/(2|A|N)$, Gaussian",
                          "Gillespie: $N\\,\\mathrm{Var}(n/N) = 0.203$ for every $N$, as van Kampen predicts; the histogram is Gaussian.")
         self.balanced()
+        self.add_fpcloud()
         self.sigma_delta_steps()
         self.amplifier()
         self.show_figure("ch19_bursts", "Noise becomes bursts",
@@ -79,3 +80,24 @@ class Deck19(GeoDeck):
         self.wait(HOLD)
         self.next_slide("amplifier")
         self.clear()
+
+    def add_fpcloud(self):
+        d = data("ch19_fpcloud")
+        h = heading("The whole cloud: the stationary Fokker–Planck density")
+        self.play(m.FadeIn(h), run_time=0.6)
+        ims = []
+        for j, (tot, col) in enumerate([("0.8", BLUE), ("1.8", TEAL), ("13.8", MAGENTA)]):
+            L = np.log10(np.maximum(d[f"grid{tot}"], 1e-30))
+            im = image_from_array(np.clip(L, -1, 4.5), cmap="viridis", vmin=-1, vmax=4.5, height=3.4)
+            im.move_to(pt(-4.4 + 4.4 * j, -0.2))
+            lab = prose(f"$w_E + w_I = {tot}$", font_size=24, color=col).next_to(im, m.UP, buff=0.1)
+            self.play(m.FadeIn(im), m.FadeIn(lab), run_time=0.8)
+            ims.append(im)
+            self.next_slide(f"cloud {tot}")
+        msg = prose("$\\mathrm{Var}\\,\\Sigma/\\mathrm{Var}\\,\\Delta$ = 8, 228, 1010 (Gillespie 8, 220, 1099): the ellipse is sheared along the diagonal, not inflated", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        self.play(m.FadeIn(msg))
+        self.wait(HOLD)
+        self.next_slide("fpcloud")
+        self.clear()
+        self.show_figure("ch19_fpcloud", "Fokker–Planck against Gillespie and the Lyapunov Gaussian",
+                         "FEM and Gillespie agree; the linear-noise Gaussian fails from $w_E + w_I = 1.8$ on.")

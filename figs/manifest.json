@@ -295,10 +295,9 @@
   "wide": true
  },
  "ch10_folded": {
-  "file": "ch10_folded_still.png",
-  "gif": "ch10_folded.gif",
+  "file": "ch10_folded.svg",
+  "png": "ch10_folded.png",
   "script": "add16_folded.py",
-  "still": "ch10_folded_still.png",
   "wide": true
  },
  "ch10_logpolar": {
@@ -320,10 +319,9 @@
   "wide": true
  },
  "ch10_sphere_patterns": {
-  "file": "ch10_sphere_patterns_still.png",
-  "gif": "ch10_sphere_patterns.gif",
+  "file": "ch10_sphere_patterns.svg",
+  "png": "ch10_sphere_patterns.png",
   "script": "add02_sphere.py",
-  "still": "ch10_sphere_patterns_still.png",
   "wide": true
  },
  "ch11_beurle": {
@@ -564,12 +562,6 @@
   "file": "ch21_lfptest.svg",
   "png": "ch21_lfptest.png",
   "script": "add01_patterns.py",
-  "wide": true
- },
- "ch21_sheet": {
-  "file": "ch21_sheet.svg",
-  "png": "ch21_sheet.png",
-  "script": "add04_wave2d.py",
   "wide": true
  },
  "ch21_standing": {

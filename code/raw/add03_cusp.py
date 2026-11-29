@@ -217,8 +217,9 @@ def compose(img, anc, dark=False):
     ax.text(xw, yw, "recurrent weight $w$", color=ink, fontsize=fs + 1, ha="center", va="center", rotation=ang)
     ax.text(xa, ya, "steady state $a^*$", color=ink, fontsize=fs + 1, ha="center", va="bottom")
     cx, cy = P("cusp")[0]
-    ax.annotate("cusp $w = 4/\\beta$, $I = \\theta - 2$", xy=(cx, cy), xytext=(cx + 60, cy - 150), color=ink, fontsize=fs,
-                arrowprops=dict(arrowstyle="-", color=ink, lw=0.8))
+    # label in the empty upper-right corner, off the bright surface (readable in light and dark themes)
+    ax.annotate("cusp $w = 4/\\beta$, $I = \\theta - 2$", xy=(cx, cy), xytext=(0.80, 0.94), textcoords="axes fraction",
+                ha="center", va="top", color=ink, fontsize=fs, arrowprops=dict(arrowstyle="-", color=ink, lw=0.8))
     fx, fy = P("wedgemid")[0]
     ax.annotate("bistable wedge of Fig. 3.5\n(the folds projected)", xy=(fx, fy), xytext=(fx + 330, fy + 150), color=K.ACC2 if not dark else "#e0559a",
                 fontsize=fs, arrowprops=dict(arrowstyle="-", color=K.ACC2 if not dark else "#e0559a", lw=0.8))

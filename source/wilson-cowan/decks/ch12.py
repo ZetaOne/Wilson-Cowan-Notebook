@@ -21,6 +21,7 @@ class Deck12(GeoDeck):
         self.landscape()
         self.derivation()
         self.asym()
+        self.add_energy3d()
         self.hopfield()
         self.recap(["Symmetric weights: an energy that never increases",
                     "Every trajectory rolls into a valley: steady states only",
@@ -96,3 +97,15 @@ class Deck12(GeoDeck):
         self.wait(HOLD)
         self.next_slide("recall")
         self.clear()
+
+    def add_energy3d(self):
+        """Item 8: Cohen-Grossberg energy as a rendered landscape, and the non-gradient caveat (Blender stills)."""
+        for tag, title in (("sym", "Symmetric weights: a landscape, and every path runs downhill"),
+                           ("asym", "Asymmetric E–I loop: no landscape; the cycle climbs and falls")):
+            h = heading(title)
+            im = m.ImageMobject(str(DATA / "blender" / f"ch12_energy3d_{tag}_dark.png"))
+            im.scale_to_fit_height(6.0).move_to(pt(0, -0.45))
+            self.play(m.FadeIn(h), m.FadeIn(im), run_time=1.0)
+            self.wait(HOLD)
+            self.next_slide(tag)
+            self.clear()

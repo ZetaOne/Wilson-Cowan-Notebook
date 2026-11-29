@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>add03_cusp.py</h1><p></p>
 <div class="row">
 <a class="btn ghost" href="raw/add03_cusp.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>add03_cusp.py &middot; 252 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/add03_cusp.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>add03_cusp.py &middot; 253 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/add03_cusp.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -862,7 +862,8 @@ footer a { color: var(--fg) }
 249
 250
 251
-252</pre><pre><code class="language-python">&quot;&quot;&quot;Addition (item 3): the cusp surface of one population, rendered in Blender.
+252
+253</pre><pre><code class="language-python">&quot;&quot;&quot;Addition (item 3): the cusp surface of one population, rendered in Blender.
 
 Steady states a* of  tau a&#x27; = -a + f(w a + I),  f logistic (beta = 1, theta = 5), over the (I, w) plane.
 The surface is exact: for each (a, w), I(a, w) = theta + logit(a)/beta - w a (no simulation).
@@ -1081,8 +1082,9 @@ def compose(img, anc, dark=False):
     ax.text(xw, yw, &quot;recurrent weight $w$&quot;, color=ink, fontsize=fs + 1, ha=&quot;center&quot;, va=&quot;center&quot;, rotation=ang)
     ax.text(xa, ya, &quot;steady state $a^*$&quot;, color=ink, fontsize=fs + 1, ha=&quot;center&quot;, va=&quot;bottom&quot;)
     cx, cy = P(&quot;cusp&quot;)[0]
-    ax.annotate(&quot;cusp $w = 4/\\beta$, $I = \\theta - 2$&quot;, xy=(cx, cy), xytext=(cx + 60, cy - 150), color=ink, fontsize=fs,
-                arrowprops=dict(arrowstyle=&quot;-&quot;, color=ink, lw=0.8))
+    # label in the empty upper-right corner, off the bright surface (readable in light and dark themes)
+    ax.annotate(&quot;cusp $w = 4/\\beta$, $I = \\theta - 2$&quot;, xy=(cx, cy), xytext=(0.80, 0.94), textcoords=&quot;axes fraction&quot;,
+                ha=&quot;center&quot;, va=&quot;top&quot;, color=ink, fontsize=fs, arrowprops=dict(arrowstyle=&quot;-&quot;, color=ink, lw=0.8))
     fx, fy = P(&quot;wedgemid&quot;)[0]
     ax.annotate(&quot;bistable wedge of Fig. 3.5\n(the folds projected)&quot;, xy=(fx, fy), xytext=(fx + 330, fy + 150), color=K.ACC2 if not dark else &quot;#e0559a&quot;,
                 fontsize=fs, arrowprops=dict(arrowstyle=&quot;-&quot;, color=K.ACC2 if not dark else &quot;#e0559a&quot;, lw=0.8))

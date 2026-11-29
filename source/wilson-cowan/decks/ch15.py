@@ -19,6 +19,9 @@ class Deck15(GeoDeck):
                          "Exact (Gillespie) simulations against the linear noise approximation.")
         self.lna()
         self.wells()
+        self.add_quasi3d()
+        self.show_figure("ch15_exitmap", "Two populations: escape over a saddle without a potential",
+                         "Mean time to switch on from every start (FEniCSx): a plateau over the rest basin, half as high at the saddle; escapes do not retrace the relaxation path.")
         self.recap(["$N$ two-state neurons: an exact master equation; mean field = Wilson–Cowan",
                     "Variance $\\propto 1/N$: $\\sigma^2 = G/(2|F'|N)$ (linear noise)",
                     "Curved flow + fluctuations shift the mean by $O(1/N)$",
@@ -60,4 +63,16 @@ class Deck15(GeoDeck):
         self.play(m.FadeIn(t))
         self.wait(HOLD)
         self.next_slide("switching")
+        self.clear()
+
+    def add_quasi3d(self):
+        """Item 8: the quasi-potential stretched along time with the N = 40 Langevin path (Blender still)."""
+        h = heading("The noisy path on the quasi-potential $\\Phi(a)$")
+        im = m.ImageMobject(str(DATA / "blender" / "ch15_quasi3d_dark.png"))
+        im.scale_to_fit_height(6.0).move_to(pt(0, -0.45))
+        self.play(m.FadeIn(h), m.FadeIn(im), run_time=1.0)
+        c = prose("the $N = 40$ trace rattles in the low well, now and then crosses the ridge, and falls back", font_size=22, color=MUTED).to_edge(m.DOWN, buff=0.12)
+        self.play(m.FadeIn(c))
+        self.wait(HOLD)
+        self.next_slide("quasi-potential surface")
         self.clear()

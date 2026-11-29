@@ -151,7 +151,8 @@ def plot():
     ax.loglog(y[::2], np.abs(d["slab_dip"][::2]) * kOhm, "o", ms=4, color=K.ACC2)
     ax.set_xlabel("distance on the glass (mm)"); ax.set_ylabel("$|\\phi|/I$ (kΩ)")
     ax.set_title("FEM (dots) against theory (lines)")
-    ax.legend(fontsize=7.6, loc="lower left")
+    ax.set_ylim(top=ax.get_ylim()[1] * 40)                       # headroom so the legend sits above the curves
+    ax.legend(fontsize=7.2, loc="upper right", framealpha=0.9)
     # (d) correlations
     ax = fig.add_subplot(gs[1, 1:])
     for lab, col, name in (("aligned", K.ACC, "dipoles aligned (layered slice)"), ("random", K.ORANGE, "random orientations in the plane")):
@@ -168,15 +169,16 @@ def plot():
     ax.legend(fontsize=8.5)
     # (e) schematic text panel: what sets the reach
     W = (SIG_T - SIG_S) / (SIG_T + SIG_S)
-    TB = fig.transFigure
-    fig.text(0.05, 0.40, "Method of images used as the check", fontsize=11.5, weight="bold", va="top", transform=TB)
-    fig.text(0.05, 0.35,
-            "glass (insulator): mirror every source, same sign\n"
-            "slice | saline: mirror with factor\n"
-            f"   $W = (\\sigma_t - \\sigma_s)/(\\sigma_t + \\sigma_s) = {W:.2f}$\n"
-            "both together: an infinite row of images\n"
-            "$\\phi = \\dfrac{2I}{4\\pi\\sigma_t}\\sum_n \\dfrac{W^{|n|}}{\\sqrt{\\rho^2 + (h + 2nd)^2}}$",
-            fontsize=10.5, va="top", transform=TB, linespacing=1.6)
+    at = fig.add_subplot(gs[1, 0]); at.axis("off")
+    at.text(0.0, 1.0, "Method of images used as the check", fontsize=11.5, weight="bold", va="top", transform=at.transAxes)
+    lines = ["glass (insulator): mirror every source, same sign",
+             "slice | saline: mirror with factor",
+             f"$W = (\\sigma_t - \\sigma_s)/(\\sigma_t + \\sigma_s) = {W:.2f}$",
+             "both together: an infinite row of images"]
+    for k, line in enumerate(lines):
+        at.text(0.04 if k == 2 else 0.0, 0.84 - 0.13 * k, line, fontsize=10.5, va="top", transform=at.transAxes)
+    at.text(0.0, 0.22, "$\\phi = \\dfrac{2I}{4\\pi\\sigma_t}\\sum_n \\dfrac{W^{|n|}}{\\sqrt{\\rho^2 + (h + 2nd)^2}}$",
+            fontsize=12.5, va="center", transform=at.transAxes)
     fig.subplots_adjust(left=0.05, right=0.98, top=0.95, bottom=0.08)
     K.save(fig, "ch17_lfp", wide=True, tight=True)
 

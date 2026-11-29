@@ -88,7 +88,7 @@ def finite_size():
     s2 = var_lna / 200
     ax.hist(a[t > 20], bins=np.arange(0, 1, 1 / 200) - 0.5 / 200, density=True, color=K.BLUE, alpha=0.45, label="Gillespie, $N = 200$")
     ax.plot(x, np.exp(-(x - ast) ** 2 / (2 * s2)) / np.sqrt(2 * np.pi * s2), color=K.INK, lw=2, label="linear noise (Gaussian)")
-    ax.set_xlim(ast - 0.15, ast + 0.15); ax.set_xlabel("$a$"); ax.legend(fontsize=8.5); ax.set_title("distribution at $N = 200$")
+    ax.set_xlim(ast - 0.15, ast + 0.15); ax.set_xlabel("$a$"); ax.legend(fontsize=8.5, loc="upper right"); ax.set_title("distribution at $N = 200$")
     ax = axs[2]
     ax.loglog(Ns, vars_, "o", color=K.ACC2, ms=8, mec="k", label="Gillespie")
     nn = np.array([20, 1000])
@@ -141,7 +141,7 @@ def switching():
         ax.plot(*trs[N], color=col, lw=0.8, label=f"$N = {N}$")
     for x0 in (r[0], r[2]):
         ax.axhline(x0, color=K.INK, lw=1, ls="--")
-    ax.set_xlabel("time"); ax.set_ylabel("$a$"); ax.legend(fontsize=9, loc="center right")
+    ax.set_xlabel("time"); ax.set_ylabel("$a$"); ax.legend(fontsize=9, loc="upper center", ncol=2)
     ax.set_title("noise-driven switching (XPPAUT, Langevin)")
     ax = axs[2]
     ax.semilogy(Ns, mts, "o", color=K.ACC2, ms=8, mec="k", label="Gillespie")

@@ -48,6 +48,7 @@ class Deck03(GeoDeck):
         self.slide_input()
         self.s_curve()
         self.show_figure("ch03_switch", "A memory: a pulse switches the population on, and it stays on")
+        self.add_cusp3d()
         self.show_figure("ch03_cusp", "Two knobs, $I$ and $w$: the cusp",
                          "Inside the wedge: two stable states. The wedge closes at the cusp, $w = 4/\\beta$.")
         self.recap(["One population: $\\dot a = -a + f(wa + I)$, a flow on a line",
@@ -67,10 +68,10 @@ class Deck03(GeoDeck):
         h = heading("Steady states: where the S-curve meets the diagonal")
         ax = plane((0, 1, 0.5), (0, 1, 0.5), width=5.4, height=5.4, at=pt(-3.3, -0.5), xlabel="a", ylabel="")
         diag = curve(ax, np.array([[0, 0], [1, 1]]), color=MUTED, width=3)
-        lab_d = prose("$a$", font_size=26, color=MUTED).next_to(ax.c2p(1, 1), m.RIGHT, buff=0.1)
+        lab_d = prose("$a$", font_size=26, color=MUTED).next_to(ax.c2p(1, 1), m.DR, buff=0.12)
         aa = np.linspace(0, 1, 300)
         S = curve(ax, np.column_stack([aa, f(W * aa + 0.0)]), color=TEAL, width=4)
-        lab_s = prose("$f(wa+I)$", font_size=26, color=TEAL).next_to(ax.c2p(0.95, 1.0), m.UP, buff=0.05)
+        lab_s = prose("$f(wa+I)$", font_size=26, color=TEAL).next_to(ax.c2p(0.62, 1.0), m.UP, buff=0.05)
         self.play(m.FadeIn(h), m.Create(ax), m.Create(diag), m.FadeIn(lab_d), run_time=1.0)
         self.play(m.Create(S), m.FadeIn(lab_s), run_time=1.2)
         dots = m.VGroup(*[m.Dot(ax.c2p(r, r), radius=0.11, color=YELLOW if st else m.BLACK, stroke_color=YELLOW, stroke_width=3)
@@ -118,7 +119,7 @@ class Deck03(GeoDeck):
         self.next_slide("start low input")
         self.play(I.animate.set_value(4.0), run_time=7, rate_func=m.linear)
         self.next_slide("slide up")
-        t = prose("At $I \\approx \\pm 1.8$ the curve just touches the diagonal:\ntwo steady states merge and vanish.\nThis is a saddle-node (fold) bifurcation.", font_size=26, color=YELLOW).move_to(pt(3.5, -1.2))
+        t = prose("At $I \\approx \\pm 1.8$ the curve just touches the diagonal:\ntwo steady states merge and vanish.\nThis is a saddle-node (fold) bifurcation.", font_size=26, color=YELLOW, width=6.4).move_to(pt(3.5, -1.2))
         self.play(m.FadeIn(t))
         self.play(I.animate.set_value(-4.0), run_time=7, rate_func=m.linear)
         self.wait(BEAT)
@@ -150,4 +151,25 @@ class Deck03(GeoDeck):
         self.play(m.FadeIn(t2))
         self.wait(HOLD)
         self.next_slide("hysteresis")
+        self.clear()
+
+    def add_cusp3d(self):
+        """Rendered cusp surface (Blender); an orange ball walks the XPP slow ramp (w = 10) across the pleat."""
+        h = heading("Two knobs at once: the steady states form a pleated surface")
+        im = m.ImageMobject(str(DATA / "blender" / "ch03_cusp3d_dark_raw.png"))
+        im.scale_to_fit_height(5.9).move_to(pt(0, -0.5))
+        d = data("ch03_cusp3d")
+        P, (H, W) = d["path_px"], d["img_hw"]
+        to = lambda p: im.get_corner(m.UL) + np.array([p[0] / W * im.width, -p[1] / H * im.height, 0])
+        self.play(m.FadeIn(h), m.FadeIn(im), run_time=1.0)
+        self.next_slide("cusp surface")
+        k = m.ValueTracker(0)
+        ball = m.always_redraw(lambda: m.Dot(to(P[int(k.get_value())]), radius=0.09, color=ORANGE))
+        self.add(ball)
+        self.play(k.animate.set_value(len(P) - 1), run_time=8, rate_func=m.linear)
+        c = prose("A slow ramp of input walks across the pleat and falls off each fold: hysteresis. "
+                  "The folds project onto the wedge of the cusp figure.", font_size=22, color=MUTED, width=12.6)
+        self.play(m.FadeIn(c.to_edge(m.DOWN, buff=0.15)))
+        self.wait(HOLD)
+        self.next_slide("hysteresis on the surface")
         self.clear()

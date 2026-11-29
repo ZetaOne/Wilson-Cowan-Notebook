@@ -25,6 +25,7 @@ class Deck07(GeoDeck):
                          "Black: steady states (exact). Magenta: max/min of $E$ on the cycle (AUTO). Right: frequency rises with input.")
         self.show_figure("ch07_phase", "Phase: isochrons and phase response curves",
                          "Isochrons wind around the cycle; the PRC is the phase gradient on the cycle.")
+        self.add_helicoid()
         self.recap(["One nullcline crossing on the rising branch of the hump: the steady state repels",
                     "Bounded box + repelling centre: Poincaré–Bendixson gives a limit cycle",
                     "Inhibition lags excitation: that lag is the rhythm",
@@ -112,4 +113,25 @@ class Deck07(GeoDeck):
         self.play(m.FadeIn(t))
         self.wait(HOLD)
         self.next_slide("hopf")
+        self.clear()
+
+    def add_helicoid(self):
+        """The phase lifted to a height: a screw round the focus; a dot climbs the lifted cycle."""
+        h = heading("Phase as a height: a spiral staircase round the focus")
+        im = m.ImageMobject(str(DATA / "blender" / "ch07_helicoid_dark_raw.png"))
+        im.scale_to_fit_height(6.0).move_to(pt(0, -0.45))
+        d = data("ch07_helicoid")
+        P, (H, W) = d["helix_px"], d["img_hw"]
+        to = lambda p: im.get_corner(m.UL) + np.array([p[0] / W * im.width, -p[1] / H * im.height, 0])
+        self.play(m.FadeIn(h), m.FadeIn(im), run_time=1.0)
+        self.next_slide("helicoid")
+        k = m.ValueTracker(0)
+        ball = m.always_redraw(lambda: m.Dot(to(P[int(k.get_value())]), radius=0.08, color=ORANGE))
+        self.add(ball)
+        self.play(k.animate.set_value(len(P) - 1), run_time=6, rate_func=m.linear)
+        c = prose("One turn round the focus = one period. Isochrons are the treads (horizontal slices); "
+                  "the slope on the cycle is the PRC.", font_size=22, color=MUTED, width=12.6)
+        self.play(m.FadeIn(c.to_edge(m.DOWN, buff=0.15)))
+        self.wait(HOLD)
+        self.next_slide("isochrons are slices")
         self.clear()

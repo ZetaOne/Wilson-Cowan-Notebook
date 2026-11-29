@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>add01_lfp.py</h1><p></p>
 <div class="row">
 <a class="btn ghost" href="raw/add01_lfp.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>add01_lfp.py &middot; 187 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/add01_lfp.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>add01_lfp.py &middot; 189 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/add01_lfp.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -797,7 +797,9 @@ footer a { color: var(--fg) }
 184
 185
 186
-187</pre><pre><code class="language-python">&quot;&quot;&quot;Addition 1(a), WC Chapter 17: what a planar electrode array under a cortical slice records.
+187
+188
+189</pre><pre><code class="language-python">&quot;&quot;&quot;Addition 1(a), WC Chapter 17: what a planar electrode array under a cortical slice records.
 A slice (sigma_t = 0.3 S/m, 400 um thick) lies on insulating glass carrying an 8 x 8 grid of electrodes (200 um pitch),
 with saline (sigma_s = 1.5 S/m) above.  Volume conduction: -div(sigma grad phi) = sum_k I_k delta(x - x_k).
 FEniCSx (P2, gmsh mesh with the sources as mesh vertices), checked against
@@ -950,7 +952,8 @@ def plot():
     ax.loglog(y[::2], np.abs(d[&quot;slab_dip&quot;][::2]) * kOhm, &quot;o&quot;, ms=4, color=K.ACC2)
     ax.set_xlabel(&quot;distance on the glass (mm)&quot;); ax.set_ylabel(&quot;$|\\phi|/I$ (kΩ)&quot;)
     ax.set_title(&quot;FEM (dots) against theory (lines)&quot;)
-    ax.legend(fontsize=7.6, loc=&quot;lower left&quot;)
+    ax.set_ylim(top=ax.get_ylim()[1] * 40)                       # headroom so the legend sits above the curves
+    ax.legend(fontsize=7.2, loc=&quot;upper right&quot;, framealpha=0.9)
     # (d) correlations
     ax = fig.add_subplot(gs[1, 1:])
     for lab, col, name in ((&quot;aligned&quot;, K.ACC, &quot;dipoles aligned (layered slice)&quot;), (&quot;random&quot;, K.ORANGE, &quot;random orientations in the plane&quot;)):
@@ -967,15 +970,16 @@ def plot():
     ax.legend(fontsize=8.5)
     # (e) schematic text panel: what sets the reach
     W = (SIG_T - SIG_S) / (SIG_T + SIG_S)
-    TB = fig.transFigure
-    fig.text(0.05, 0.40, &quot;Method of images used as the check&quot;, fontsize=11.5, weight=&quot;bold&quot;, va=&quot;top&quot;, transform=TB)
-    fig.text(0.05, 0.35,
-            &quot;glass (insulator): mirror every source, same sign\n&quot;
-            &quot;slice | saline: mirror with factor\n&quot;
-            f&quot;   $W = (\\sigma_t - \\sigma_s)/(\\sigma_t + \\sigma_s) = {W:.2f}$\n&quot;
-            &quot;both together: an infinite row of images\n&quot;
-            &quot;$\\phi = \\dfrac{2I}{4\\pi\\sigma_t}\\sum_n \\dfrac{W^{|n|}}{\\sqrt{\\rho^2 + (h + 2nd)^2}}$&quot;,
-            fontsize=10.5, va=&quot;top&quot;, transform=TB, linespacing=1.6)
+    at = fig.add_subplot(gs[1, 0]); at.axis(&quot;off&quot;)
+    at.text(0.0, 1.0, &quot;Method of images used as the check&quot;, fontsize=11.5, weight=&quot;bold&quot;, va=&quot;top&quot;, transform=at.transAxes)
+    lines = [&quot;glass (insulator): mirror every source, same sign&quot;,
+             &quot;slice | saline: mirror with factor&quot;,
+             f&quot;$W = (\\sigma_t - \\sigma_s)/(\\sigma_t + \\sigma_s) = {W:.2f}$&quot;,
+             &quot;both together: an infinite row of images&quot;]
+    for k, line in enumerate(lines):
+        at.text(0.04 if k == 2 else 0.0, 0.84 - 0.13 * k, line, fontsize=10.5, va=&quot;top&quot;, transform=at.transAxes)
+    at.text(0.0, 0.22, &quot;$\\phi = \\dfrac{2I}{4\\pi\\sigma_t}\\sum_n \\dfrac{W^{|n|}}{\\sqrt{\\rho^2 + (h + 2nd)^2}}$&quot;,
+            fontsize=12.5, va=&quot;center&quot;, transform=at.transAxes)
     fig.subplots_adjust(left=0.05, right=0.98, top=0.95, bottom=0.08)
     K.save(fig, &quot;ch17_lfp&quot;, wide=True, tight=True)
 
