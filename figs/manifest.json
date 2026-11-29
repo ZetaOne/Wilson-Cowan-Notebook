@@ -384,6 +384,12 @@
   "script": "ch14_figs.py",
   "wide": true
  },
+ "ch15_exitmap": {
+  "file": "ch15_exitmap.svg",
+  "png": "ch15_exitmap.png",
+  "script": "add07_wcexit.py",
+  "wide": true
+ },
  "ch15_finite": {
   "file": "ch15_finite.svg",
   "png": "ch15_finite.png",

@@ -5,8 +5,8 @@ Gaussian and against long Gillespie runs (data/ch19_fpcloud_gill.npz from add05_
 Model (Kramers–Moyal truncation of the master equation, the 2-D version of (19.2)):
   F_E = -alpha E + (1 - E) f(s),  F_I = -alpha I + (1 - I) f(s),  s = wE E - wI I + h,  f = tanh for s > 0, else 0
   FP diffusion D = diag(alpha E + (1 - E) f(s), alpha I + (1 - I) f(s)) / (2N)
-Scheme: P1 elements, gmsh mesh refined at the fixed point and along the diagonal, then adaptive refinement where
-the density is non-negligible and the cell Peclet number exceeds 1; algebraic flux correction (discrete upwinding)
+Scheme: P1 elements on a graded gmsh mesh (size 0.001 at the fixed point, along the diagonal and along the edges
+E = 0, I = 0; 0.03 elsewhere); algebraic flux correction (discrete upwinding)
 keeps the density positive and the scheme conservative (see scripts/simmcp/additions/fpfem.py).
 
 Needs dolfinx (conda env simmcp):
@@ -72,16 +72,23 @@ def lna(tot, N=NN):
     return A, Q, P.lyapunov_gauss(A, Q), s0
 
 
-def solve(tot, N=NN, rounds=4, verbose=True):
+def solve(tot, N=NN, hb=0.001, verbose=True):
+    """Graded gmsh mesh (Delaunay quality, so the P1 matrix is nearly an M-matrix and the flux correction stays
+    small where the probability is): size hb near the fixed point, along the diagonal band where the cloud
+    stretches, and along the two edges E = 0 and I = 0 where the bursts' silent phase piles up; 0.03 elsewhere."""
     drift, diff, Fn, Dn = model(tot, N)
     s0 = sigma0()
-    msh, _ = P.rect_mesh((0, 1, 0, 1), 0.04, spots=[(s0, s0, 0.004, 0.03, 0.25)],
-                         seg=[(0, 0, 0.9, 0.9, 0.006, 0.03, 0.3)])
-    fp = P.adapt_fp(msh, drift, diff, Fn, Dn, rounds=rounds, max_dofs=150_000, verbose=verbose)
-    pe, _ = fp.cell_peclet(Fn, Dn)
-    cellmass = (fp.p[fp.tri].mean(axis=1) * np.abs(np.linalg.det(np.stack(
-        [fp.xy[fp.tri[:, 1]] - fp.xy[fp.tri[:, 0]], fp.xy[fp.tri[:, 2]] - fp.xy[fp.tri[:, 0]]], axis=1))) / 2)
-    fp.mass_high_pe = cellmass[pe > 1].sum() / cellmass.sum()
+    if N == NN:
+        msh, _ = P.rect_mesh((0, 1, 0, 1), 0.03, spots=[(s0, s0, hb, 0.04, 0.2)],
+                             seg=[(0, 0, 0.75, 0.75, hb, 0.03, 0.2), (0, 0, 0, 0.6, hb, 0.01, 0.1), (0, 0, 0.6, 0, hb, 0.01, 0.1)])
+    else:                                            # small-noise check: a disc around the fixed point scaled with 1/sqrt(N)
+        k = np.sqrt(NN / N)
+        msh, _ = P.rect_mesh((0, 1, 0, 1), 0.03, spots=[(s0, s0, 0.0025 * k, 0.15 * k, 0.15 * k + 0.1)])
+    fp = P.FP(msh, drift, diff)
+    fp.stationary()
+    fp.afc_w = P.afc_weight(fp)
+    if verbose:
+        print(f"  {len(fp.p)} dofs; density-weighted share of flux correction {fp.afc_w:.1e}")
     return fp
 
 
@@ -127,7 +134,7 @@ def main():
     fps = {}
     for tot in SUMS:
         print(f"w_E + w_I = {tot}")
-        fp = solve(tot, rounds=4 if tot < 10 else 3)
+        fp = solve(tot)
         fps[tot] = fp
         mu, C = moments(fp)
         A, Q, CL, s0 = lna(tot)
@@ -144,7 +151,7 @@ def main():
         rows.append((tot, mu, gm, vS, gS, lS, vD, gD, lD, edge_fem, edge_g))
         print(f"  eigenvalues of A: {ev.real.round(4)}; dofs {len(fp.p)}; mass {fp.m @ fp.p:.12f}; "
               f"min p / max p = {fp.p.min() / fp.p.max():.1e}; residual {fp.residual:.1e}; "
-              f"probability in cells with Pe > 1: {fp.mass_high_pe:.1e}")
+              f"flux-correction share {fp.afc_w:.1e}")
         print(f"  mean  FEM ({mu[0]:.4f}, {mu[1]:.4f})   Gillespie ({gm[0]:.4f}, {gm[1]:.4f})   fixed point {s0:.4f}")
         print(f"  Var Sigma  FEM {vS:.3e}  Gillespie {gS:.3e}  Lyapunov {lS:.3e}")
         print(f"  Var Delta  FEM {vD:.3e}  Gillespie {gD:.3e}  Lyapunov {lD:.3e}")
@@ -159,7 +166,7 @@ def main():
     # ---- convergence of FEM to the linear-noise Gaussian as N grows (w_E + w_I = 0.8): N C should tend to N C_L
     conv = []
     for N in (800, 8000, 80000):
-        fp = solve(0.8, N=N, rounds=4, verbose=False)
+        fp = solve(0.8, N=N, verbose=False)
         mu, C = moments(fp)
         CL = lna(0.8, N)[2]
         conv.append((N, N * C[0, 0], N * CL[0, 0], N * C[0, 1], N * CL[0, 1], np.abs(C - CL).max() / np.abs(CL).max()))
@@ -205,7 +212,7 @@ def main():
         if j == 0:
             ax.plot([], [], color=K.ORANGE, lw=1.0, label="Gillespie, $\\log_{10}p = 0, 1, 2$")
             ax.legend(fontsize=8, loc="upper left")
-    cax = fig.add_axes([0.92, 0.555, 0.010, 0.30])
+    cax = fig.add_axes([0.92, 0.555, 0.010, 0.30], label="<colorbar>")
     cb = fig.colorbar(im, cax=cax); cb.set_label("$\\log_{10} p(E, I)$ (FEM)", fontsize=10)
 
     # marginals of Sigma (log scale) and Delta

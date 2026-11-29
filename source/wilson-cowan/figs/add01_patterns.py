@@ -119,7 +119,7 @@ def headfilter():
     uV = 1e6 * 1e-3      # density 1 nA m / mm^2 = 1e-3 A m / m^2  -> potentials in uV
     fig = plt.figure(figsize=(13.6, 7.4))
     gs = fig.add_gridspec(2, 4, width_ratios=[1, 1, 1, 1.25], hspace=0.38, wspace=0.62)
-    titles = dict(wave="ch21 weak-pulse wave", stripes="ch10 stripes (5.8 mm)", disc="synchronous patch, 6 cm²")
+    titles = dict(wave="ch21 weak-pulse wave", stripes="ch10 stripes (5.8 mm)", disc="sync. patch, 6 cm²")
     for j, k in enumerate(("wave", "stripes", "disc")):
         xy, mm, dA, ax1, img, extra = S[k]
         ax = fig.add_subplot(gs[0, j])

@@ -24,7 +24,8 @@ from scipy.interpolate import RegularGridInterpolator
 import figkit as K
 import blendrun as BR
 
-S, H, NSHEET = 22.0, 1.25, 3          # plane scale, height per period, sheets drawn
+S, H, NSHEET = 22.0, 1.6, 2           # plane scale, height per period, turns of the screw drawn
+DRIB = 0.40                           # ribbon half-width, in periods of phase, about the lifted cycle
 R0, RMAX = 0.014, 0.19                # excluded disc round the focus, outer radius (data units)
 OUT = K.DATA / "blender"
 wrap = lambda x: (x + 0.5) % 1 - 0.5
@@ -87,6 +88,43 @@ def lift(E, I, th):
     key = np.round(np.c_[V[:, :2] * 1e6, P * 1e5]).astype(np.int64)
     _, idx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
     return V[idx], inv.ravel()[F], P[idx], bad.sum()
+
+
+def ribbon(d, eq, ph, nr=280, nphi=480):
+    """The screw surface near the cycle. On a polar grid round the focus the phase is unwrapped along each ray,
+    starting from the cycle, and the cycle's own phase is unwrapped along the polar angle; points whose lifted phase
+    is within DRIB periods of the cycle's are kept. Returns E, I, lifted phase (nr, nphi+1; last column = first
+    column one turn on), the keep mask, the cycle's lifted phase per column and the climb per turn (+-1)."""
+    X = d["X"]
+    ang_c = np.arctan2(X[:, 1] - eq[1], X[:, 0] - eq[0]); rad_c = np.hypot(X[:, 0] - eq[0], X[:, 1] - eq[1])
+    o = np.argsort(ang_c)
+    phi = np.linspace(-np.pi, np.pi, nphi, endpoint=False)
+    rc = np.interp(phi, ang_c[o], rad_c[o], period=2 * np.pi)
+    E, I = polar_grid(d, eq, nr=nr, nphi=nphi)          # polar_grid uses phi in [0, 2 pi): rebuild for this phi
+    u = np.c_[np.cos(phi), np.sin(phi)]
+    lo, hi = d["xs"][0] + 1e-9, d["xs"][-1] - 1e-9
+    rmax = np.full(nphi, RMAX)
+    for k in range(2):
+        with np.errstate(divide="ignore"):
+            t1 = np.where(u[:, k] < 0, (lo - eq[k]) / u[:, k], np.inf)
+            t2 = np.where(u[:, k] > 0, (hi - eq[k]) / u[:, k], np.inf)
+        rmax = np.minimum(rmax, np.minimum(t1, t2))
+    r = R0 + (rmax[None, :] - R0) * np.linspace(0, 1, nr)[:, None]
+    E = eq[0] + r * u[None, :, 0]; I = eq[1] + r * u[None, :, 1]
+    th = ph(E.ravel(), I.ravel()).reshape(E.shape)
+    thc = ph(eq[0] + rc * u[:, 0], eq[1] + rc * u[:, 1])
+    base = thc[0] + np.r_[0, np.cumsum(wrap(np.diff(thc)))]
+    turn = base[-1] + wrap(thc[0] - thc[-1]) - base[0]        # +-1: phase gained over one turn of the angle
+    L = np.empty_like(th)
+    for j in range(nphi):
+        ic = int(np.argmin(abs(r[:, j] - rc[j])))
+        col = th[ic, j] + np.r_[0, np.cumsum(wrap(np.diff(th[:, j])))]
+        col -= col[ic] - th[ic, j]
+        col += np.round(base[j] - th[ic, j])
+        L[:, j] = col
+    E = np.c_[E, E[:, :1]]; I = np.c_[I, I[:, :1]]; L = np.c_[L, L[:, :1] + turn]; base = np.r_[base, base[0] + turn]
+    keep = np.abs(L - base[None, :]) <= DRIB
+    return E, I, L, keep, base, turn
 
 
 def to_world(E, I, z, eq):
@@ -167,48 +205,69 @@ def build(chk_only=False):
     chk = checks(d, eq, ph)
     if chk_only:
         return chk
-    E, I = polar_grid(d, eq)
-    thp = ph(E.ravel(), I.ravel()).reshape(E.shape)
-    V, F, P, nbad = lift(E, I, thp)
-    print(f"surface: {len(V)} vertices, {len(F)} quads; quads dropped as ambiguous (|jump| > 0.45): {nbad}")
-    W = to_world(V[:, 0], V[:, 1], V[:, 2], eq)
-    cols = BR.cmap_lin(K.CYCLIC, P % 1)
-    A = dict(sv=W, sf=F, sc=cols)
-    # isochrons as horizontal slices: the 8 curves at heights (c + n) H, n = 0..NSHEET-1
+    E, I, Lf, keep, base, turn = ribbon(d, eq, ph)
+    print(f"ribbon: phase gained per turn of the polar angle = {turn:+.0f}")
+    zsgn = np.sign(turn)                       # draw the screw climbing upwards
+    Z0 = (-base.min() if zsgn > 0 else base.max()) + DRIB + 0.15
+    zf = lambda L: (zsgn * L + Z0)             # height in periods
+    nr, nc = Lf.shape
+    Vs, Fs, Ps = [], [], []
+    i, j = np.meshgrid(np.arange(nr - 1), np.arange(nc - 1), indexing="ij")
+    q = np.stack([i * nc + j, i * nc + j + 1, (i + 1) * nc + j + 1, (i + 1) * nc + j], -1).reshape(-1, 4)
+    q = q[keep.ravel()[q].all(1)]
+    for k in range(NSHEET):
+        Lk = Lf + k * turn
+        Vs.append(to_world(E.ravel(), I.ravel(), zf(Lk).ravel() * H, eq)); Ps.append(Lk.ravel())
+        Fs.append(q + k * nr * nc)
+    A = dict(sv=np.vstack(Vs), sf=np.vstack(Fs), sc=BR.cmap_lin(K.CYCLIC, np.concatenate(Ps) % 1))
+    print(f"surface: {len(A['sv'])} vertices, {len(A['sf'])} quads")
+    # isochrons = horizontal slices of the ribbon: contours of the lifted phase at c + k
     tubes = []
-    for c, segs in chk["curves"].items():
-        for n in range(NSHEET):
-            for k, sg in enumerate(segs):
-                r = np.hypot(sg[:, 0] - eq[0], sg[:, 1] - eq[1])
-                sg = sg[(r > R0 * 1.6) & (r < RMAX)]
+    fig_, ax_ = plt.subplots()
+    Lm = np.where(keep, Lf, np.nan)
+    for k in range(NSHEET):
+        Lk = Lm + k * turn
+        levs = np.arange(np.floor(np.nanmin(Lk) * 4), np.ceil(np.nanmax(Lk) * 4) + 1) / 4
+        cs = ax_.contour(E, I, Lk, levels=levs)
+        for lev, segs in zip(cs.levels, cs.allsegs):
+            for m_, sg in enumerate(segs):
                 if len(sg) < 3:
                     continue
-                key = f"iso_{int(c * 8)}_{n}_{k}"
-                A[key] = to_world(sg[:, 0], sg[:, 1], np.full(len(sg), (c + n) * H + 0.012), eq)
-                tubes.append(dict(name=key, pts=key, radius=0.022, mat=f"iso{int(c * 8)}"))
+                key = f"iso_{k}_{lev:.3f}_{m_}"
+                A[key] = to_world(sg[:, 0], sg[:, 1], np.full(len(sg), zf(lev) * H + 0.015), eq)
+                tubes.append(dict(name=key, pts=key, radius=0.04, mat=f"iso{int(round((lev % 1) * 8)) % 8}"))
+    plt.close(fig_)
     # the lifted limit cycle: a helix climbing one period per turn (two turns shown, from z = 0.5 H)
     X = d["X"]; n = len(X)
     j = np.arange(2 * n + 1)
-    hel = to_world(X[j % n, 0], X[j % n, 1], (j / n + 0.0) * H + 0.02, eq)
+    thX = ph(X[:, 0], X[:, 1])
+    Lx = thX[0] + np.r_[0, np.cumsum(wrap(np.diff(thX[j % n])))]       # lifted phase along two turns
+    # put it on the ribbon: match the ribbon's lift at the first cycle point
+    k0 = int(np.argmin(np.hypot(E - X[0, 0], I - X[0, 1])))
+    Lx += np.round(Lf.ravel()[k0] - Lx[0])
+    lo_, hi_ = min(base.min(), base.max() + (NSHEET - 1) * turn), max(base.min(), base.max() + (NSHEET - 1) * turn)
+    on = (Lx >= lo_) & (Lx <= hi_)                                          # the part of the helix lying on the ribbon
+    j = j[on]; Lx = Lx[on]
+    hel = to_world(X[j % n, 0], X[j % n, 1], zf(Lx) * H + 0.03, eq)
     A["helix"] = hel
-    A["axis"] = np.array([[0, 0, -0.35], [0, 0, NSHEET * H + 0.5]])
+    A["axis"] = np.array([[0, 0, -0.35], [0, 0, (NSHEET + 1) * H + 0.5]])
     flo = to_world(X[:, 0], X[:, 1], np.full(n, -0.33), eq)
     A["cycfloor"] = np.r_[flo, flo[:1]]
     tex = str(BR.SCRATCH / "ch07_floor.png")
     floor_texture(d, tex)
     x0, y0 = (d["xs"][0] - eq[0]) * S, (d["ys"][0] - eq[1]) * S
     x1, y1 = (d["xs"][-1] - eq[0]) * S, (d["ys"][-1] - eq[1]) * S
-    A["lab"] = np.array([[(x0 + x1) / 2, y0 - 0.8, -0.35], [x0 - 0.8, (y0 + y1) / 2, -0.35], [0, 0, NSHEET * H + 0.55],
-                         [hel[int(1.62 * n), 0], hel[int(1.62 * n), 1], hel[int(1.62 * n), 2]]])
-    A["zt"] = np.array([[x0, y1, k * H] for k in range(NSHEET + 1)])
+    A["lab"] = np.array([[(x0 + x1) / 2, y0 - 0.8, -0.35], [x0 - 0.8, (y0 + y1) / 2, -0.35], [0, 0, (NSHEET + 1) * H + 0.55],
+                         [hel[int(0.62 * len(hel)), 0], hel[int(0.62 * len(hel)), 1], hel[int(0.62 * len(hel)), 2]]])
+    A["zt"] = np.array([[x0, y1, k * H] for k in range(NSHEET + 2)])
     mats = {f"iso{k}": dict(color="#%02x%02x%02x" % tuple(int(255 * v) for v in K.PHASE_CMAP(k / 8)[:3]), rough=0.4)
             for k in range(8)}
     mats.update(surf=dict(vcol=True, rough=0.5), helix=dict(color="#111111", rough=0.3),
                 axis=dict(color="#59626d", rough=0.5), zax=dict(color="#59626d", rough=0.6))
-    A["zaxis"] = np.array([[x0, y1, -0.33], [x0, y1, NSHEET * H]])
+    A["zaxis"] = np.array([[x0, y1, -0.33], [x0, y1, (NSHEET + 1) * H]])
     spec = dict(
-        render=dict(w=1500, h=1300, samples=80),
-        camera=dict(loc=[-11.0, -14.0, 11.5], target=[-0.6, 0.2, 1.4], lens=50),
+        render=dict(w=1250, h=1100, samples=16),
+        camera=dict(loc=[-10.0, -14.5, 8.5], target=[-0.3, 0.3, 2.3], lens=46),
         sun=[dict(rot=[35, 5, -40], strength=2.4, angle=10)],
         area=[dict(loc=[8, -6, 12], target=[0, 0, 1], power=700, size=10)],
         floor=-0.36,
@@ -243,10 +302,10 @@ def compose(img, anc, chk, dark=False):
     ax.text(a, b, "$E$", color=ink, fontsize=13, ha="center")
     ax.text(c, e, "$I$", color=ink, fontsize=13, ha="center")
     ax.text(g, h - 10, "unstable focus:\nthe phaseless axis", color=ink, fontsize=10.5, ha="center", va="bottom")
-    ax.annotate("limit cycle, lifted:\none period per turn", xy=(hx, hy), xytext=(hx + 170, hy - 120), color=ink, fontsize=10.5,
+    ax.annotate("limit cycle, lifted:\none period per turn", xy=(hx, hy), xytext=(hx + 190, hy + 40), color=ink, fontsize=10.5,
                 arrowprops=dict(arrowstyle="-", color=ink, lw=0.8))
     for k, (zx, zy) in enumerate(anc["zt"] - off):
-        ax.text(zx - 14, zy, f"$\\vartheta = {k}$" if k else "$\\vartheta = 0$", color=ink, fontsize=9.5, ha="right", va="center")
+        ax.text(zx - 14, zy, f"{k}" + (" period" if k == 1 else (" periods" if k else "")), color=ink, fontsize=9.5, ha="right", va="center")
     if not dark:
         ax.set_title("the phase as a height: a screw surface round the focus")
         ax2 = axs[1]

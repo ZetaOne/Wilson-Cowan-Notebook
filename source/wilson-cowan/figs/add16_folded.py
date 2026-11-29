@@ -83,40 +83,46 @@ def compute():
             Ke, Me, xe, Ve, mue, Xe = k_, m_, x_, V_, mu_, X_
     out.update(e_h=np.array(list(stair)), **{f"e_mu_{i}": v[0] for i, v in enumerate(stair.values())},
                e_area=np.array([v[1] for v in stair.values()]))
-    # patterns: same gain rule (1.3 x the surface's own gamma_c), raised threshold (spots), same seed on each sheet
-    for tag, (k_, m_, x_, V_, mu_) in {"egg": (Ke, Me, xe, Ve, mue), "cor": (Km, Mm, xyz, V, mu),
-                                         "flat": (k0, mm0, None, None, mu0)}.items():
-        if tag == "flat":
-            msh = F.lifted_mesh(L, L, hmesh, lambda x, y: 0 * x)
-            k_, m_, x_, V_ = F.assemble(msh)
-            mu_, _ = F.eigs(k_, m_, 160)
-        gc = 1 / what(mu_).max()
-        W = F.mexican_hat(k_, m_, N=10)
-        t0 = time.time()
-        u, _, _ = F.grow(W, len(x_), 1.3 * gc, bias=0.25, T=150.0, dt=0.2, seed=5)
-        print(f"  pattern on {tag}: gamma_c(FEM) = {gc:.5f}  [{time.time() - t0:.0f} s]")
-        out[f"p_{tag}_xyz"] = x_.astype(np.float32); out[f"p_{tag}_tri"] = V_.dofmap.list.copy().astype(np.int32)
-        out[f"p_{tag}_u"] = u.astype(np.float32); out[f"p_{tag}_gc"] = gc
-        if tag == "egg":
-            # where do the spots sit?  correlate activity with height (crests/troughs) and with Gaussian curvature
-            x, y = x_[:, 0], x_[:, 1]
-            kx = 2 * np.pi / LAM
-            zx = H_MAIN * kx * np.cos(kx * x) * np.sin(kx * y); zy = H_MAIN * kx * np.sin(kx * x) * np.cos(kx * y)
-            zxx = -H_MAIN * kx ** 2 * np.sin(kx * x) * np.sin(kx * y); zyy = zxx
-            zxy = H_MAIN * kx ** 2 * np.cos(kx * x) * np.cos(kx * y)
-            Kg = (zxx * zyy - zxy ** 2) / (1 + zx ** 2 + zy ** 2) ** 2
-            act = (u > 0).astype(float)
-            out["p_egg_Kg"] = Kg.astype(np.float32)
-            print(f"  egg-crate: corr(active, Gaussian curvature) = {np.corrcoef(act, Kg)[0, 1]:+.3f};"
-                  f" fraction of active area at K>0: {np.sum(m_ @ (act * (Kg > 0))) / np.sum(m_ @ act):.3f}"
-                  f" (sheet: {np.sum(m_ @ (Kg > 0).astype(float)) / m_.sum():.3f})")
     K.savedata("ch10_folded", **out)
+
+
+def pattern(tag, hmesh=0.25):
+    """Spots grown from noise on one sheet (gain 1.3 x the sheet's own FEM gamma_c, threshold raised by 0.25)."""
+    import add02_femlib as F
+    surf = {"egg": eggcrate(H_MAIN), "cor": corrugated(H_MAIN), "flat": lambda x, y: 0 * x}[tag]
+    k_, m_, x_, V_ = F.assemble(F.lifted_mesh(L, L, hmesh, surf))
+    mu_, _ = F.eigs(k_, m_, 160)
+    out = {}
+    gc = 1 / what(mu_).max()
+    W = F.mexican_hat(k_, m_, N=10)
+    t0 = time.time()
+    u, _, _ = F.grow(W, len(x_), 1.3 * gc, bias=0.25, T=150.0, dt=0.2, seed=5)
+    print(f"  pattern on {tag}: gamma_c(FEM) = {gc:.5f}  [{time.time() - t0:.0f} s]")
+    out[f"p_{tag}_xyz"] = x_.astype(np.float32); out[f"p_{tag}_tri"] = V_.dofmap.list.copy().astype(np.int32)
+    out[f"p_{tag}_u"] = u.astype(np.float32); out[f"p_{tag}_gc"] = gc
+    if tag == "egg":
+        # where do the spots sit?  correlate activity with height (crests/troughs) and with Gaussian curvature
+        x, y = x_[:, 0], x_[:, 1]
+        kx = 2 * np.pi / LAM
+        zx = H_MAIN * kx * np.cos(kx * x) * np.sin(kx * y); zy = H_MAIN * kx * np.sin(kx * x) * np.cos(kx * y)
+        zxx = -H_MAIN * kx ** 2 * np.sin(kx * x) * np.sin(kx * y); zyy = zxx
+        zxy = H_MAIN * kx ** 2 * np.cos(kx * x) * np.cos(kx * y)
+        Kg = (zxx * zyy - zxy ** 2) / (1 + zx ** 2 + zy ** 2) ** 2
+        act = (u > 0).astype(float)
+        out["p_egg_Kg"] = Kg.astype(np.float32)
+        print(f"  egg-crate: corr(active, Gaussian curvature) = {np.corrcoef(act, Kg)[0, 1]:+.3f};"
+              f" fraction of active area at K>0: {np.sum(m_ @ (act * (Kg > 0))) / np.sum(m_ @ act):.3f}"
+              f" (sheet: {np.sum(m_ @ (Kg > 0).astype(float)) / m_.sum():.3f})")
+    K.savedata(f"ch10_folded_{tag}", **out)
+
 
 
 def blender():
     import matplotlib
     RENDER_DIR.mkdir(parents=True, exist_ok=True)
     d = K.loaddata("ch10_folded")
+    for t in ("egg", "cor", "flat"):
+        d.update(K.loaddata(f"ch10_folded_{t}"))
     cm = matplotlib.colormaps["RdBu_r"]
     for tag in ("egg", "cor", "flat"):
         xyz = d[f"p_{tag}_xyz"].copy()
@@ -136,6 +142,8 @@ def blender():
 
 def figs():
     d = K.loaddata("ch10_folded")
+    for t in ("egg", "cor", "flat"):
+        d.update(K.loaddata(f"ch10_folded_{t}"))
     fig = plt.figure(figsize=(13.8, 7.4))
     gs = fig.add_gridspec(2, 3, height_ratios=[1, 1.15], hspace=0.3, wspace=0.28)
     ax = fig.add_subplot(gs[0, 0])
@@ -171,5 +179,6 @@ def figs():
 
 
 if __name__ == "__main__":
-    for w in sys.argv[1:] or ["compute", "blender", "figs"]:
-        globals()[w]()
+    for w in sys.argv[1:] or ["compute", "pattern:egg", "pattern:cor", "pattern:flat", "blender", "figs"]:
+        name, *arg = w.split(":")
+        globals()[name](*arg)

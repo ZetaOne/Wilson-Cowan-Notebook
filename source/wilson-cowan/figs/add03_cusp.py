@@ -169,7 +169,7 @@ def build():
               "a": world(IMIN, WMAX, 1.1)}
     A["lab"] = np.array([labels["I"], labels["w"], labels["a"]])
     spec = dict(
-        render=dict(w=1250, h=900, samples=28),
+        render=dict(w=1250, h=900, samples=16),
         camera=dict(loc=[-8.0, -13.0, 11.0], target=[0.2, 0.3, 0.6], lens=46),
         sun=[dict(rot=[38, 8, -35], strength=2.6, angle=10)],
         area=[dict(loc=[6, -8, 10], target=[0, 0, 0], power=900, size=10)],

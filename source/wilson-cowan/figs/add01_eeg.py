@@ -156,7 +156,9 @@ def plot():
             ax.annotate("", xy=(1.6, 0), xytext=(-1.6, 0), arrowprops=dict(arrowstyle="-|>", color=K.INK, lw=1.4))
         ax.set_xlabel("distance along the scalp (cm)"); ax.set_ylabel("(cm)")
         ax.set_title(f"{lab}, scalp potential")
-        cb = plt.colorbar(im, ax=ax, fraction=0.045, pad=0.03); cb.set_label("µV per nA·m")
+        cb = plt.colorbar(im, ax=ax, fraction=0.045, pad=0.03)
+        if name == "rad":
+            cb.set_label("µV per nA·m")
         print(f"map {name}: peak |V| = {v:.4f} uV per nA m; positive peak at "
               f"{np.unravel_index(np.nanargmax(V), V.shape)}")
     # meridian check
