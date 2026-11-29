@@ -58,7 +58,13 @@ plt.rcParams.update({
 
 def panel_labels(fig):
     """(a), (b), ... at the top left of every data axes of a multi-panel figure."""
-    axs = [a for a in fig.axes if a.get_label() != "<colorbar>" and a.get_visible()]
+    axs, seen = [], []
+    for a in fig.axes:                              # a twin axes (twinx/twiny) shares its panel: label it once
+        if a.get_label() == "<colorbar>" or not a.get_visible():
+            continue
+        p = tuple(round(v, 4) for v in a.get_position().bounds)
+        if p not in seen:
+            seen.append(p); axs.append(a)
     for a in axs:                                   # sentence case for panel titles
         t = a.get_title()
         if t and t[0].islower():

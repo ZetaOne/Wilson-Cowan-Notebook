@@ -134,7 +134,7 @@ def energy():
     xe = np.linspace(0.3, 5.4, 161); xi_ = np.linspace(0.0, 5.3, 161)
     XE, XI = np.meshgrid(xe, xi_)
     Lg = Lsym(XE, XI)
-    SX2, SZ2 = 0.75, 1.2
+    SX2, SZ2 = 0.75, 0.45
     c0 = np.array([2.85, 2.65])
     V, F, C = surface_mesh((XE - c0[0]) * SX2, (XI - c0[1]) * SX2, (Lg - Lg.min()) * SZ2, plt.get_cmap("Blues_r"), 0, (Lg.max() - Lg.min()) * SZ2)
     cyc = np.c_[(ue[i0:i1 + 1] - c0[0]) * SX2, (ui[i0:i1 + 1] - c0[1]) * SX2, (Lc - Lg.min()) * SZ2 + 0.05]
@@ -218,8 +218,10 @@ def quasi():
     for j, x in enumerate(r):
         pz = np.interp(x, a, Phi) * SZ + 0.03
         A[f"r{j}"] = np.c_[np.full(2, (x - 0.3) * SA), [(0 - 200) * ST, (400 - 200) * ST], np.full(2, pz)]
-    A["lab"] = np.array([[(r[0] - 0.3) * SA, -200 * ST - 0.4, 0], [(r[1] - 0.3) * SA, -200 * ST - 0.4, np.interp(r[1], a, Phi) * SZ],
-                         [(r[2] - 0.3) * SA, -200 * ST - 0.4, 0], [(amax - 0.3) * SA + 0.3, 0, 0], [(0.0 - 0.3) * SA, 200 * ST + 0.3, 0]])
+    pz = lambda x: float(np.interp(x, a, Phi)) * SZ
+    A["lab"] = np.array([[(r[0] - 0.3) * SA, -200 * ST, pz(r[0])], [(r[1] - 0.3) * SA, -200 * ST, pz(r[1]) + 0.5],
+                         [(r[2] - 0.3) * SA, -200 * ST, pz(r[2])], [(amax - 0.3) * SA + 0.2, -200 * ST, pz(amax)],
+                         [(0.0 - 0.3) * SA - 0.2, 0, pz(0.0)]])
     spec = dict(render=dict(w=1400, h=900, samples=28), camera=dict(loc=[-3.0, -12.5, 7.5], target=[0.2, 0.6, 0.5], lens=42),
                 floor=-0.05, materials=dict(surf=dict(vcol=True, rough=0.45), tr=dict(color=K.ACC2, rough=0.35),
                                             well=dict(color=K.ACC, rough=0.4), ridge=dict(color="#555555", rough=0.4),
@@ -238,11 +240,12 @@ def quasi():
         fig.patch.set_facecolor(bg)
         compose_img(ax, img, box, bg)
         L = anc["lab"] - off
-        ax.text(*L[0] + [0, 30], "low state", color=ink, fontsize=10.5, ha="center", va="top")
-        ax.text(*L[1] + [0, 30], "ridge (saddle)", color=ink, fontsize=10.5, ha="center", va="top")
-        ax.text(*L[2] + [0, 30], "high state", color=ink, fontsize=10.5, ha="center", va="top")
-        ax.text(*L[3], "fraction active $a$", color=ink, fontsize=11, ha="left", va="center")
-        ax.text(*L[4], "time $t$ (0 to 400)", color=ink, fontsize=11, ha="center", va="bottom")
+        bb = dict(boxstyle="round,pad=0.2", fc=bg, ec="none", alpha=0.8)
+        ax.text(*L[0] + [0, 18], "low state", color=ink, fontsize=10.5, ha="center", va="top", bbox=bb)
+        ax.text(*L[1], "ridge (saddle)", color=ink, fontsize=10.5, ha="center", va="bottom", bbox=bb)
+        ax.text(*L[2] + [0, 18], "high state", color=ink, fontsize=10.5, ha="center", va="top", bbox=bb)
+        ax.text(*L[3], "fraction active $a$", color=ink, fontsize=11, ha="left", va="center", bbox=bb)
+        ax.text(*L[4], "time $t$ (0 to 400,\nfront to back)", color=ink, fontsize=11, ha="right", va="center", bbox=bb)
         return fig
     fig = comp(False)
     fig.axes[0].set_title("the quasi-potential $\\Phi(a)$ stretched along time, with the $N = 40$ Langevin path (XPP)")

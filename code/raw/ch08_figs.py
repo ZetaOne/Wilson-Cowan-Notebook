@@ -132,7 +132,7 @@ def fig5():
     ax.plot(P[up], E[up], color=K.ACC2, lw=1.6, alpha=0.85, label="slow ramp up")
     ax.plot(P[dn], E[dn], color=K.BLUE, lw=1.6, alpha=0.85, label="slow ramp down")
     for e, p in folds:
-        ax.annotate(f"fold $P={p:.2f}$", (p, e), (p + (0.08 if p > 0 else -0.05), e + (0.12 if p > 0 else -0.1)),
+        ax.annotate(f"fold $P={p:.2f}$", (p, e), (p + (0.12 if p > 0 else -0.05), e + (0.2 if p > 0 else -0.1)),
                     fontsize=9.5, color=K.BLUE, ha="left" if p > 0 else "right",
                     arrowprops=dict(arrowstyle="-", color=K.BLUE))
     ax.legend(fontsize=8.5, loc="lower right")

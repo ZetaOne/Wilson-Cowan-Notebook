@@ -990,7 +990,7 @@ def figs():
     ax.scatter([], [], s=9, c=K.BLUE, label=&quot;$m = 0$: horizontal stripes (funnel)&quot;)
     ax.scatter([], [], s=9, c=K.INK, label=&quot;both nonzero: checkerboard&quot;)
     ax.set_xlabel(&quot;$\\sqrt{\\mu_{mn}}$&quot;); ax.set_ylabel(&quot;$\\hat w(\\mu_{mn})$&quot;)
-    ax.set_ylim(-0.6, 2.25); ax.legend(fontsize=8, loc=&quot;upper right&quot;, handletextpad=0.2)
+    ax.set_ylim(-0.6, 3.1); ax.legend(fontsize=8, loc=&quot;upper right&quot;, handletextpad=0.2)
     ax.set_title(&quot;only a discrete set of modes fits&quot;)
     # (c) pattern on the rectangle and (d) seen
     tri = mtri.Triangulation(d[&quot;r_xyz&quot;][:, 0], d[&quot;r_xyz&quot;][:, 1], d[&quot;r_tri&quot;])
