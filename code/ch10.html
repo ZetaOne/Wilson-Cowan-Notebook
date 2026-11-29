@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch10.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch10">Read chapter</a>
 <a class="btn ghost" href="raw/ch10.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch10.py &middot; 131 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch10.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch10.py &middot; 221 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch10.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -741,7 +741,97 @@ footer a { color: var(--fg) }
 128
 129
 130
-131</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 10: Patterns and hallucinations.&quot;&quot;&quot;
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184
+185
+186
+187
+188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214
+215
+216
+217
+218
+219
+220
+221</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 10: Patterns and hallucinations.&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -767,9 +857,12 @@ class Deck10(GeoDeck):
         self.dispersion()
         self.ring()
         self.sheets()
+        self.add_sphere()
+        self.add_folded()
         self.logmap()
         self.show_figure(&quot;ch10_logpolar&quot;, &quot;Stripes and spots in cortex, seen as form constants&quot;,
                          &quot;Vertical stripes: tunnel. Horizontal: funnel. Oblique: spiral. Hexagons: a lattice of blobs.&quot;)
+        self.add_bounded()
         self.recap([&quot;Linearise a field: each wave $e^{ikx}$ grows at $\\lambda(k) = -1 + \\gamma\\hat w(k)$&quot;,
                     &quot;Mexican hat: $\\hat w$ peaks at $k_c &gt; 0$; raising gain destabilises a pattern first&quot;,
                     &quot;2-D: stripes (symmetric gain) or hexagons (asymmetric)&quot;,
@@ -872,6 +965,93 @@ class Deck10(GeoDeck):
         self.wait(HOLD)
         self.next_slide(&quot;spiral&quot;)
         self.clear()
+
+    def add_sphere(self):
+        &quot;&quot;&quot;Item 2: on a sphere only a ladder of wavenumbers fits; a pattern grows on a turning sphere.&quot;&quot;&quot;
+        h = heading(&quot;On a sphere only a ladder of wavelengths fits&quot;)
+        ax = plane((0, 2.5, 0.5), (-1.5, 0.5, 0.5), width=7.4, height=4.4, at=pt(-2.3, -0.4), xlabel=&quot;k&quot;, ylabel=&quot;\\lambda&quot;)
+        k = np.linspace(0, 2.5, 400)
+        gc = 1 / what(k).max()
+        flat = curve(ax, np.column_stack([k, -1 + gc * what(k)]), color=MUTED, width=3)
+        zero = m.DashedLine(ax.c2p(0, 0), ax.c2p(2.5, 0), color=MUTED, stroke_width=2)
+        self.play(m.FadeIn(h), m.Create(ax), m.Create(flat), m.Create(zero), run_time=1.2)
+        t0 = prose(&quot;flat sheet: every $k$ is allowed&quot;, font_size=24, color=MUTED, width=4.6).move_to(pt(4.3, 1.9))
+        self.play(m.FadeIn(t0))
+        self.next_slide(&quot;flat curve&quot;)
+        R = 5.0
+        ls = np.arange(0, 13)
+        kl = np.sqrt(ls * (ls + 1)) / R
+        gR = 1 / what(kl).max()
+        lc = int(np.argmax(what(kl)))
+        dots = m.VGroup(*[dot(ax, (kk, -1 + gR * what(kk)), color=MAGENTA if l == lc else TEAL, r=0.085)
+                          for l, kk in zip(ls, kl) if kk &lt;= 2.5])
+        t1 = prose(&quot;sphere of radius $R = 5$:\n$k^2 \\to \\ell(\\ell+1)/R^2$, $\\ell = 0, 1, 2, \\dots$\nrung $\\ell$ holds $2\\ell+1$ patterns $Y_\\ell^m$&quot;,
+                   font_size=24, width=4.8).move_to(pt(4.3, 0.4))
+        self.play(m.LaggedStart(*[m.FadeIn(d_, scale=0.5) for d_ in dots], lag_ratio=0.15), m.FadeIn(t1), run_time=2.0)
+        t2 = prose(f&quot;$\\ell = {lc}$ goes first, at $\\gamma_c = {gR:.4f}$\n(flat sheet: ${gc:.4f}$)&quot;, font_size=24, color=YELLOW, width=4.8).move_to(pt(4.3, -1.5))
+        self.play(m.FadeIn(t2))
+        self.wait(HOLD)
+        self.next_slide(&quot;sphere ladder&quot;)
+        self.clear()
+
+        # a pattern growing on a turning sphere (orthographic view of the FEM field on a lat-long grid)
+        import matplotlib
+        d = data(&quot;ch10_sphere_patterns&quot;)
+        G, T = d[&quot;R5_b25__grid&quot;], d[&quot;R5_b25__grid_t&quot;]
+        s = np.abs(G[-1]).max()
+        cm = matplotlib.colormaps[&quot;RdBu_r&quot;]
+        n = 300
+        xs = np.linspace(-1, 1, n)
+        X, Y = np.meshgrid(xs, -xs)
+        inside = X ** 2 + Y ** 2 &lt; 1
+        Z = np.sqrt(np.clip(1 - X ** 2 - Y ** 2, 0, 1))
+        el = np.radians(20)
+        shade = np.clip(0.35 + 0.65 * (-0.4 * X + 0.5 * Y + 0.77 * Z), 0.25, 1)[..., None]
+
+        def frame(i, rot):
+            # view coords (X right, Y up, Z to viewer) -&gt; world: tilt about X by el, then spin about the pole by rot
+            yv = Y * np.cos(el) + Z * np.sin(el)
+            zv = -Y * np.sin(el) + Z * np.cos(el)
+            wx, wy, wz = zv * np.cos(rot) - X * np.sin(rot), zv * np.sin(rot) + X * np.cos(rot), yv
+            th = np.arccos(np.clip(wz, -1, 1)); ph = np.arctan2(wy, wx)
+            a = G[int(i)]
+            vals = a[np.clip((th / np.pi * (a.shape[0] - 1)).round().astype(int), 0, a.shape[0] - 1),
+                     np.clip(((ph + np.pi) / (2 * np.pi) * (a.shape[1] - 1)).round().astype(int), 0, a.shape[1] - 1)]
+            rgba = cm(np.clip(0.5 + 0.5 * vals / s, 0, 1))
+            rgba[..., :3] *= shade
+            rgba[..., 3] = inside
+            im = m.ImageMobject((rgba * 255).astype(np.uint8))
+            im.scale_to_fit_height(5.4)
+            return im.move_to(pt(-2.4, -0.45))
+
+        h = heading(&quot;Noise grows into spots on a sphere ($R = 5$, threshold raised)&quot;)
+        kk = m.ValueTracker(0)
+        sph = m.always_redraw(lambda: frame(kk.get_value(), 0.9 * kk.get_value() / (len(T) - 1) * 2 * np.pi))
+        lab = m.always_redraw(lambda: prose(f&quot;$t = {T[int(kk.get_value())]:.0f}$&quot;, font_size=30).move_to(pt(-2.4, 2.45)))
+        self.play(m.FadeIn(h), run_time=0.6)
+        self.add(sph, lab)
+        self.next_slide(&quot;sphere start&quot;)
+        self.play(kk.animate.set_value(len(T) - 1), run_time=9, rate_func=m.linear)
+        dom = int(d[&quot;R5_b25__dom&quot;])
+        msg = prose(f&quot;FEniCSx on a gmsh sphere; the book&#x27;s\nMexican hat applied as heat flow\nalong the surface.\n\n&quot;
+                    f&quot;Final pattern: degree $\\ell = {dom}$,\nthe rung predicted to go first.\n\n&quot;
+                    f&quot;Which of its $2\\ell+1$ patterns\nwins is up to the nonlinearity.&quot;, font_size=24, width=5.2).move_to(pt(3.9, -0.3))
+        self.play(m.FadeIn(msg))
+        self.wait(HOLD)
+        self.next_slide(&quot;sphere pattern&quot;)
+        self.clear()
+        self.show_figure(&quot;ch10_sphere_patterns&quot;, &quot;Patterns on spheres of radius 5 and 10 (Blender renders)&quot;,
+                         &quot;Gain $1.3\\,\\gamma_c$ (threshold raised: slope $1.14\\,\\gamma_c$ at rest). Bars: share of the pattern&#x27;s power in each degree $\\ell$; magenta: the predicted $\\ell_c$.&quot;)
+
+    def add_folded(self):
+        &quot;&quot;&quot;Item 16: folded sheets (synthetic).&quot;&quot;&quot;
+        self.show_figure(&quot;ch10_folded&quot;, &quot;Folded sheets: only intrinsic geometry matters&quot;,
+                         &quot;Corrugated (developable): the spectrum of the unrolled sheet. Egg-crate (curved two ways): more area, denser ladder; Weyl&#x27;s law holds.&quot;)
+
+    def add_bounded(self):
+        &quot;&quot;&quot;Item 10: a bounded V1 with no-flux edges.&quot;&quot;&quot;
+        self.show_figure(&quot;ch10_bounded&quot;, &quot;A bounded V1: only modes that fit the domain&quot;,
+                         &quot;Rectangle: modes $\\cos(m\\pi x_1/L_1)\\cos(n\\pi x_2/L_2)$; FEM matches exactly. Bottom: a V1 outline from $w = S\\log(z + a)$.&quot;)
 </code></pre></div></div>
 </div>
 </main>

@@ -14,13 +14,16 @@ class Deck21(GeoDeck):
 
     def construct(self):
         self.title_card()
+        self.add_standing()
         self.waves()
         self.show_figure("ch21_waves", "Weak pulse: a travelling, decaying wave. Strong pulse: local",
                          "1-D Wilson–Cowan field with delays and a high inhibitory threshold: decay length about 1 mm, speed about 0.22 m/s.")
+        self.add_wavepde()
         self.corr_steps()
         self.xi()
         self.show_figure("ch21_correlations", "Correlations reach further near marginal stability",
                          "Noisy linear field: simulation and theory for $G = 0.95$ (rest) and $G = 0.6$ (driven).")
+        self.add_corr2d()
         self.recap(["Resting spectra and avalanches: intrinsic noise around a weakly stable, balanced state",
                     "Delayed excitation below the inhibitory threshold: travelling decaying waves",
                     "Strong input recruits inhibition: localised responses",
@@ -72,6 +75,61 @@ class Deck21(GeoDeck):
         self.wait(HOLD)
         self.next_slide("driven")
         self.clear()
+
+    def add_wavepde(self):
+        self.steps("Conduction delays make the field a damped medium", [
+            (r"\psi(x,t) = \int \frac{e^{-|x-y|/s}}{2s}\,E\Big(y,\,t - \frac{|x-y|}{v}\Big)\,dy",
+             "the delayed input of (21.3)"),
+            (r"\frac{e^{-|z|/s}}{2s}\,e^{-p|z|/v} = \frac{e^{-|z|(1 + p/\gamma)/s}}{2s},\quad \gamma = \frac{v}{s}",
+             "Laplace in $t$: a delay is a factor $e^{-p|z|/v}$"),
+            (r"\hat\psi = \frac{1 + p/\gamma}{(1 + p/\gamma)^2 + s^2k^2}\,\hat E",
+             "Fourier in $x$: $e^{-a|z|} \\to 2a/(a^2 + k^2)$"),
+            (r"\psi_{tt} + 2\gamma\psi_t + \gamma^2\psi - v^2\nabla^2\psi = \gamma(\gamma + \partial_t)E",
+             "multiply out: a damped wave, speed $v$"),
+        ], eq_size=34)
+        self.show_figure("ch21_wavecheck", "The delay integral is a damped wave: an exact check",
+                         "Explicit delay sums (stoch_lib, lines) against the wave PDE (dots): difference 0.15% of the peak, halving with the time step.")
+
+    def add_corr2d(self):
+        self.show_figure("ch21_corr2d", "On a sheet correlations fall as $K_0(d/\\xi)$",
+                         "Same correlation length $\\xi = s/\\sqrt{1 - G}$; the extra factor $d^{-1/2}$ makes short-range exponential fits too short.")
+
+    def add_standing(self):
+        """Item 11: a closed cortex with finite conduction speed rings at a ladder of frequencies."""
+        h = heading("A closed cortex rings like a bell: frequencies $\\omega_\\ell$")
+        ax = plane((0, 10, 2), (0, 12, 4), width=7.0, height=4.4, at=pt(-2.4, -0.5), xlabel="\\ell", ylabel="\\omega_\\ell R/v")
+        self.play(m.FadeIn(h), m.Create(ax), run_time=1.0)
+        eq = tex(r"\omega_\ell = \frac{v}{s}\sqrt{\frac{s^2\ell(\ell+1)}{R^2} - \frac{G^2}{4}}", font_size=36).move_to(pt(4.2, 2.0))
+        G = 0.8
+        sig = m.ValueTracker(1.0)
+        ls = np.arange(1, 11)
+
+        def marks():
+            sg = sig.get_value()
+            g = m.VGroup()
+            for l in ls:
+                x = sg ** 2 * l * (l + 1) - G ** 2 / 4
+                if x > 0:
+                    g.add(dot(ax, (l, min(np.sqrt(x) / sg, 12)), color=MAGENTA, r=0.09))
+                else:
+                    g.add(m.Cross(scale_factor=0.12, stroke_color=BLUE, stroke_width=4).move_to(ax.c2p(l, 0)))
+            return g
+        guide = curve(ax, np.column_stack([np.linspace(1, 10, 50), np.sqrt(np.linspace(1, 10, 50) * (np.linspace(1, 10, 50) + 1))]), color=MUTED, width=2)
+        mk = m.always_redraw(marks)
+        lab = m.always_redraw(lambda: prose(f"reach of connections $s/R = {sig.get_value():.2f}$", font_size=26).move_to(pt(4.2, 0.6)))
+        self.play(m.Write(eq), m.Create(guide), run_time=1.2)
+        self.add(mk, lab)
+        note = prose("long fibres ($s \\sim R$): $\\omega_\\ell \\approx v\\sqrt{\\ell(\\ell+1)}/R$,\nset by speed and size, not by neurons", font_size=22, color=YELLOW, width=5.4).move_to(pt(4.2, -0.6))
+        self.play(m.FadeIn(note))
+        self.next_slide("long fibres")
+        self.play(sig.animate.set_value(0.05), run_time=5, rate_func=m.smooth)
+        note2 = prose("local connections ($s \\ll R$): the low modes\nare overdamped (crosses): no global ringing", font_size=22, color=YELLOW, width=5.4).move_to(pt(4.2, -1.8))
+        self.play(m.FadeIn(note2))
+        self.wait(HOLD)
+        self.next_slide("short fibres")
+        self.clear()
+        self.show_figure("ch21_standing", "Standing waves on a sphere: theory and an FEM check",
+                         "A hypothesis beside the quasi-cycle, not instead of it: telling them apart needs spatial data.")
 
 
 def interpolate_col(gv):

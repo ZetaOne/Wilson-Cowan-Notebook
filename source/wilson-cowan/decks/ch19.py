@@ -57,7 +57,7 @@ class Deck19(GeoDeck):
             (r"\Sigma = \tfrac{1}{2}(E + I), \quad \Delta = \tfrac{1}{2}(E - I)", "Murphy and Miller's change of variables"),
             (r"s = w_0\Sigma + (w_E + w_I)\Delta + h", "the input; $w_0 = w_E - w_I = 0.2$ fixed"),
             (r"\frac{d}{dt}\begin{pmatrix}\delta\Sigma\\ \Delta\end{pmatrix} = \begin{pmatrix}-\lambda_1 & w_{\mathrm{ff}}\\ 0 & -\lambda_2\end{pmatrix}\begin{pmatrix}\delta\Sigma\\ \Delta\end{pmatrix}", "triangular: $\\Delta$ drives $\\Sigma$, not back"),
-            (r"\lambda_1 = 0.30, \ \lambda_2 = 0.20, \quad w_{\mathrm{ff}} \propto w_E + w_I", "eigenvalues fixed, feedforward gain grows"),
+            (r"\lambda_1 = 0.10, \ \lambda_2 = 0.20, \quad w_{\mathrm{ff}} \propto w_E + w_I", "eigenvalues fixed, feedforward gain grows"),
             (r"\approx w_{\mathrm{ff}}\begin{pmatrix}0 & 1\\ 0 & 0\end{pmatrix}", "the linear part of the Bogdanov–Takens normal form"),
         ], eq_size=32)
 
@@ -65,7 +65,7 @@ class Deck19(GeoDeck):
         d = data("ch19_amplification")
         t = d["t"]
         h = heading("Balanced amplification: a small difference, a large common response")
-        ax = plane((0, 60, 20), (0, 0.1, 0.05), width=7.4, height=4.4, at=pt(-1.8, -0.5), xlabel="t\\ (\\mathrm{ms})", ylabel="\\Sigma(t)")
+        ax = plane((0, 60, 20), (0, 0.2, 0.1), width=7.4, height=4.0, at=pt(-1.8, -0.7), xlabel="t\\ (\\mathrm{ms})", ylabel="\\Sigma(t)")
         self.play(m.FadeIn(h), m.Create(ax), run_time=0.8)
         kick = curve(ax, np.c_[t, 0.01 * np.exp(-float(d["l2"]) * t)], color=MUTED, width=3)
         self.play(m.Create(kick))

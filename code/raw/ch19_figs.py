@@ -147,7 +147,7 @@ def amplification():
     s0 = sigma0()
     fs0 = np.tanh(W0 * s0 + H); dfs0 = 1 - fs0 ** 2
     l2 = ALPHA + fs0
-    l1 = l2 + (1 - s0) * W0 * dfs0
+    l1 = l2 - (1 - s0) * W0 * dfs0      # Jacobian of (18.5); the published formula prints a plus sign
     fig, axs = plt.subplots(1, 2, figsize=(11.6, 4.0))
     t = np.linspace(0, 60, 600)
     out = {}

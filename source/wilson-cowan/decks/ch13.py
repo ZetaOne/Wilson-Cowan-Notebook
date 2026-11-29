@@ -18,6 +18,10 @@ class Deck13(GeoDeck):
         self.why()
         self.show_figure("ch13_srm", "Gerstner's spike-response model",
                          "Potential = refractory kernel after own spike + sum of response kernels to input spikes.")
+        self.add_cable()
+        self.add_rall()
+        self.show_figure("ch13_cable", "A passive dendrite shapes the kernel",
+                         "Farther synapses: later, broader, smaller PSPs; a matched tree acts as one cylinder.")
         self.validity()
         self.recap(["Rate models assume quasi-stationarity",
                     "After a sudden input, similar neurons fire in synchronous volleys",
@@ -95,3 +99,87 @@ class Deck13(GeoDeck):
             (r"\text{volleys: } \dot A/A \text{ huge}", "fails: rate models miss synchrony"),
             (r"\text{asynchronous: } \dot A \approx 0", "holds: rate models are excellent"),
         ], eq_size=36)
+
+    def add_cable(self):
+        """Item 12: a passive Y-tree turns an input spike into a delayed, broadened, smaller somatic PSP (kappa)."""
+        d = data("ch13_cable")
+        h = heading("Why $\\kappa$ has a rise time: a passive dendrite")
+        self.play(m.FadeIn(h), run_time=0.6)
+        xy = d["tree_xy"]                                    # mesh vertices of the Y-tree (um)
+        tipU = xy[np.argmax(xy[:, 1])]; tipD = xy[np.argmin(xy[:, 1])]
+        S = 0.0055                                           # um -> scene units
+        o = pt(-6.4, 0.2)
+        P = lambda p: o + np.array([p[0] * S, p[1] * S, 0])
+        jn = np.array([200.0, 0.0])
+        tree = m.VGroup(m.Line(P([0, 0]), P(jn), color=MUTED, stroke_width=14),
+                        m.Line(P(jn), P(tipU), color=MUTED, stroke_width=10),
+                        m.Line(P(jn), P(tipD), color=MUTED, stroke_width=10))
+        soma = m.Dot(P([0, 0]), radius=0.16, color=INK)
+        sl = prose("soma", font_size=26, color=MUTED).next_to(soma, m.DOWN, buff=0.15)
+        self.play(m.Create(tree), m.FadeIn(soma), m.FadeIn(sl), run_time=1.2)
+        eq = tex(r"\tau\,\partial_t V = \lambda^2\partial_x^2 V - V + I_{\rm syn}", font_size=34).move_to(pt(-3.6, -2.3))
+        self.play(m.Write(eq), run_time=1.0)
+        ax = plane((0, 30, 10), (0, 3.5, 1), width=5.6, height=4.2, at=pt(2.5, -0.2), xlabel="t\\,(\\mathrm{ms})",
+                   ylabel="V_{\\rm soma}\\,(\\mathrm{mV})")
+        self.play(m.Create(ax), run_time=0.8)
+        self.next_slide("tree and cable equation")
+        cols = [INK, BLUE, TEAL, GREEN, ORANGE, MAGENTA]
+        t = d["t_ms"]; sel = t <= 30
+        for k, X in enumerate(d["dists"]):
+            if k in (1, 3):
+                continue
+            if X <= 0.2:
+                p = np.array([X * 1000.0, 0.0])
+            else:                                            # along the upper daughter, electrotonic -> physical
+                fr = (X - 0.2) / 0.8
+                p = jn + fr * (tipU - jn)
+            mk = m.Triangle(color=cols[k], fill_opacity=1).scale(0.13).rotate(np.pi).move_to(P(p) + np.array([0, 0.22, 0]))
+            lab = prose(f"$X = {X:.1f}$", font_size=20, color=cols[k]).next_to(mk, m.UP, buff=0.08)
+            self.play(m.FadeIn(mk), m.FadeIn(lab), run_time=0.4)
+            self.trace(ax, np.column_stack([t[sel], d["psp_mV"][k][sel]])[::4], color=cols[k], run_time=1.6)
+        msg = prose("farther out: later, broader, smaller.\nThe kernel's shape is geometry plus $\\tau$.", font_size=26,
+                    color=YELLOW).move_to(pt(2.5, -3.1))
+        self.play(m.FadeIn(msg), run_time=0.6)
+        self.wait(HOLD)
+        self.next_slide("PSPs vs distance")
+        self.clear()
+
+    def add_rall(self):
+        """Item 12: Rall's 3/2 rule -- a matched tree is electrically one cylinder."""
+        d = data("ch13_cable")
+        h = heading("Rall's rule: a matched tree is one cable")
+        self.play(m.FadeIn(h), run_time=0.6)
+        o = pt(-5.8, 0.6)
+        jn = o + np.array([1.0, 0, 0])
+        a = m.Line(o, jn, color=MUTED, stroke_width=16)
+        b1 = m.Line(jn, jn + np.array([3.0, 1.3, 0]), color=MUTED, stroke_width=11)
+        b2 = m.Line(jn, jn + np.array([3.0, -1.3, 0]), color=MUTED, stroke_width=11)
+        self.play(m.Create(m.VGroup(a, b1, b2)), run_time=1.0)
+        rule = tex(r"d_0^{3/2} = d_1^{3/2} + d_2^{3/2}", font_size=36).move_to(pt(-3.6, -1.3))
+        self.play(m.Write(rule), run_time=1.0)
+        self.next_slide("3/2 rule")
+        cyl = m.Line(jn, jn + np.array([3.3, 0, 0]), color=TEAL, stroke_width=16)
+        why = prose("conductances add at the branch point,\nso the daughters merge into one cylinder\n(equal electrotonic lengths, sealed ends)",
+                    font_size=22, color=MUTED).move_to(pt(-3.6, -2.6))
+        self.play(m.Transform(m.VGroup(b1, b2), cyl), m.FadeIn(why), run_time=1.6)
+        ax = plane((0, 30, 10), (0, 1, 0.5), width=5.4, height=4.0, at=pt(2.4, -0.2), xlabel="t\\,(\\mathrm{ms})",
+                   ylabel="V_{\\rm soma}")
+        self.play(m.Create(ax), run_time=0.8)
+        t = d["t_ms"]; sel = t <= 30
+        cyl_c = curve(ax, np.column_stack([t[sel], d["cyl_mV"][sel]])[::6], color=TEAL, width=7)
+        self.play(m.Create(cyl_c), run_time=1.2)
+        names = list(d["rall_names"])
+        cols = {0: INK, 2: MAGENTA, 3: ORANGE}
+        labs = {0: "matched tree", 2: "daughters too thick", 3: "unequal lengths"}
+        y = 1.6
+        for k in (0, 2, 3):
+            c = curve(ax, np.column_stack([t[sel], d["rall_mV"][k][sel]])[::4], color=cols[k], width=3)
+            self.play(m.Create(c), run_time=1.0)
+            self.add(prose(labs[k], font_size=20, color=cols[k]).move_to(pt(4.0, y)))
+            y -= 0.4
+            if k == 0:
+                self.add(prose("cylinder (series)", font_size=20, color=TEAL).move_to(pt(4.0, 2.0)))
+                self.next_slide("matched = cylinder")
+        self.wait(HOLD)
+        self.next_slide("mismatched trees differ")
+        self.clear()

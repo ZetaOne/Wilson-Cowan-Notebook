@@ -20,6 +20,7 @@ class Deck09(GeoDeck):
         self.bump()
         self.front()
         self.pulse()
+        self.add_sheet()
         self.recap(["Field: $\\sum_j w_{ij}a_j \\to \\int w(x-y)f(u(y))\\,dy$ (Amari)",
                     "Bumps: local excitation + surround inhibition; width solves $W(a) = \\theta$",
                     "Stable when the edge reaches into inhibition: $w(a) < 0$",
@@ -121,3 +122,41 @@ class Deck09(GeoDeck):
         self.wait(HOLD)
         self.next_slide("pulse")
         self.clear()
+
+    def add_sheet(self):
+        self.steps("A planar front on a sheet keeps the 1-D speed", [
+            (r"\hat w(k) = \frac{1}{1 + k^2} \ \Longleftrightarrow\ w(r) = \frac{K_0(r)}{2\pi}", "the 2-D Helmholtz kernel"),
+            (r"\int_{-\infty}^{\infty} \frac{K_0\big(\sqrt{x^2 + y^2}\big)}{2\pi}\,dy = \tfrac12 e^{-|x|}", "seen from a straight edge: the chapter's kernel"),
+            (r"c = \frac{1 - 2\theta}{2\theta}", "so a straight front moves exactly as on the line"),
+            (r"W(R) = R\,I_1(R)\,K_0(R) < \tfrac12", "a disc's rim gets less input: curved fronts are slower"),
+        ], eq_size=34)
+        self.show_figure("ch09_sheetfront", "Straight fronts keep the speed; curved fronts are slower",
+                         "A disc must exceed $R_c$ to grow; its edge then accelerates towards $(1 - 2\\theta)/2\\theta$ as $1/R \\to 0$.")
+        self.show_figure("ch09_sheetbump", "A round bump: Amari's condition on a sheet",
+                         "The rim of the disc sits at threshold; the simulated bump has the predicted radius.")
+        d = data("ch09_sheetwaves")
+        h = heading("Adding the slow brake: target waves and a spiral")
+        self.play(m.FadeIn(h), run_time=0.6)
+        A, B, ta, tb = d["target"], d["spiral"], d["t_target"], d["t_spiral"]
+        k = m.ValueTracker(0)
+        na, nb = len(ta), len(tb)
+
+        def frame(F, nF, at):
+            return lambda: image_from_array(F[min(nF - 1, int(k.get_value() * (nF - 1)))].T, cmap="magma",
+                                            vmin=-0.1, vmax=1.0, height=4.8).move_to(at)
+        ia = m.always_redraw(frame(A, na, pt(-3.3, -0.5)))
+        ib = m.always_redraw(frame(B, nb, pt(3.3, -0.5)))
+        la = prose("a pacemaker: target waves", font_size=26, color=TEAL).move_to(pt(-3.3, 2.35))
+        lb = prose("a broken pulse curls into a spiral", font_size=26, color=MAGENTA).move_to(pt(3.3, 2.35))
+        self.add(ia, ib)
+        self.play(m.FadeIn(la), m.FadeIn(lb))
+        self.next_slide("waves start")
+        self.play(k.animate.set_value(1.0), run_time=10, rate_func=m.linear)
+        msg = prose("behind each wave the adaptation $v$ leaves a refractory wake;\nthe free end of a broken wave turns into it and keeps rotating",
+                    font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        self.play(m.FadeIn(msg))
+        self.wait(HOLD)
+        self.next_slide("spiral")
+        self.clear()
+        self.show_figure("ch09_sheetwaves", "Target waves and spirals on a sheet",
+                         "(9.4) with the chapter's pulse parameters on a 120 $\\times$ 120 slice with no-flux edges.")

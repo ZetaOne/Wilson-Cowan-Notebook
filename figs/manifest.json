@@ -177,6 +177,12 @@
   "script": "ch07_figs.py",
   "wide": true
  },
+ "ch07_helicoid": {
+  "file": "ch07_helicoid.svg",
+  "png": "ch07_helicoid.png",
+  "script": "add09_helicoid.py",
+  "wide": true
+ },
  "ch07_hopf": {
   "file": "ch07_hopf_still.png",
   "gif": "ch07_hopf.gif",
@@ -288,6 +294,12 @@
   "script": "ch10_figs.py",
   "wide": true
  },
+ "ch10_folded": {
+  "file": "ch10_folded.svg",
+  "png": "ch10_folded.png",
+  "script": "add16_folded.py",
+  "wide": true
+ },
  "ch10_logpolar": {
   "file": "ch10_logpolar.svg",
   "png": "ch10_logpolar.png",
@@ -298,6 +310,18 @@
   "file": "ch10_ring.svg",
   "png": "ch10_ring.png",
   "script": "ch10_figs.py",
+  "wide": true
+ },
+ "ch10_sphere_modes": {
+  "file": "ch10_sphere_modes.svg",
+  "png": "ch10_sphere_modes.png",
+  "script": "add02_sphere.py",
+  "wide": true
+ },
+ "ch10_sphere_patterns": {
+  "file": "ch10_sphere_patterns.svg",
+  "png": "ch10_sphere_patterns.png",
+  "script": "add02_sphere.py",
   "wide": true
  },
  "ch11_beurle": {
@@ -334,6 +358,12 @@
   "file": "ch12_energy.svg",
   "png": "ch12_energy.png",
   "script": "ch12_figs.py",
+  "wide": true
+ },
+ "ch12_energy3d": {
+  "file": "ch12_energy3d.svg",
+  "png": "ch12_energy3d.png",
+  "script": "add08_landscapes.py",
   "wide": true
  },
  "ch12_hopfield": {
@@ -395,6 +425,12 @@
   "png": "ch15_finite.png",
   "script": "ch15_figs.py",
   "wide": true
+ },
+ "ch15_quasi3d": {
+  "file": "ch15_quasi3d.svg",
+  "png": "ch15_quasi3d.png",
+  "script": "add08_landscapes.py",
+  "wide": false
  },
  "ch15_switch": {
   "file": "ch15_switch.svg",
@@ -526,12 +562,6 @@
   "file": "ch21_lfptest.svg",
   "png": "ch21_lfptest.png",
   "script": "add01_patterns.py",
-  "wide": true
- },
- "ch21_sheet": {
-  "file": "ch21_sheet.svg",
-  "png": "ch21_sheet.png",
-  "script": "add04_wave2d.py",
   "wide": true
  },
  "ch21_standing": {

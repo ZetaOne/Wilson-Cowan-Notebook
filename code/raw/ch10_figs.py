@@ -10,7 +10,7 @@ import wc_lib as W
 import figkit as K
 from ch09_figs import field_text, run_field
 
-A, C = 1.5, 0.6                      # same Mexican hat as chapter 8 (1-D)
+A, C = 1.5, 0.6                      # same Mexican hat as chapter 9 (1-D)
 
 
 def what(k):

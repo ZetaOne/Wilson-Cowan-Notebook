@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch13.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch13">Read chapter</a>
 <a class="btn ghost" href="raw/ch13.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch13.py &middot; 97 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch13.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch13.py &middot; 185 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch13.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -707,7 +707,95 @@ footer a { color: var(--fg) }
 94
 95
 96
-97</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 13: When rate models fail.&quot;&quot;&quot;
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184
+185</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 13: When rate models fail.&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -727,6 +815,10 @@ class Deck13(GeoDeck):
         self.why()
         self.show_figure(&quot;ch13_srm&quot;, &quot;Gerstner&#x27;s spike-response model&quot;,
                          &quot;Potential = refractory kernel after own spike + sum of response kernels to input spikes.&quot;)
+        self.add_cable()
+        self.add_rall()
+        self.show_figure(&quot;ch13_cable&quot;, &quot;A passive dendrite shapes the kernel&quot;,
+                         &quot;Farther synapses: later, broader, smaller PSPs; a matched tree acts as one cylinder.&quot;)
         self.validity()
         self.recap([&quot;Rate models assume quasi-stationarity&quot;,
                     &quot;After a sudden input, similar neurons fire in synchronous volleys&quot;,
@@ -804,6 +896,90 @@ class Deck13(GeoDeck):
             (r&quot;\text{volleys: } \dot A/A \text{ huge}&quot;, &quot;fails: rate models miss synchrony&quot;),
             (r&quot;\text{asynchronous: } \dot A \approx 0&quot;, &quot;holds: rate models are excellent&quot;),
         ], eq_size=36)
+
+    def add_cable(self):
+        &quot;&quot;&quot;Item 12: a passive Y-tree turns an input spike into a delayed, broadened, smaller somatic PSP (kappa).&quot;&quot;&quot;
+        d = data(&quot;ch13_cable&quot;)
+        h = heading(&quot;Why $\\kappa$ has a rise time: a passive dendrite&quot;)
+        self.play(m.FadeIn(h), run_time=0.6)
+        xy = d[&quot;tree_xy&quot;]                                    # mesh vertices of the Y-tree (um)
+        tipU = xy[np.argmax(xy[:, 1])]; tipD = xy[np.argmin(xy[:, 1])]
+        S = 0.0055                                           # um -&gt; scene units
+        o = pt(-6.4, 0.2)
+        P = lambda p: o + np.array([p[0] * S, p[1] * S, 0])
+        jn = np.array([200.0, 0.0])
+        tree = m.VGroup(m.Line(P([0, 0]), P(jn), color=MUTED, stroke_width=14),
+                        m.Line(P(jn), P(tipU), color=MUTED, stroke_width=10),
+                        m.Line(P(jn), P(tipD), color=MUTED, stroke_width=10))
+        soma = m.Dot(P([0, 0]), radius=0.16, color=INK)
+        sl = prose(&quot;soma&quot;, font_size=26, color=MUTED).next_to(soma, m.DOWN, buff=0.15)
+        self.play(m.Create(tree), m.FadeIn(soma), m.FadeIn(sl), run_time=1.2)
+        eq = tex(r&quot;\tau\,\partial_t V = \lambda^2\partial_x^2 V - V + I_{\rm syn}&quot;, font_size=34).move_to(pt(-3.6, -2.3))
+        self.play(m.Write(eq), run_time=1.0)
+        ax = plane((0, 30, 10), (0, 3.5, 1), width=5.6, height=4.2, at=pt(2.5, -0.2), xlabel=&quot;t\\,(\\mathrm{ms})&quot;,
+                   ylabel=&quot;V_{\\rm soma}\\,(\\mathrm{mV})&quot;)
+        self.play(m.Create(ax), run_time=0.8)
+        self.next_slide(&quot;tree and cable equation&quot;)
+        cols = [INK, BLUE, TEAL, GREEN, ORANGE, MAGENTA]
+        t = d[&quot;t_ms&quot;]; sel = t &lt;= 30
+        for k, X in enumerate(d[&quot;dists&quot;]):
+            if k in (1, 3):
+                continue
+            if X &lt;= 0.2:
+                p = np.array([X * 1000.0, 0.0])
+            else:                                            # along the upper daughter, electrotonic -&gt; physical
+                fr = (X - 0.2) / 0.8
+                p = jn + fr * (tipU - jn)
+            mk = m.Triangle(color=cols[k], fill_opacity=1).scale(0.13).rotate(np.pi).move_to(P(p) + np.array([0, 0.22, 0]))
+            lab = prose(f&quot;$X = {X:.1f}$&quot;, font_size=20, color=cols[k]).next_to(mk, m.UP, buff=0.08)
+            self.play(m.FadeIn(mk), m.FadeIn(lab), run_time=0.4)
+            self.trace(ax, np.column_stack([t[sel], d[&quot;psp_mV&quot;][k][sel]])[::4], color=cols[k], run_time=1.6)
+        msg = prose(&quot;farther out: later, broader, smaller.\nThe kernel&#x27;s shape is geometry plus $\\tau$.&quot;, font_size=26,
+                    color=YELLOW).move_to(pt(2.5, -3.1))
+        self.play(m.FadeIn(msg), run_time=0.6)
+        self.wait(HOLD)
+        self.next_slide(&quot;PSPs vs distance&quot;)
+        self.clear()
+
+    def add_rall(self):
+        &quot;&quot;&quot;Item 12: Rall&#x27;s 3/2 rule -- a matched tree is electrically one cylinder.&quot;&quot;&quot;
+        d = data(&quot;ch13_cable&quot;)
+        h = heading(&quot;Rall&#x27;s rule: a matched tree is one cable&quot;)
+        self.play(m.FadeIn(h), run_time=0.6)
+        o = pt(-5.8, 0.6)
+        jn = o + np.array([1.0, 0, 0])
+        a = m.Line(o, jn, color=MUTED, stroke_width=16)
+        b1 = m.Line(jn, jn + np.array([3.0, 1.3, 0]), color=MUTED, stroke_width=11)
+        b2 = m.Line(jn, jn + np.array([3.0, -1.3, 0]), color=MUTED, stroke_width=11)
+        self.play(m.Create(m.VGroup(a, b1, b2)), run_time=1.0)
+        rule = tex(r&quot;d_0^{3/2} = d_1^{3/2} + d_2^{3/2}&quot;, font_size=36).move_to(pt(-3.6, -1.3))
+        self.play(m.Write(rule), run_time=1.0)
+        self.next_slide(&quot;3/2 rule&quot;)
+        cyl = m.Line(jn, jn + np.array([3.3, 0, 0]), color=TEAL, stroke_width=16)
+        why = prose(&quot;conductances add at the branch point,\nso the daughters merge into one cylinder\n(equal electrotonic lengths, sealed ends)&quot;,
+                    font_size=22, color=MUTED).move_to(pt(-3.6, -2.6))
+        self.play(m.Transform(m.VGroup(b1, b2), cyl), m.FadeIn(why), run_time=1.6)
+        ax = plane((0, 30, 10), (0, 1, 0.5), width=5.4, height=4.0, at=pt(2.4, -0.2), xlabel=&quot;t\\,(\\mathrm{ms})&quot;,
+                   ylabel=&quot;V_{\\rm soma}&quot;)
+        self.play(m.Create(ax), run_time=0.8)
+        t = d[&quot;t_ms&quot;]; sel = t &lt;= 30
+        cyl_c = curve(ax, np.column_stack([t[sel], d[&quot;cyl_mV&quot;][sel]])[::6], color=TEAL, width=7)
+        self.play(m.Create(cyl_c), run_time=1.2)
+        names = list(d[&quot;rall_names&quot;])
+        cols = {0: INK, 2: MAGENTA, 3: ORANGE}
+        labs = {0: &quot;matched tree&quot;, 2: &quot;daughters too thick&quot;, 3: &quot;unequal lengths&quot;}
+        y = 1.6
+        for k in (0, 2, 3):
+            c = curve(ax, np.column_stack([t[sel], d[&quot;rall_mV&quot;][k][sel]])[::4], color=cols[k], width=3)
+            self.play(m.Create(c), run_time=1.0)
+            self.add(prose(labs[k], font_size=20, color=cols[k]).move_to(pt(4.0, y)))
+            y -= 0.4
+            if k == 0:
+                self.add(prose(&quot;cylinder (series)&quot;, font_size=20, color=TEAL).move_to(pt(4.0, 2.0)))
+                self.next_slide(&quot;matched = cylinder&quot;)
+        self.wait(HOLD)
+        self.next_slide(&quot;mismatched trees differ&quot;)
+        self.clear()
 </code></pre></div></div>
 </div>
 </main>

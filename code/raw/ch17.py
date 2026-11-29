@@ -23,6 +23,7 @@ class Deck17(GeoDeck):
         self.lorentzian()
         self.show_figure("ch17_spectrum", "Resting activity: a rhythm on a Lorentzian",
                          "Synthetic signal (XPPAUT): slow noise plus a noise-driven 10 Hz damped oscillator; spectrum $a/(b + f^2)$ plus an alpha peak.")
+        self.add_volume_conduction()
         self.show_figure("ch17_avalanches", "Avalanches: frames bounded by blank frames",
                          "Synthetic $8 \\times 8$ array driven by a critical branching process; sizes follow $s^{-3/2}$ until the array cuts them off.")
         self.stimuli()
@@ -70,3 +71,55 @@ class Deck17(GeoDeck):
         self.wait(HOLD)
         self.next_slide("strong")
         self.clear()
+
+    def add_vc_spread(self):
+        """1/r spreading from a source, then a dipole: why nearby electrodes share a signal."""
+        h = heading("What an electrode records: current spreads through tissue")
+        ax = plane((0, 1.5, 0.5), (0, 6, 2), width=6.0, height=4.0, at=pt(-3.0, -0.4),
+                   xlabel="r\\ (\\mathrm{mm})", ylabel="\\phi/I\\ (\\mathrm{k}\\Omega)")
+        self.play(m.FadeIn(h), m.Create(ax), run_time=0.8)
+        d = data("ch17_lfp")
+        y = np.linspace(0.05, 1.6, 32)                     # the profile distances used in add01_lfp.py (mm)
+        mono = curve(ax, np.c_[y, np.minimum(d["hom_mono_th"] * 1e-3, 6)], color=MUTED, width=4)
+        dip = curve(ax, np.c_[y, np.abs(d["slab_dip"]) * 1e-3], color=MAGENTA, width=4)
+        e1 = tex(r"\phi = \frac{2I}{4\pi\sigma r}", font_size=36).move_to(pt(3.4, 1.6))
+        w1 = prose("one source on the glass:\nthe image doubles it, $1/r$ tail", font_size=22, color=YELLOW).next_to(e1, m.DOWN, buff=0.2)
+        self.play(m.Create(mono), m.FadeIn(e1), m.FadeIn(w1))
+        self.next_slide("monopole")
+        w2 = prose("a dipole (source + sink) in the slice:\nthe two cancel far away, so it falls\nfaster; FEM and images agree to 0.2%", font_size=22, color=MAGENTA).move_to(pt(3.4, -1.3))
+        self.play(m.Create(dip), m.FadeIn(w2))
+        self.wait(HOLD)
+        self.next_slide("dipole")
+        self.clear()
+
+    def add_vc_transfer(self):
+        """The head as a spatial low-pass filter: H_l / H_1 against l."""
+        h = heading("The head is a spatial low-pass filter")
+        ax = plane((0, 60, 20), (-6, 0, 2), width=7.0, height=4.4, at=pt(-2.4, -0.4),
+                   xlabel="\\ell", ylabel="\\log_{10} H_\\ell/H_1")
+        self.play(m.FadeIn(h), m.Create(ax), run_time=0.8)
+        d = data("ch17_eeg")
+        l = np.arange(1, 61)
+        def c(k, col):
+            return curve(ax, np.c_[l, np.maximum(np.log10(d[k][1:61] / d[k][1]), -6)], color=col, width=4)
+        cb = c("H_brain", MUTED); cs = c("H_0.0042", TEAL)
+        lb = prose("brain surface", font_size=22, color=MUTED).move_to(ax.c2p(45, -2.0))
+        self.play(m.Create(cb), m.FadeIn(lb))
+        self.next_slide("brain")
+        ls = prose("scalp (4 shells)", font_size=22, color=TEAL).move_to(ax.c2p(22, -4.6))
+        self.play(m.Create(cs), m.FadeIn(ls))
+        why = prose("the skull conducts 80 times worse:\ncurrent spreads sideways under it.\nHalf survives at $\\ell = 3$, a tenth at $\\ell = 6$\n(wavelength about 8 cm).\nPatterns of a few mm never reach the scalp", font_size=22, color=YELLOW).move_to(pt(4.3, 0.2))
+        self.play(m.FadeIn(why))
+        self.wait(HOLD)
+        self.next_slide("transfer")
+        self.clear()
+
+    def add_volume_conduction(self):
+        self.add_vc_spread()
+        self.show_figure("ch17_lfp", "Under a slice: point spread and shared signal",
+                         "FEM (P2) against the method of images; independent sources alone correlate neighbouring electrodes (about 0.5 at 200 µm).")
+        self.show_figure("ch17_eeg", "A dipole in a four-shell head",
+                         "Scalp maps; FEM against the series (0.1% error); the spatial transfer function.")
+        self.add_vc_transfer()
+        self.show_figure("ch17_headfilter", "Patterns pushed through the head",
+                         "The ch21 wave and ch10 stripes reach the scalp at under 1% of a synchronous 6 cm² patch with the same peak density.")

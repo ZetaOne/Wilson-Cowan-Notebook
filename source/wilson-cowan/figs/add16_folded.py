@@ -173,8 +173,16 @@ def figs():
     ax.set_title("more area: a denser ladder near $k_c$"); ax.legend(fontsize=8.5, loc="lower center", ncol=2)
     for j, (tag, ttl) in enumerate([("flat", "flat sheet"), ("cor", f"corrugated, $h = {H_MAIN:g}$"), ("egg", f"egg-crate, $h = {H_MAIN:g}$")]):
         ax = fig.add_subplot(gs[1, j])
-        ax.imshow(plt.imread(RENDER_DIR / f"sheet_{tag}.png")); ax.set_axis_off()
-        ax.set_title(ttl + f": spots at $1.3\\,\\gamma_c$ ($\\gamma_c = {float(d[f'p_{tag}_gc']):.4f}$)", fontsize=11)
+        png = RENDER_DIR / f"sheet_{tag}.png"
+        if png.exists():
+            ax.imshow(plt.imread(png)); ax.set_axis_off()
+        else:                                    # no Blender render yet: top view of the same field
+            import matplotlib.tri as mtri
+            xyz, u = d[f"p_{tag}_xyz"], d[f"p_{tag}_u"]; s_ = np.abs(u).max()
+            ax.tripcolor(mtri.Triangulation(xyz[:, 0], xyz[:, 1], d[f"p_{tag}_tri"]), u, cmap="RdBu_r", vmin=-s_, vmax=s_,
+                         shading="gouraud", rasterized=True)
+            ax.set_aspect("equal"); ax.set_xlabel("$x$"); ax.set_ylabel("$y$")
+        ax.set_title(ttl + ("" if png.exists() else " (top view)"), fontsize=11)
     K.save(fig, "ch10_folded", wide=True)
 
 

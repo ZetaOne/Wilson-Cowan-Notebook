@@ -52,6 +52,8 @@ def editor_href(s):
     name = Path(s[3]).name
     if Path(name).suffix not in (".ode", ".py", ".ipynb"):
         return None
+    if s[5] == "fem":                                  # FEniCSx scripts do not run in the pyauto-xpp editor
+        return None
     return f"{EDITOR}?open={SITE}study/files/{name}"
 KATEX = "https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/"
 esc = html.escape
@@ -62,6 +64,7 @@ esc = html.escape
 GROUPS = [
     ("xpp", "XPP files", "Open these in XPPAUT (or load them with pyauto-xpp). Each one is a model from the book, ready to run."),
     ("nb", "Notebooks", "Six executed notebooks, geometry first, each with a 'Try' exercise. Every simulation runs XPPAUT through pyauto-xpp."),
+    ("fem", "FEniCSx study kits", "Finite-element notebooks (Python scripts with cells) for the additions: they need FEniCSx, not pyauto-xpp, e.g. a conda environment with fenics-dolfinx 0.9, gmsh and matplotlib. Each checks its result against theory."),
 ]
 O = "ode/"
 STUDY = [
@@ -99,6 +102,16 @@ STUDY = [
      "Gillespie simulations, 1/N fluctuations and noise-driven switching.", {"also": ["05_finite_size.py"]}),
     ("nb6", "Notebook 6: the stochastic Wilson&ndash;Cowan model", "notebook", "06_stochastic_wilson_cowan.ipynb", ["ch18", "ch19", "ch20"], "nb",
      "A balanced E&ndash;I Markov network (Benayoun et al. 2010): Gillespie simulation, bursts and avalanche sizes.", {"also": ["06_stochastic_wilson_cowan.py"]}),
+    ("kit1", "K1. Patterns on a sphere: the Laplace&ndash;Beltrami ladder", "code", str(HERE.parents[1] / "simmcp" / "additions" / "kit1_sphere_modes.py"), ['ch10'], "fem",
+     "Finite elements on a triangulated sphere reproduce the eigenvalues &ell;(&ell;+1)/R&sup2; and their multiplicities.", {}),
+    ("kit2", "K2. What an electrode records: a dipole in a four-shell head", "code", str(HERE.parents[1] / "simmcp" / "additions" / "kit2_head_dipole.py"), ['ch17'], "fem",
+     "The potential of a current dipole in brain, CSF, skull and scalp, checked against the series solution.", {}),
+    ("kit3", "K3. The probability cloud: a 2-D Fokker&ndash;Planck solution", "code", str(HERE.parents[1] / "simmcp" / "additions" / "kit3_fokker_planck_2d.py"), ['ch19'], "fem",
+     "The stationary density of the balanced E&ndash;I network on the phase plane, against the linear-noise ellipse.", {}),
+    ("kit4", "K4. Escape over a saddle: the mean exit time", "code", str(HERE.parents[1] / "simmcp" / "additions" / "kit4_mean_exit_time.py"), ['ch15'], "fem",
+     "The backward-Kolmogorov equation for the mean exit time, against Kramers' law and Langevin runs.", {}),
+    ("kit5", "K5. A passive dendrite: Rall's cable", "code", str(HERE.parents[1] / "simmcp" / "additions" / "kit5_cable_rall.py"), ['ch13'], "fem",
+     "Why the response kernel has a rise time: a spike through a passive Y-shaped dendrite.", {}),
 ]
 LANG = {".py": ("python", "Python"), ".sh": ("bash", "Shell"), ".ode": ("ode", "XPP .ode"),
         ".xps": ("ode", "XPP script"), ".md": ("none", "Markdown"), ".ipynb": ("none", "Notebook")}

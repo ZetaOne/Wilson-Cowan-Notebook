@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch09.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch09">Read chapter</a>
 <a class="btn ghost" href="raw/ch09.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch09.py &middot; 123 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch09.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch09.py &middot; 162 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch09.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -733,7 +733,46 @@ footer a { color: var(--fg) }
 120
 121
 122
-123</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 9: Neural fields.&quot;&quot;&quot;
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162</pre><pre><code class="language-python">&quot;&quot;&quot;Deck for Chapter 9: Neural fields.&quot;&quot;&quot;
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -755,6 +794,7 @@ class Deck09(GeoDeck):
         self.bump()
         self.front()
         self.pulse()
+        self.add_sheet()
         self.recap([&quot;Field: $\\sum_j w_{ij}a_j \\to \\int w(x-y)f(u(y))\\,dy$ (Amari)&quot;,
                     &quot;Bumps: local excitation + surround inhibition; width solves $W(a) = \\theta$&quot;,
                     &quot;Stable when the edge reaches into inhibition: $w(a) &lt; 0$&quot;,
@@ -856,6 +896,44 @@ class Deck09(GeoDeck):
         self.wait(HOLD)
         self.next_slide(&quot;pulse&quot;)
         self.clear()
+
+    def add_sheet(self):
+        self.steps(&quot;A planar front on a sheet keeps the 1-D speed&quot;, [
+            (r&quot;\hat w(k) = \frac{1}{1 + k^2} \ \Longleftrightarrow\ w(r) = \frac{K_0(r)}{2\pi}&quot;, &quot;the 2-D Helmholtz kernel&quot;),
+            (r&quot;\int_{-\infty}^{\infty} \frac{K_0\big(\sqrt{x^2 + y^2}\big)}{2\pi}\,dy = \tfrac12 e^{-|x|}&quot;, &quot;seen from a straight edge: the chapter&#x27;s kernel&quot;),
+            (r&quot;c = \frac{1 - 2\theta}{2\theta}&quot;, &quot;so a straight front moves exactly as on the line&quot;),
+            (r&quot;W(R) = R\,I_1(R)\,K_0(R) &lt; \tfrac12&quot;, &quot;a disc&#x27;s rim gets less input: curved fronts are slower&quot;),
+        ], eq_size=34)
+        self.show_figure(&quot;ch09_sheetfront&quot;, &quot;Straight fronts keep the speed; curved fronts are slower&quot;,
+                         &quot;A disc must exceed $R_c$ to grow; its edge then accelerates towards $(1 - 2\\theta)/2\\theta$ as $1/R \\to 0$.&quot;)
+        self.show_figure(&quot;ch09_sheetbump&quot;, &quot;A round bump: Amari&#x27;s condition on a sheet&quot;,
+                         &quot;The rim of the disc sits at threshold; the simulated bump has the predicted radius.&quot;)
+        d = data(&quot;ch09_sheetwaves&quot;)
+        h = heading(&quot;Adding the slow brake: target waves and a spiral&quot;)
+        self.play(m.FadeIn(h), run_time=0.6)
+        A, B, ta, tb = d[&quot;target&quot;], d[&quot;spiral&quot;], d[&quot;t_target&quot;], d[&quot;t_spiral&quot;]
+        k = m.ValueTracker(0)
+        na, nb = len(ta), len(tb)
+
+        def frame(F, nF, at):
+            return lambda: image_from_array(F[min(nF - 1, int(k.get_value() * (nF - 1)))].T, cmap=&quot;magma&quot;,
+                                            vmin=-0.1, vmax=1.0, height=4.8).move_to(at)
+        ia = m.always_redraw(frame(A, na, pt(-3.3, -0.5)))
+        ib = m.always_redraw(frame(B, nb, pt(3.3, -0.5)))
+        la = prose(&quot;a pacemaker: target waves&quot;, font_size=26, color=TEAL).move_to(pt(-3.3, 2.35))
+        lb = prose(&quot;a broken pulse curls into a spiral&quot;, font_size=26, color=MAGENTA).move_to(pt(3.3, 2.35))
+        self.add(ia, ib)
+        self.play(m.FadeIn(la), m.FadeIn(lb))
+        self.next_slide(&quot;waves start&quot;)
+        self.play(k.animate.set_value(1.0), run_time=10, rate_func=m.linear)
+        msg = prose(&quot;behind each wave the adaptation $v$ leaves a refractory wake;\nthe free end of a broken wave turns into it and keeps rotating&quot;,
+                    font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        self.play(m.FadeIn(msg))
+        self.wait(HOLD)
+        self.next_slide(&quot;spiral&quot;)
+        self.clear()
+        self.show_figure(&quot;ch09_sheetwaves&quot;, &quot;Target waves and spirals on a sheet&quot;,
+                         &quot;(9.4) with the chapter&#x27;s pulse parameters on a 120 $\\times$ 120 slice with no-flux edges.&quot;)
 </code></pre></div></div>
 </div>
 </main>

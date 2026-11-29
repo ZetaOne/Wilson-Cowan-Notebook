@@ -611,7 +611,7 @@ footer a { color: var(--fg) }
 <div class="pagehead"><h1>ch12_figs.py</h1><p></p>
 <div class="row"><a class="btn ghost" href="../wilson-cowan.html#ch12">Read chapter</a>
 <a class="btn ghost" href="raw/ch12_figs.py" download>Download</a></div></div>
-<div class="cb"><div class="cb-head"><span>ch12_figs.py &middot; 163 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch12_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
+<div class="cb"><div class="cb-head"><span>ch12_figs.py &middot; 164 lines</span><span class="row" style="margin:0"><button type="button" class="cb-copy">Copy</button><a href="raw/ch12_figs.py" download>Download</a></span></div><div class="cb-body"><pre class="ln" aria-hidden="true">1
 2
 3
 4
@@ -773,7 +773,8 @@ footer a { color: var(--fg) }
 160
 161
 162
-163</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 12 figures: STM models, the Cohen-Grossberg/Hopfield energy, and associative memory.
+163
+164</pre><pre><code class="language-python">&quot;&quot;&quot;Chapter 12 figures: STM models, the Cohen-Grossberg/Hopfield energy, and associative memory.
 Run:  .venv/bin/python scripts/wilson-cowan/figs/ch12_figs.py [name ...]&quot;&quot;&quot;
 import sys
 from pathlib import Path
@@ -885,7 +886,8 @@ def hopfield():
     N = xi.shape[1]
     Wm = (xi.T @ xi) / N
     np.fill_diagonal(Wm, 0)
-    tab = K.DATA / &quot;ch12_hopfield_w.tab&quot;
+    import tempfile                                          # XPPAUT reads table paths up to the first space
+    tab = Path(tempfile.mkdtemp()) / &quot;ch12_hopfield_w.tab&quot;
     with open(tab, &quot;w&quot;) as fh:
         fh.write(f&quot;{N * N}\n0\n{N * N - 1}\n&quot; + &quot;\n&quot;.join(f&quot;{v:.8g}&quot; for v in Wm.ravel()) + &quot;\n&quot;)
     txt = f&quot;&quot;&quot;# continuous Hopfield network: u_i&#x27; = -u_i + sum_j W_ij tanh(b u_j)
