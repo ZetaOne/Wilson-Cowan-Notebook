@@ -637,7 +637,7 @@ def index(parts, names):
     </div>
     <p class="hstats">{nch} chapters &middot; {ndeck} slide decks &middot; every figure's code &middot; a study kit of
       scripts, XPP files and notebooks. Highlights and notes you make in the book stay in this browser.
-      The book has 18 themes: pick one from the Theme button at its bottom right.</p>
+      Theme, text size and font: the &#9680; button at the top.</p>
   </div>
   <a class="cover" href="wilson-cowan.html"><img class="fig-bg" src="figs/ch06_fig11.png" alt="Cover: the Wilson–Cowan limit cycle"></a>
 </div></section>
