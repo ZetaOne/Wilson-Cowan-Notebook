@@ -21,12 +21,23 @@ class Deck06(GeoDeck):
         self.hump()
         self.fig4()
         self.kicks()
-        self.show_figure("ch06_strength", "How strong, how long? Wilson and Cowan's Figure 9",
-                         "Short pulses must be strong; long pulses level off at a minimum intensity.")
+        self.show_figure("ch06_strength", "Strength and duration: Wilson and Cowan's Figure 9",
+                         "Short pulses must be strong; for long pulses the threshold levels off, set by the fold of the rest state (Chapter 8).")
         self.evoked()
+        self.bullets("Limits of the deterministic picture", [
+            "The threshold is sharp only without noise; finite populations switch at random (Chapters 15, 18)",
+            "One shared time scale fixes the lag of inhibition, and so the damping and frequency",
+            "Rate equations miss the fast transients of spiking populations (Chapter 13)",
+            "$E - I$ is only a proxy for a scalp potential"], font_size=26)
+        self.bullets("Further reading", [
+            "FitzHugh (1955, 1961): phase-plane analysis of excitability",
+            "Lopes da Silva et al. (1974); Jansen and Rit (1995): neural mass models of the EEG",
+            "Tsodyks et al. (1997): inhibition-stabilised networks and the paradoxical response",
+            "Ozeki et al. (2009); Sanzeni et al. (2020): inhibition stabilisation in cortex",
+            "Ermentrout and Terman (2010): the neuron and the firing-rate pair"], font_size=26)
         self.recap(["$I$-nullcline rises; $E$-nullcline has a hump (self-excitation)",
                     "Crossings are steady states; three crossings: stable, saddle, stable",
-                    "The saddle's stable manifold is the switching threshold",
+                    "The separatrix (the saddle's stable manifold) is the threshold; short pulses must be strong",
                     "A stable focus rings after a kick: delayed inhibition, an evoked response"])
 
     def nullcline_rules(self):
@@ -69,7 +80,7 @@ class Deck06(GeoDeck):
 
     def fig4(self):
         F, ke, ki = Wl.wc_rhs(HY)
-        h = heading("Wilson & Cowan's Figure 4: three steady states")
+        h = heading("Wilson and Cowan's Figure 4: three steady states")
         ax = plane((0, 0.5, 0.25), (0, 0.5, 0.25), width=5.8, height=5.8, at=pt(-2.8, -0.5), xlabel="E", ylabel="I")
         vf = vfield(ax, lambda x, y: tuple(F(np.array([x, y]))), (0.02, 0.48), (0.02, 0.48), n=12)
         ce, ci = nullcline_curves(ax, HY)
@@ -83,7 +94,7 @@ class Deck06(GeoDeck):
         for x0, col in [((0.08, 0.02), TEAL), ((0.12, 0.02), MAGENTA), ((0.45, 0.05), ORANGE), ((0.05, 0.4), BLUE)]:
             X = rk4(F, x0, 30, 0.02)
             self.trace(ax, X[::3], color=col, run_time=2.0)
-        t2 = prose("two nearby starts, two different fates:\nthe saddle's stable manifold separates\nthe basin of rest from the basin of activity", font_size=24, color=YELLOW).move_to(pt(3.6, -1.4))
+        t2 = prose("two nearby starts, two different fates:\nthe separatrix, the saddle's stable manifold,\ndivides the basin of rest from that of activity", font_size=24, color=YELLOW).move_to(pt(3.6, -1.4))
         self.play(m.FadeIn(t2))
         self.wait(HOLD)
         self.next_slide("separatrix")
@@ -101,7 +112,7 @@ class Deck06(GeoDeck):
         paths = m.always_redraw(lambda: m.VGroup(*[curve(ax, P[j, : max(2, int(k.get_value()))], color=cols[j], width=3) for j in range(len(P))]))
         self.add(paths)
         self.play(k.animate.set_value(P.shape[1] - 1), run_time=6, rate_func=m.linear)
-        t = prose("a threshold, but not a single number:\nit is a curve in the plane", font_size=26, color=YELLOW).move_to(pt(3.6, 0.5))
+        t = prose("a sharp threshold (FitzHugh, 1955),\nbut a curve in the plane, not a number", font_size=26, color=YELLOW).move_to(pt(3.6, 0.5))
         self.play(m.FadeIn(t))
         self.wait(HOLD)
         self.next_slide("kicks")
@@ -120,7 +131,7 @@ class Deck06(GeoDeck):
         c2 = m.always_redraw(lambda: curve(ax2, np.column_stack([e[s], i[s]])[: max(2, int(k.get_value()))], color=MAGENTA, width=3))
         self.add(c1, c2)
         self.play(k.animate.set_value(len(t[s]) - 1), run_time=6, rate_func=m.linear)
-        msg = prose("pulse raises $E$; $I$ follows late and overshoots; $E$ dips below rest; repeat, smaller.\nDelayed negative feedback = a spiral into a stable focus ($-0.20 \\pm 0.53i$).", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        msg = prose("pulse raises $E$; $I$ follows late and overshoots; $E$ dips below rest; repeat, smaller.\nDelayed inhibitory feedback: a spiral into a stable focus ($-0.20 \\pm 0.53i$).", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("evoked")

@@ -17,15 +17,20 @@ class Deck00(GeoDeck):
         self.phase_line()
         self.jacobian_steps()
         self.show_figure("ch00_tracedet", "Trace and determinant decide the local picture",
-                         "Saddles below the axis; nodes and foci above, split by the parabola $\\Delta = \\tau^2/4$; centres on the line $\\tau = 0$.")
+                         "Saddles for $\\Delta < 0$; nodes and foci for $\\Delta > 0$, split by $\\Delta = \\tau^2/4$; centres on $\\tau = 0$, the Hopf borderline.")
         self.saddle_node()
         self.hopf()
         self.show_figure("ch00_noise", "Noise turns a flow into a cloud",
-                         "A Langevin trajectory hops between wells; its histogram matches $e^{-2V/D}$ (XPPAUT).")
+                         "A Langevin trajectory hops between wells; its histogram matches the Fokker–Planck density $e^{-2V/D}$ (XPPAUT).")
+        self.bullets("Further reading", ["Strogatz (2015): nonlinear dynamics in the geometric style",
+                                         "Kuznetsov (2004); Guckenheimer and Holmes (1983): bifurcations and normal forms",
+                                         "Ermentrout and Terman (2010); Izhikevich (2007): dynamics applied to neurons",
+                                         "Ermentrout (2002): the guide to XPPAUT, behind every figure",
+                                         "Open: when a two-variable model reproduces the bifurcations of a network"], font_size=26)
         self.recap(["On a line: fixed points are zeros of $f$; the slope's sign decides stability",
                     "In the plane: nullcline crossings; trace and determinant of the Jacobian",
-                    "Stability is lost at a saddle-node ($\\det J = 0$) or a Hopf bifurcation ($\\mathrm{tr}\\,J = 0$)",
-                    "Noise: Langevin for paths, Fokker–Planck and master equations for probabilities"])
+                    "Stability is lost at a saddle-node ($\\det J = 0$) or a Hopf ($\\mathrm{tr}\\,J = 0$, $\\det J > 0$); they meet at a Bogdanov–Takens point",
+                    "Noise: a Langevin equation for one path; Fokker–Planck or master equations for probabilities"])
 
     def phase_line(self):
         h = heading("A flow on a line: draw $f$, not the solution")
@@ -80,7 +85,7 @@ class Deck00(GeoDeck):
         eq = tex(r"\dot x = r + x^2", font_size=40).move_to(pt(3.8, 0.8))
         self.add(zero, cv, fp, lab)
         self.play(m.FadeIn(eq))
-        why = prose("the parabola rises with $r$;\nits two zeros approach, merge\nat $r = 0$ and disappear.\nA population jumping from\nlow to high activity passes\nthrough one (Chapter 3)", font_size=24, color=YELLOW).move_to(pt(3.9, -1.2))
+        why = prose("the parabola rises with $r$;\nits two zeros approach, merge\nat $r = 0$ and disappear.\nA population jumping from\nlow to high activity passes\nthrough one (Chapter 3);\ntwo in a row give hysteresis", font_size=24, color=YELLOW).move_to(pt(3.9, -1.2))
         self.play(m.FadeIn(why))
         self.next_slide("two points")
         self.play(r.animate.set_value(0.4), run_time=4, rate_func=m.linear)
@@ -99,7 +104,7 @@ class Deck00(GeoDeck):
             for x0, col in [((0.9, 0), MAGENTA), ((0.05, 0), TEAL)]:
                 X = rk4(F, x0, 40 if mu != 0 else 60, 0.02)
                 self.trace(ax, X[::4], color=col, run_time=1.6, width=2.5, r=0.05)
-        msg = prose("$\\dot r = \\mu r - r^3$: for $\\mu < 0$ every spiral shrinks; for $\\mu > 0$ the origin repels and a cycle of radius $\\sqrt{\\mu}$ attracts", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        msg = prose("Supercritical Hopf, $\\dot r = \\mu r - r^3$: for $\\mu < 0$ every spiral shrinks; for $\\mu > 0$ the origin repels and a cycle of radius $\\sqrt{\\mu}$ attracts", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("hopf")

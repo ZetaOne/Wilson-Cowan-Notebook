@@ -10,7 +10,7 @@ from deckkit import *  # noqa: F401,F403
 class Deck09(GeoDeck):
     chapter = "Chapter 9"
     title = "Neural Fields"
-    subtitle = "Wilson–Cowan 1973 and Amari: bumps, fronts and waves"
+    subtitle = "Wilson and Cowan (1973), Amari (1977): bumps, fronts and waves"
 
     def construct(self):
         self.title_card()
@@ -21,15 +21,23 @@ class Deck09(GeoDeck):
         self.front()
         self.pulse()
         self.add_sheet()
-        self.recap(["Field: $\\sum_j w_{ij}a_j \\to \\int w(x-y)f(u(y))\\,dy$ (Amari)",
-                    "Bumps: local excitation + surround inhibition; width solves $W(a) = \\theta$",
-                    "Stable when the edge reaches into inhibition: $w(a) < 0$",
-                    "Fronts: speed $(1 - 2\\theta)/2\\theta$; adaptation turns fronts into pulses"])
+        self.bullets("Limits", ["Step or steep sigmoid firing rate: existence reduces to an edge condition",
+                                "Kernel depends only on distance; real cortex has layers and patchy links",
+                                "Rates, not spikes: heterogeneity pins bumps, fluctuations make them wander"])
+        self.bullets("Further reading", ["Amari (1977): bumps in fields with lateral inhibition",
+                                         "Pinto and Ermentrout (2001): travelling pulses with slow feedback",
+                                         "Compte et al. (2000); Wimmer et al. (2014): bump models of working memory",
+                                         "Coombes (2005); Bressloff (2012): reviews of neural field theory",
+                                         "Muller et al. (2018): travelling waves recorded in cortex"])
+        self.recap(["Field: $\\sum_j w_{ij}a_j \\to \\int w(x-y)f(u(y))\\,dy$ (Amari's equation)",
+                    "Bumps: local excitation and surround inhibition; width solves $W(a) = \\theta$",
+                    "A bump is stable when its edge reaches into inhibition, $w(a) < 0$; its position is a memory",
+                    "Fronts: speed $(1 - 2\\theta)/2\\theta$; adaptation makes pulses; on a sheet, spirals"])
 
     def sum_to_integral(self):
         self.steps("From populations to a sheet", [
             (r"\sum_j w_{ij}\,f(s_j)", "input to population $i$ (Chapter 5)"),
-            (r"w_{ij} \to w(x - y)", "put populations at positions; strength depends on distance"),
+            (r"w_{ij} \to w(x - y)", "place populations on a line; strength depends on distance"),
             (r"\partial_t u = -u + \int w(x-y)\,f\big(u(y,t)\big)\,dy + I", "Amari's equation: the sum becomes an integral"),
         ], eq_size=36)
 
@@ -60,7 +68,7 @@ class Deck09(GeoDeck):
         t = prose(f"edge exactly at threshold:\ntwo widths, $a = {r1:.2f}$ and $a = {r2:.2f}$", font_size=24).move_to(pt(4.6, 1.6))
         self.play(m.FadeIn(t))
         self.next_slide("two widths")
-        t2 = prose("grow the wide bump a little:\n$W$ falls, the edge drops below\nthreshold, the bump shrinks back.\nStable. The narrow one is a\nthreshold: unstable.", font_size=24, color=YELLOW).move_to(pt(4.6, -1.2))
+        t2 = prose("grow the wide bump a little:\n$W$ falls, the edge drops below\nthreshold, the bump shrinks back:\nstable. The narrow one is\nunstable, a threshold for ignition.", font_size=24, color=YELLOW).move_to(pt(4.6, -1.2))
         self.play(m.FadeIn(t2))
         self.wait(HOLD)
         self.next_slide("stability")
@@ -133,7 +141,7 @@ class Deck09(GeoDeck):
         self.show_figure("ch09_sheetfront", "Straight fronts keep the speed; curved fronts are slower",
                          "A disc must exceed $R_c$ to grow; its edge then accelerates towards $(1 - 2\\theta)/2\\theta$ as $1/R \\to 0$.")
         self.show_figure("ch09_sheetbump", "A round bump: Amari's condition on a sheet",
-                         "The rim of the disc sits at threshold; the simulated bump has the predicted radius.")
+                         "The rim of a disc sits at threshold at $R = 0.42$ (unstable) and $R = 2.11$ (stable); the simulated bump has the stable radius.")
         d = data("ch09_sheetwaves")
         h = heading("Adding the slow brake: target waves and a spiral")
         self.play(m.FadeIn(h), run_time=0.6)
@@ -152,7 +160,7 @@ class Deck09(GeoDeck):
         self.play(m.FadeIn(la), m.FadeIn(lb))
         self.next_slide("waves start")
         self.play(k.animate.set_value(1.0), run_time=10, rate_func=m.linear)
-        msg = prose("behind each wave the adaptation $v$ leaves a refractory wake;\nthe free end of a broken wave turns into it and keeps rotating",
+        msg = prose("behind each wave the adaptation $v$ leaves refractory tissue;\nthe free end of a broken pulse turns into resting tissue and keeps rotating",
                     font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)

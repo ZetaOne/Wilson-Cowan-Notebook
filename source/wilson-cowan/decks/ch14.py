@@ -10,7 +10,7 @@ from deckkit import *  # noqa: F401,F403
 class Deck14(GeoDeck):
     chapter = "Chapter 14"
     title = "Mean Field Theory for Spiking Networks"
-    subtitle = "θ-neurons, the Klimontovich equation, and where the gain function comes from"
+    subtitle = "Chow and Karimipanah (2020): θ-neurons, the Klimontovich equation and the gain function"
 
     def construct(self):
         self.title_card()
@@ -19,12 +19,20 @@ class Deck14(GeoDeck):
         self.density()
         self.gain_steps()
         self.show_figure("ch14_gain", "Gain functions derived from θ-neurons",
-                         "A spread of excitabilities smooths the square-root corner into a sigmoid-like curve.")
+                         "Identical neurons: square-root onset. A Lorentzian spread of excitabilities smooths it: the gain function of Chapter 4, derived.")
         self.mpr()
+        self.bullets("Limits", ["Mean field theory factorises all moments: cumulants beyond the mean vanish",
+                                "Without noise, heterogeneity or finite size the density never relaxes",
+                                "Exact reduction needs Lorentzian heterogeneity, all-to-all coupling, no noise"])
+        self.bullets("Further reading", ["Ott and Antonsen (2008): the low-dimensional manifold",
+                                         "Montbrió, Pazó and Roxin (2015): exact rate equations for spiking networks",
+                                         "Brunel and Hakim (1999); Brunel (2000): Fokker–Planck for sparse networks",
+                                         "Coombes and Byrne (2019): next-generation neural mass models",
+                                         "Di Volo and Torcini (2018): sparse balanced networks"])
         self.recap(["A spiking neuron is a point running round a circle; a population is a density",
-                    "Conservation: $\\partial_t\\eta + \\partial_\\theta(F\\eta) = 0$ (Klimontovich)",
-                    "Steady density $C/F$: crowded where slow; flux $C = 1/T(s)$ is the gain",
-                    "Mean field alone never relaxes; MPR is an exact two-variable mean field"])
+                    "Conservation: $\\partial_t\\eta + \\partial_\\theta(F\\eta) = 0$ (Klimontovich); spikes are the flux at $\\pi$",
+                    "Steady density $C/F$; flux $C = 1/T(s)$ is the gain: Wilson–Cowan is mean field at steady state",
+                    "Mean field alone never relaxes; Montbrió, Pazó and Roxin give an exact two-variable mean field"])
 
     def circle(self):
         h = heading("A spiking neuron is a point running round a circle")
@@ -52,9 +60,9 @@ class Deck14(GeoDeck):
 
     def klim(self):
         self.steps("From points to a density", [
-            (r"\eta_i(\theta, t) = \delta(\theta - \theta_i(t))", "density of one neuron: a spike of density at its phase"),
-            (r"\delta(t - t_j^s) = F(\pi, s_j)\,\eta_j(\pi, t)", "firing = flux through $\\theta = \\pi$"),
-            (r"\partial_t\eta + \partial_\theta(F\eta) = 0", "neurons are conserved: inflow minus outflow"),
+            (r"\eta_i(\theta, t) = \delta(\theta - \theta_i(t))", "one neuron: a delta of density at its phase"),
+            (r"\delta(t - t_j^s) = F(\pi, s_j)\,\eta_j(\pi, t)", "spikes are the flux through $\\theta = \\pi$"),
+            (r"\partial_t\eta + \partial_\theta(F\eta) = 0", "neurons are conserved: the Klimontovich equation"),
             (r"F\,\eta = C \;\Rightarrow\; \eta = C/F", "at steady state: constant flux, crowded where slow"),
         ], eq_size=36)
 
@@ -83,16 +91,16 @@ class Deck14(GeoDeck):
 
     def gain_steps(self):
         self.steps("Where the gain function comes from", [
-            (r"\langle F\eta\rangle \to F(\theta, \langle s\rangle)\langle\eta\rangle", "mean field: factorise all averages"),
-            (r"\tau_s\dot s = -s + \sum_j w\,F(\pi)\langle\eta_j(\pi)\rangle", "the STM form, with the firing rate as gain"),
-            (r"F(\pi)\,\eta(\pi) = C = 1/T(s)", "steady density: the rate is one over the period"),
-            (r"f(s) = \sqrt{\eta + s}/\pi", "for the θ-neuron"),
+            (r"\langle F\eta\rangle \to F(\theta, \langle s\rangle)\langle\eta\rangle", "mean field: factorise every average of a product"),
+            (r"\tau_s\dot s = -s + \sum_j w\,F(\pi)\langle\eta_j(\pi)\rangle", "the STM form (12.1), with the firing rate as gain"),
+            (r"F(\pi)\,\eta(\pi) = C = 1/T(s)", "steady density: the rate is the flux, one over the period"),
+            (r"f(s) = \sqrt{\eta + s}/\pi", "for the θ-neuron (Ermentrout and Kopell, 1986)"),
         ], eq_size=36)
 
     def mpr(self):
         d = data("ch14_mpr")
         d12 = data("ch13_transient")
-        h = heading("Exact mean field (Montbrió–Pazó–Roxin): two variables catch the volleys")
+        h = heading("Exact mean field (Montbrió, Pazó and Roxin, 2015): two variables catch the volleys")
         e = tex(r"\dot r = \frac{\Delta}{\pi} + 2rv,\qquad \dot v = v^2 + \eta_0 + I - \pi^2r^2", font_size=34).to_edge(m.UP, buff=1.1)
         ax = plane((5, 40, 5), (0, 4, 2), width=6.0, height=3.2, at=pt(-3.2, -0.6), xlabel="t", ylabel="r")
         ax2 = plane((-3, 3, 3), (0, 1.2, 0.6), width=4.2, height=3.2, at=pt(3.8, -0.6), xlabel="v", ylabel="r")
@@ -108,7 +116,7 @@ class Deck14(GeoDeck):
         vr0 = np.column_stack([d["v0"][d["t0"] > 10], d["r0"][d["t0"] > 10]])[::2]
         vr0 = vr0[(np.abs(vr0[:, 0]) < 3) & (vr0[:, 1] < 1.2)]
         self.play(m.Create(curve(ax2, vr, color=BLUE, width=3)), run_time=2)
-        t = prose("magenta: network; white: MPR. In the $(v, r)$ plane: a spiral into a focus,\na second variable that remembers the phase", font_size=20, color=YELLOW).to_edge(m.DOWN, buff=0.08)
+        t = prose("magenta: network; white: exact mean field. In the $(v, r)$ plane: a spiral into a stable focus;\nthe second variable $v$ records where the population is in its cycle", font_size=20, color=YELLOW).to_edge(m.DOWN, buff=0.08)
         self.play(m.FadeIn(t))
         self.wait(HOLD)
         self.next_slide("MPR")

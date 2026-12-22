@@ -17,17 +17,28 @@ class Deck04(GeoDeck):
         self.title_card()
         self.area_picture()
         self.show_figure("ch04_thresholds", "The shape of the threshold density sets the shape of the gain",
-                         "One peak: one S. Two groups of cells: two steps.")
+                         "One peak: one S. Two groups of cells: two inflections, one at each peak of the density.")
         self.show_figure("ch04_gain", "Checked on 150 simulated θ-neurons (XPPAUT)",
-                         "The population rate is the average of the single-cell f–I curves.")
+                         "The population rate is the average of the single-cell f–I curves (Feldman and Cowan, 1975).")
         self.refractory_steps()
         self.window()
         self.show_figure("ch04_refractory", "Wilson and Cowan's Figure 3: integral equation vs ODE",
-                         "The ODE (coarse-grained) misses the fast ringing but gets the steady state.")
-        self.recap(["Cells have different thresholds; $f(x)$ = fraction whose threshold is below $x$",
-                    "So the sigmoid is the cumulative distribution of thresholds: an area",
-                    "Peaks of the density give inflection points of $f$",
-                    "Refractory cells cannot fire: multiply by the sensitive fraction $1 - rE$"])
+                         "The coarse-grained ODE reaches the same steady state monotonically; only the integral equation rings, as cells recover in step.")
+        self.bullets("Limits", [
+            "Coarse-graining in time keeps the steady state but loses the ringing transient",
+            "Spiking populations can follow a step almost at once, then oscillate (Knight 1972; Gerstner 2000)",
+            "Input and sensitive fraction may be correlated, against mean field (Chow and Karimipanah 2020)",
+            "Saturation is doubtful: cortical cells rarely fire near their maximum (Rubin et al. 2015)"], font_size=26)
+        self.bullets("Further reading", [
+            "Wilson and Cowan (1972): the sigmoid as a distribution of thresholds",
+            "Feldman and Cowan (1975): the gain as an average of f–I curves",
+            "Miller and Troyer (2002); Hansel and van Vreeswijk (2002): noise smooths the threshold",
+            "Montbrió, Pazó and Roxin (2015): exact rate and voltage equations for spiking networks",
+            "Gerstner et al. (2014): gain functions and population equations from spiking models"], font_size=26)
+        self.recap(["The gain $f(x)$ is the fraction of cells with threshold below $x$: an area",
+                    "Its slope is the threshold density; each peak gives an inflection point",
+                    "Also the average of single-cell f–I curves (Feldman and Cowan, 1975); noise smooths it too",
+                    "Refractoriness gives $(1 - rE)$; coarse-graining keeps steady states, smooths transients"])
 
     def area_picture(self):
         h = heading("The gain function is an area")
@@ -71,7 +82,7 @@ class Deck04(GeoDeck):
         self.steps("Who is able to fire? The refractory factor", [
             (r"\int_{t-r}^{t} E(t')\,dt'", "fraction that fired in the last $r$: still refractory"),
             (r"1 - \int_{t-r}^{t} E(t')\,dt'", "the sensitive fraction"),
-            (r"E(t+\tau) = \Big[1 - \int_{t-r}^{t}E\Big]\,\mathcal S(x)", "sensitive $\\times$ above threshold"),
+            (r"E(t+\tau) = \Big[1 - \int_{t-r}^{t}E\Big]\,\mathcal S(x)", "sensitive $\\times$ above threshold, if independent (mean field)"),
             (r"\approx (1 - rE)\,\mathcal S(x)", "if $E$ changes slowly over $r$ (next slide)"),
         ], eq_size=38)
 

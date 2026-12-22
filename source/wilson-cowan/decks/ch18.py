@@ -23,12 +23,23 @@ class Deck18(GeoDeck):
         self.paths()
         self.crossing()
         self.show_figure("ch18_stationary", "The exact stationary distribution",
-                         "Peaks at the stable states, a trough at the threshold; $-\\ln P_n/N$ settles to a landscape with two valleys.")
+                         "Peaks at the stable states, a trough at the threshold; $-\\ln P_n/N$ settles to a quasi-potential $\\Phi$ with two valleys.")
         self.show_figure("ch18_switching", "Finite networks switch",
-                         "$N = 20$: occasional switches; the mean escape time grows exponentially with $N$ (exact formula and Gillespie).")
+                         "$N = 20$: occasional switches; the mean escape time grows exponentially with $N$, as in Kramers (1940) (exact formula and Gillespie).")
+        self.bullets("Limits", [
+            "All-to-all coupling removes space (relaxed in Chapter 20)",
+            "Diffusion approximation: barrier heights wrong, times off by a factor exponential in $N$",
+            "E–I chain: no detailed balance, so no product formula",
+            "How to choose $\\alpha$ and $f$ for real neurons, with adaptation, is open"])
+        self.bullets("Further reading", [
+            "Ohira and Cowan (1993): the first neural master equation",
+            "El Boustani and Destexhe (2009): a master equation for irregular networks",
+            "Soula and Chow (2007): a solvable Markov network beyond mean field",
+            "Schwalger, Deger and Gerstner (2017): finite-size equations from spiking neurons",
+            "Bressloff (2010): WKB quasi-potentials and escape in more dimensions"])
         self.recap(["Two-state neurons: active $\\to$ quiescent at rate $\\alpha$, quiescent $\\to$ active at rate $f(s)$",
-                    "The master equation is exact; Gillespie simulates it without error",
-                    "Its mean (with the mean-field closure) is the Wilson–Cowan equation",
+                    "The master equation is exact; the Gillespie algorithm samples it without error",
+                    "Its mean, with the mean-field closure, is the Wilson–Cowan equation (exact as $N \\to \\infty$, Kurtz)",
                     "Stationary distribution $\\approx e^{-N\\Phi}$; switching times grow like $e^{N\\Delta\\Phi}$"])
 
     def two_state(self):
@@ -50,9 +61,9 @@ class Deck18(GeoDeck):
 
     def master_steps(self):
         self.steps("The master equation and its mean", [
-            (r"\frac{dP_n}{dt} = \alpha\big[(n+1)P_{n+1} - nP_n\big] + (N-n+1)f_{n-1}P_{n-1} - (N-n)f_nP_n", "in minus out, for each jump"),
+            (r"\frac{dP_n}{dt} = \alpha\big[(n+1)P_{n+1} - nP_n\big] + (N-n+1)f_{n-1}P_{n-1} - (N-n)f_nP_n", "in minus out, for each jump (Ohira and Cowan, 1993)"),
             (r"\frac{d\langle n\rangle}{dt} = -\alpha\langle n\rangle + \big\langle (N - n)f(s(n))\big\rangle", "multiply by $n$ and sum: the sums telescope"),
-            (r"\langle (N-n)f(s(n))\rangle \approx (N - \langle n\rangle)f(s(\langle n\rangle))", "mean-field closure: ignore fluctuations"),
+            (r"\langle (N-n)f(s(n))\rangle \approx (N - \langle n\rangle)f(s(\langle n\rangle))", "mean-field closure: error of order $1/N$ near a stable state"),
             (r"\frac{da}{dt} = -\alpha a + (1 - a)f(wa + h), \quad a = \frac{\langle n\rangle}{N}", "the Wilson–Cowan equation, with refractory factor $1 - a$"),
         ], eq_size=32)
 
@@ -73,7 +84,7 @@ class Deck18(GeoDeck):
                                                for j, (N, c) in enumerate([(50, ORANGE), (2000, BLUE)]) for kk in keys]))
         self.add(cv)
         self.play(k.animate.set_value(121), run_time=6, rate_func=m.linear)
-        msg = prose("dashed: the three fixed points. Large $N$ hugs the mean field; small $N$ fluctuates and can even cross the threshold", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        msg = prose("dashed: the three fixed points. $N = 2000$ hugs the mean field; $N = 50$ fluctuates and can even cross the threshold", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("paths")

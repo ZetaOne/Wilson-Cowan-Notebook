@@ -17,16 +17,27 @@ class Deck21(GeoDeck):
         self.add_standing()
         self.waves()
         self.show_figure("ch21_waves", "Weak pulse: a travelling, decaying wave. Strong pulse: local",
-                         "1-D Wilson–Cowan field with delays and a high inhibitory threshold: decay length about 1 mm, speed about 0.22 m/s.")
+                         "1-D Wilson–Cowan field with delays and a high inhibitory threshold: decay length about 1 mm, speed about 0.22 m/s (recorded: about 3 mm, 0.25–0.3 m/s).")
         self.add_wavepde()
         self.corr_steps()
         self.xi()
         self.show_figure("ch21_correlations", "Correlations reach further near marginal stability",
                          "Noisy linear field: simulation and theory for $G = 0.95$ (rest) and $G = 0.6$ (driven).")
         self.add_corr2d()
-        self.recap(["Resting spectra and avalanches: intrinsic noise around a weakly stable, balanced state",
+        self.bullets("Limits", [
+            "Qualitative: no parameter fitted; the model wave decays over a third of the measured length",
+            "The high inhibitory threshold is assumed; one population stands for many interneuron classes",
+            "Linear correlation theory fails near $G = 1$, where directed percolation takes over",
+            "Volume conduction closes only a small part of the 1 mm against 3 mm gap"])
+        self.bullets("Further reading", [
+            "Nunez and Srinivasan (2006): standing waves of a closed cortex",
+            "Robinson, Rennie and Wright (1997): the damped-wave neural field",
+            "Sato, Nauhaus and Carandini (2012): travelling waves in visual cortex",
+            "Muller et al. (2018): mechanisms and roles of travelling waves",
+            "Pang et al. (2023): geometric modes in human fMRI"])
+        self.recap(["Rest: quasi-cycles and bursts from noise around a weakly stable, balanced state",
                     "Delayed excitation below the inhibitory threshold: travelling decaying waves",
-                    "Strong input recruits inhibition: localised responses",
+                    "Strong input crosses the high inhibitory threshold: localised responses",
                     "Correlation length $s/\\sqrt{1 - G}$: long at rest, shorter when inhibition lowers the gain"])
 
     def waves(self):
@@ -45,7 +56,7 @@ class Deck21(GeoDeck):
         self.play(m.FadeIn(leg))
         self.next_slide("start")
         self.play(k.animate.set_value(len(d["E3"]) - 1), run_time=8, rate_func=m.linear)
-        msg = prose("weak: excitation travels outwards through delayed connections and fades with distance.\nStrong: the centre crosses the inhibitory threshold; inhibition stops the spread", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        msg = prose("weak: excitation travels outwards through delayed connections and fades with distance (as in Nauhaus et al., 2009).\nStrong: the centre crosses the inhibitory threshold; inhibition stops the spread", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("waves")
@@ -56,7 +67,7 @@ class Deck21(GeoDeck):
             (r"\tau\partial_t u = -u + G(K * u) + \text{noise}", "linearised noisy field, effective gain $G$"),
             (r"\text{mode } k: \ \text{rate } \frac{1 - G\hat K(k)}{\tau}, \quad \hat K = \frac{1}{1 + s^2k^2}", "each Fourier mode relaxes on its own"),
             (r"S(k) \propto \frac{1}{1 - G\hat K(k)} = 1 + \frac{G}{1 - G + s^2k^2}", "noise over restoring force"),
-            (r"C(d) \propto e^{-|d|/\xi}, \quad \xi = \frac{s}{\sqrt{1 - G}}", "inverse Fourier transform"),
+            (r"C(d) \propto e^{-|d|/\xi}, \quad \xi = \frac{s}{\sqrt{1 - G}}", "inverse Fourier transform (in one dimension)"),
         ], eq_size=34)
 
     def xi(self):
@@ -85,14 +96,14 @@ class Deck21(GeoDeck):
             (r"\hat\psi = \frac{1 + p/\gamma}{(1 + p/\gamma)^2 + s^2k^2}\,\hat E",
              "Fourier in $x$: $e^{-a|z|} \\to 2a/(a^2 + k^2)$"),
             (r"\psi_{tt} + 2\gamma\psi_t + \gamma^2\psi - v^2\nabla^2\psi = \gamma(\gamma + \partial_t)E",
-             "multiply out: a damped wave, speed $v$"),
+             "multiply out: a damped (telegraph) wave, speed $v$, exact in 1-D"),
         ], eq_size=34)
         self.show_figure("ch21_wavecheck", "The delay integral is a damped wave: an exact check",
                          "Explicit delay sums (stoch_lib, lines) against the wave PDE (dots): difference 0.15% of the peak, halving with the time step.")
 
     def add_corr2d(self):
         self.show_figure("ch21_corr2d", "On a sheet correlations fall as $K_0(d/\\xi)$",
-                         "Same correlation length $\\xi = s/\\sqrt{1 - G}$; the extra factor $d^{-1/2}$ makes short-range exponential fits too short.")
+                         "Same correlation length $\\xi = s/\\sqrt{1 - G}$; the extra factor $d^{-1/2}$ makes short-range exponential fits too short, about half.")
 
     def add_standing(self):
         """Item 11: a closed cortex with finite conduction speed rings at a ladder of frequencies."""
@@ -129,7 +140,7 @@ class Deck21(GeoDeck):
         self.next_slide("short fibres")
         self.clear()
         self.show_figure("ch21_standing", "Standing waves on a sphere: theory and an FEM check",
-                         "A hypothesis beside the quasi-cycle, not instead of it: telling them apart needs spatial data.")
+                         "Nunez's global alternative beside the local quasi-cycle, not instead of it: telling them apart needs spatial data.")
 
 
 def interpolate_col(gv):

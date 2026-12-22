@@ -15,20 +15,31 @@ class Deck02(GeoDeck):
     def construct(self):
         self.title_card()
         self.show_figure("ch02_hh", "The Hodgkin–Huxley spike: all or none",
-                         "Small pulses give graded bumps; above threshold every spike has the same size. Fast Na activation, slow inactivation and K.")
+                         "Hodgkin and Huxley (1952). Pulses up to 6 give graded bumps, 8 and 12 full spikes. No threshold voltage is in the equations: it emerges.")
         self.fhn()
         self.theta()
         self.show_figure("ch02_fi", "Two kinds of f–I curve",
-                         "Hodgkin–Huxley jumps to about 60 Hz (type II, Hopf); the θ-neuron starts from zero as $\\sqrt{I}/\\pi$ (type I).")
+                         "Rinzel and Ermentrout (1998): Hodgkin–Huxley jumps to about 60 Hz (type II, Hopf); the θ-neuron starts from zero as $\\sqrt{I}/\\pi$ (type I).")
         self.bullets("From one neuron to a population gain", [
-            "A single f–I curve is threshold-like: zero below, rising above",
-            "Heterogeneous thresholds and noise smooth it into a sigmoid (Chapter 4)",
+            "Every f–I curve is threshold-like: zero below, rising above",
+            "Heterogeneous thresholds and input noise smooth it into a sigmoid (Chapter 4)",
             "Type I neurons can fire arbitrarily slowly: a continuous code",
             "The θ-neuron's phase picture leads to exact population equations (Chapter 14)",
         ])
+        self.bullets("Limits of a gain function", [
+            "Trust $f$ when inputs change slowly compared with the spike dynamics",
+            "and only when neurons fire asynchronously; otherwise see Chapters 13 and 14",
+            "Similar f–I curves can follow fast inputs differently (Fourcaud-Trocmé et al. 2003)",
+            "A neuron's type can change with its state (Prescott et al. 2008)"], font_size=28)
+        self.bullets("Further reading", [
+            "Rinzel and Ermentrout (1998): firing types from bifurcations",
+            "Tateno et al. (2004): type I pyramidal cells, type II fast-spiking interneurons",
+            "Ermentrout and Kopell (1986); Ermentrout (1996): the canonical θ-neuron",
+            "Izhikevich (2007); Ermentrout and Terman (2010): book-length treatments",
+            "Brette and Gerstner (2005): the adaptive exponential integrate-and-fire model"], font_size=26)
         self.recap(["A spike: fast positive feedback (Na), slow negative feedback (inactivation, K)",
                     "Phase plane: the threshold is the middle branch of the cubic nullcline",
-                    "Firing starts through a Hopf (type II: a jump) or a saddle-node on a circle (type I: from zero)",
+                    "Firing starts through a Hopf (type II: a jump) or a saddle-node on a circle (type I: $\\nu \\propto \\sqrt{I}$ from zero)",
                     "Heterogeneity and noise turn thresholds into smooth gain functions"])
 
     def fhn(self):
@@ -88,7 +99,7 @@ class Deck02(GeoDeck):
         dot = m.always_redraw(lambda: m.Dot(c0 + R * np.array([np.cos(TH[int(k.get_value())]), np.sin(TH[int(k.get_value())]), 0]), radius=0.13, color=MAGENTA))
         self.add(dot)
         self.play(k.animate.set_value(len(TH) - 1), run_time=8, rate_func=m.linear)
-        msg = prose("just past $I = 0$ the phase lingers near $\\theta = 0$: the period is long, the rate starts from zero, $\\nu = \\sqrt{I}/\\pi$", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        msg = prose("just past $I = 0$ the phase lingers near $\\theta = 0$: long period, rate from zero, $\\nu = \\sqrt{I}/\\pi$; canonical for type I (Ermentrout 1996)", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("type I")

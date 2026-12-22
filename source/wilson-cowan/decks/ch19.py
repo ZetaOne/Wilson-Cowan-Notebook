@@ -22,17 +22,28 @@ class Deck19(GeoDeck):
         self.sigma_delta_steps()
         self.amplifier()
         self.show_figure("ch19_bursts", "Noise becomes bursts",
-                         "$w_E + w_I = 13.8$: activity mostly near zero with brief bursts; avalanche sizes with slope $-1.46$.")
+                         "$w_E + w_I = 13.8$: activity mostly near zero with brief bursts; avalanche slope $-1.46$ (Benayoun et al. report about $-1.6$).")
+        self.bullets("Limits", [
+            "(19.3) diverges as $A \\to 0$: the expansion fails at bifurcations (Chapter 20)",
+            "Linear noise fails from $w_E + w_I = 1.8$ for $N = 800 + 800$",
+            "Diffusion approximation strains near the silent edge (Doering et al., 2005)",
+            "A log–log straight line is weak evidence (Clauset, Shalizi and Newman, 2009)"])
+        self.bullets("Further reading", [
+            "Bressloff (2010): system-size expansion for stochastic neural fields",
+            "Wallace et al. (2011): noise-driven quasi-cycles in the E–I model",
+            "Ganguli, Huh and Sompolinsky (2008): memory from hidden feedforward structure",
+            "Hennequin, Vogels and Gerstner (2012): non-normal amplification in balanced networks",
+            "Dahmen et al. (2019): a different critical point, broad covariances"])
         self.recap(["$n = Na + \\sqrt N\\xi$: $a$ obeys Wilson–Cowan, $\\xi$ a linear Langevin equation",
-                    "Linear noise variance = noise over restoring force, $B/(2|A|N)$",
-                    "Balanced E–I network: sum and difference coordinates are feedforward; $w_{\\mathrm{ff}}$ amplifies",
-                    "Large $w_{\\mathrm{ff}}$, small eigenvalues: near Bogdanov–Takens; fluctuations become bursts"])
+                    "Linear noise variance $B/(2|A|N)$: noise strength over restoring force",
+                    "Balanced E–I network (Benayoun et al., 2010): sum and difference are feedforward; $w_{\\mathrm{ff}}$ amplifies",
+                    "Large $w_{\\mathrm{ff}}$, small eigenvalues: near Bogdanov–Takens; noise becomes power-law bursts"])
 
     def vk_steps(self):
         self.steps("Van Kampen: mean plus scaled noise", [
             (r"n = N a(t) + \sqrt{N}\xi(t)", "deterministic part $\\propto N$, random part $\\propto \\sqrt N$"),
             (r"O(N^{1/2}): \quad \dot a = F(a) = -\alpha a + (1 - a)f(wa + h)", "the mean field"),
-            (r"O(N^{0}): \quad \dot\xi = A\xi + \sqrt{B}\eta(t)", "$A = F'(a)$: restoring force; $B$: jump rate per neuron"),
+            (r"O(N^{0}): \quad \dot\xi = A\xi + \sqrt{B}\eta(t)", "$A = F'(a)$: restoring force; $B$: jumps per neuron, up plus down"),
             (r"\mathrm{Var}\Big(\frac{n}{N}\Big) = \frac{1}{N}\frac{B}{2|A|}", "an Ornstein–Uhlenbeck process; fails where $A \\to 0$"),
         ], eq_size=34)
 
@@ -47,7 +58,7 @@ class Deck19(GeoDeck):
             X = np.c_[d[f"E{tot}"], d[f"I{tot}"]][50:]
             self.trace(ax, X, color=col, run_time=2.5, width=1.5, r=0.04)
             self.add(m.Dot(ax.c2p(0.503, 0.503), radius=0.09, color=YELLOW))
-        msg = prose("800 + 800 neurons (Gillespie). On the diagonal $E = I$ the input is $w_0E + h$, whatever $w_E + w_I$: the fixed point (yellow) never moves", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        msg = prose("Benayoun et al. (2010), 800 + 800 neurons (Gillespie). On the diagonal $E = I$ the input is $w_0E + h$, whatever $w_E + w_I$: the fixed point (yellow) never moves", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("balanced")
@@ -55,7 +66,7 @@ class Deck19(GeoDeck):
 
     def sigma_delta_steps(self):
         self.steps("Sum and difference: a feedforward structure", [
-            (r"\Sigma = \tfrac{1}{2}(E + I), \quad \Delta = \tfrac{1}{2}(E - I)", "Murphy and Miller's change of variables"),
+            (r"\Sigma = \tfrac{1}{2}(E + I), \quad \Delta = \tfrac{1}{2}(E - I)", "Murphy and Miller (2009), adopted by Benayoun et al."),
             (r"s = w_0\Sigma + (w_E + w_I)\Delta + h", "the input; $w_0 = w_E - w_I = 0.2$ fixed"),
             (r"\frac{d}{dt}\begin{pmatrix}\delta\Sigma\\ \Delta\end{pmatrix} = \begin{pmatrix}-\lambda_1 & w_{\mathrm{ff}}\\ 0 & -\lambda_2\end{pmatrix}\begin{pmatrix}\delta\Sigma\\ \Delta\end{pmatrix}", "triangular: $\\Delta$ drives $\\Sigma$, not back"),
             (r"\lambda_1 = 0.10, \ \lambda_2 = 0.20, \quad w_{\mathrm{ff}} \propto w_E + w_I", "eigenvalues fixed, feedforward gain grows"),
@@ -75,7 +86,7 @@ class Deck19(GeoDeck):
             self.play(m.Create(curve(ax, np.c_[t, d[key]], color=col, width=4)), run_time=1.2)
             self.add(prose(f"$w_E + w_I = {lab}$", font_size=22, color=col).move_to(pt(4.8, 1.6 - 0.5 * ["0.8", "1.8", "13.8"].index(lab))))
             self.next_slide(lab)
-        why = prose("same decay rates in all three;\nthe peak grows with $w_{\\mathrm{ff}}$.\nThe noise of 1600 switching\nneurons is amplified the same way", font_size=24, color=YELLOW, width=4.2).move_to(pt(4.8, -1.4))
+        why = prose("same decay rates in all three;\nthe peak grows with $w_{\\mathrm{ff}}$\n(non-normal amplification).\nThe noise of 1600 switching\nneurons is amplified the same way", font_size=24, color=YELLOW, width=4.2).move_to(pt(4.8, -1.4))
         self.play(m.FadeIn(why))
         self.wait(HOLD)
         self.next_slide("amplifier")

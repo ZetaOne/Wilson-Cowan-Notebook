@@ -16,7 +16,7 @@ def what(k):
 class Deck10(GeoDeck):
     chapter = "Chapter 10"
     title = "Patterns and Hallucinations"
-    subtitle = "Turing instabilities and the Ermentrout–Cowan theory"
+    subtitle = "Turing instability and Ermentrout and Cowan (1979): Klüver's form constants"
 
     def construct(self):
         self.title_card()
@@ -28,19 +28,28 @@ class Deck10(GeoDeck):
         self.add_folded()
         self.logmap()
         self.show_figure("ch10_logpolar", "Stripes and spots in cortex, seen as form constants",
-                         "Vertical stripes: tunnel. Horizontal: funnel. Oblique: spiral. Hexagons: a lattice of blobs.")
+                         "Vertical stripes: tunnel. Horizontal: funnel. Oblique: spiral. Hexagonal spots: honeycomb and cobweb lattices.")
         self.add_bounded()
+        self.bullets("Limits", ["Explains the geometry of the form constants, and only the geometry",
+                                "Homogeneous, isotropic V1; silent on the pharmacology that raises the gain",
+                                "A pattern that appears and stays; reported hallucinations drift and change",
+                                "Whether drug and migraine patterns arise like flicker patterns is open"])
+        self.bullets("Further reading", ["Ermentrout and Cowan (1979): hallucinations as a Turing instability in V1",
+                                         "Bressloff et al. (2001): orientation, edges and contours",
+                                         "Billock and Tsou (2007); Rule et al. (2011): flicker-induced patterns",
+                                         "Pang et al. (2023); Sina Mansour et al. (2024): the cortical eigenmode debate",
+                                         "Ermentrout (1998); Bressloff (2012): neural fields as pattern formation"])
         self.recap(["Linearise a field: each wave $e^{ikx}$ grows at $\\lambda(k) = -1 + \\gamma\\hat w(k)$",
-                    "Mexican hat: $\\hat w$ peaks at $k_c > 0$; raising gain destabilises a pattern first",
-                    "2-D: stripes (symmetric gain) or hexagons (asymmetric)",
-                    "Retina $\\to$ cortex is a complex log: stripes are seen as tunnels, funnels, spirals"])
+                    "Mexican hat: $\\hat w$ peaks at $k_c > 0$; raising the gain destabilises wavelength $2\\pi/k_c$ first (Turing)",
+                    "2-D: the nonlinearity selects stripes (symmetric gain) or hexagons (asymmetric gain)",
+                    "Retina $\\to$ cortex is a complex log: stripes and spots are seen as Klüver's form constants"])
 
     def linearise(self):
         self.steps("When does a uniform state break into a pattern?", [
             (r"u = u_0 + \delta u", "perturb the uniform state"),
-            (r"\partial_t\delta u = -\delta u + \gamma\!\int w(x-y)\,\delta u(y)\,dy", "keep first order; $\\gamma = f'(u_0)$ is the gain"),
-            (r"\delta u = e^{\lambda t}e^{ikx}", "try one wave: convolution just multiplies it by $\\hat w(k)$"),
-            (r"\lambda(k) = -1 + \gamma\,\hat w(k)", "each wavelength grows or decays on its own"),
+            (r"\partial_t\delta u = -\delta u + \gamma\!\int w(x-y)\,\delta u(y)\,dy", "keep first-order terms; $\\gamma = f'(u_0)$ is the gain"),
+            (r"\delta u = e^{\lambda t}e^{ikx}", "one wave: convolution multiplies it by $\\hat w(k)$"),
+            (r"\lambda(k) = -1 + \gamma\,\hat w(k)", "the dispersion relation: each wavelength grows or decays on its own"),
         ], eq_size=36)
 
     def dispersion(self):
@@ -127,7 +136,7 @@ class Deck10(GeoDeck):
         self.play(s3.animate.set_value(0.45), run_time=3, rate_func=m.linear)
         t3 = prose("oblique line $\\to$ spiral", font_size=24, color=ORANGE).move_to(pt(0, 1.0))
         self.play(m.FadeIn(t3))
-        msg = prose("so cortical stripes are seen as tunnels, funnels and spirals", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        msg = prose("so cortical stripes are seen as tunnels, funnels and spirals (Schwartz, 1977)", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("spiral")
@@ -213,9 +222,9 @@ class Deck10(GeoDeck):
     def add_folded(self):
         """Item 16: folded sheets (synthetic)."""
         self.show_figure("ch10_folded", "Folded sheets: only intrinsic geometry matters",
-                         "Corrugated (developable): the spectrum of the unrolled sheet. Egg-crate (curved two ways): more area, denser ladder; Weyl's law holds.")
+                         "Corrugated (developable): the spectrum of the unrolled sheet. Egg-crate (curved two ways): more area, a denser ladder, as Weyl's law predicts.")
 
     def add_bounded(self):
         """Item 10: a bounded V1 with no-flux edges."""
         self.show_figure("ch10_bounded", "A bounded V1: only modes that fit the domain",
-                         "Rectangle: modes $\\cos(m\\pi x_1/L_1)\\cos(n\\pi x_2/L_2)$; FEM matches exactly. Bottom: a V1 outline from $w = S\\log(z + a)$.")
+                         "Rectangle: modes $\\cos(m\\pi x_1/L_1)\\cos(n\\pi x_2/L_2)$; tunnels and funnels fit, spirals do not. Bottom: V1 outline, $w = S\\log(z + a)$.")

@@ -21,15 +21,26 @@ class Deck20(GeoDeck):
         self.title_card()
         self.transcritical()
         self.show_figure("ch20_absorbing", "The absorbing-state transition",
-                         "Mean field and Gillespie agree; at $w = \\alpha$ activity decays as $1/t$; finite networks are eventually absorbed.")
+                         "Mean field and Gillespie agree; at $w = \\alpha$ activity decays as $1/t$; finite networks are eventually absorbed into silence.")
         self.cascade()
         self.show_figure("ch20_avalanches", "Avalanches at the critical point",
-                         "$10^6$ neurons: $s^{-3/2}$ and $T^{-2}$ at $w = \\alpha$; the mean size diverges as $1/(1 - w/\\alpha)$.")
+                         "$10^6$ neurons, a branching process: $s^{-3/2}$ and $T^{-2}$ at $w = \\alpha$; the mean size diverges as $1/(1 - w/\\alpha)$.")
         self.dp_steps()
+        self.bullets("Limits", [
+            "Bogdanov–Takens to DP is an analogy: one zero eigenvalue, not two",
+            "Mean-field exponents are exact only above four dimensions",
+            "Subsampling distorts avalanches; measured classes vary (Fontenele et al., 2019)",
+            "Power laws can arise without criticality (Touboul and Destexhe, 2017)"])
+        self.bullets("Further reading", [
+            "Hinrichsen (2000): absorbing-state transitions, a review",
+            "Henkel, Hinrichsen and Lübeck (2008): the textbook account of DP",
+            "Muñoz (2018): criticality across living systems",
+            "Kinouchi and Copelli (2006): dynamic range is largest at criticality",
+            "Wilting and Priesemann (2018): a reverberating, slightly subcritical cortex"])
         self.recap(["With no input the silent state is absorbing; a transcritical bifurcation at $w = \\alpha$",
                     "At criticality: $a \\propto 1/t$, $P(s) \\propto s^{-3/2}$, $P(T) \\propto T^{-2}$",
-                    "Directed percolation: noise $\\propto$ activity; Buice and Cowan derived its action from the master equation",
-                    "Resting cortex: weakly stable, slightly subcritical, in the fluctuation-driven regime"])
+                    "Directed percolation: noise $\\propto$ activity; Buice and Cowan (2007) derived its action from the master equation",
+                    "Resting cortex: weakly stable, slightly subcritical (Priesemann et al., 2014), fluctuation-driven"])
 
     def transcritical(self):
         h = heading("No input: once silent, always silent")
@@ -79,8 +90,8 @@ class Deck20(GeoDeck):
 
     def dp_steps(self):
         self.steps("Directed percolation and the field theory", [
-            (r"\text{absorbing state} + \text{scalar order parameter} + \text{local rules}", "Janssen–Grassberger: the DP class"),
-            (r"S = \int \tilde\varphi(\partial_t + \varepsilon - D\nabla^2)\varphi + g\tilde\varphi\varphi^2 - g\tilde\varphi^2\varphi", "Reggeon field theory (Buice and Cowan 2007)"),
+            (r"\text{absorbing state} + \text{scalar order parameter} + \text{local rules}", "Janssen (1981) and Grassberger (1982): the DP class"),
+            (r"S = \int \tilde\varphi(\partial_t + \varepsilon - D\nabla^2)\varphi + g\tilde\varphi\varphi^2 - g\tilde\varphi^2\varphi", "Reggeon field theory (Buice and Cowan, 2007)"),
             (r"\varepsilon \propto \alpha - w", "distance from criticality"),
-            (r"-g\tilde\varphi^2\varphi", "noise variance $\\propto \\varphi$: it vanishes in the silent state"),
+            (r"-g\tilde\varphi^2\varphi", "noise variance $\\propto \\varphi$: it switches off in the silent state"),
         ], eq_size=32)

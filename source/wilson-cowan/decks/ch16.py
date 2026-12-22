@@ -14,21 +14,32 @@ def S(x):
 class Deck16(GeoDeck):
     chapter = "Chapter 16"
     title = "Effective Action and Path Integrals"
-    subtitle = "MSRJD, the loop expansion and generalized activity equations"
+    subtitle = "MSRJD, the loop expansion and generalised activity equations"
 
     def construct(self):
         self.title_card()
         self.mountain()
         self.histories()
         self.show_figure("ch16_diagrams", "Trees and loops",
-                         "Mean field = tree diagrams. Each loop (a fluctuation feeding back) adds a power of $1/N$.")
+                         "Mean field theory = tree diagrams. Each loop (a fluctuation that returns to the mean) adds a power of $1/N$.")
         self.gae()
         self.show_figure("ch16_oneloop", "Testing the one-loop equations",
-                         "Left: $N = 40$, exact average vs mean field vs one loop. Right: the shift of the mean approaches the one-loop value.")
-        self.recap(["Laplace: $e^{-S/\\epsilon}$ is a mountain at the minimum of $S$; mean field = the peak",
+                         "Left: $N = 40$, 3000 exact runs, mean field, one loop (XPPAUT). Right: $N$ times the shift of the mean nears the one-loop value.")
+        self.bullets("Where the expansion fails", [
+            "rare escapes between states: rate $\\propto e^{-N\\Delta\\Phi}$, invisible at every order in $1/N$",
+            "near a bifurcation $|F'|\\to 0$: the effective small parameter grows",
+            "at a critical point the series breaks down; renormalisation-group methods take over",
+            "Buice and Cowan (2007): directed percolation at criticality (Chapter 20)"])
+        self.bullets("Further reading", [
+            "Chow and Buice (2015): path integrals for stochastic differential equations",
+            "Hertz, Roudi and Sollich (2017): stochastic and disordered systems",
+            "Helias and Dahmen (2020): statistical field theory for neural networks",
+            "Sompolinsky, Crisanti and Sommers (1988): dynamic mean field theory and chaos",
+            "Ocker et al. (2017): connectivity motifs, rates and correlations"])
+        self.recap(["Laplace's method: $e^{-S/\\epsilon}$ peaks at the minimum of $S$; mean field theory = the peak",
                     "Gaussian width = fluctuations; asymmetry shifts the mean by $O(\\epsilon)$",
-                    "Networks: a path integral over histories with action $N S$, so $\\epsilon = 1/N$",
-                    "Effective action $\\Rightarrow$ generalised activity equations for means and correlations"])
+                    "MSRJD: a path integral over histories with action $N S$, so $\\epsilon = 1/N$",
+                    "Effective action $\\Rightarrow$ generalised activity equations; blind to rare escapes"])
 
     def mountain(self):
         h = heading("A mountain of probability: $e^{-S(x)/\\epsilon}$")
@@ -52,7 +63,7 @@ class Deck16(GeoDeck):
         self.play(m.FadeIn(t))
         self.next_slide("wide")
         self.play(eps.animate.set_value(0.08), run_time=6)
-        t2 = prose("small $\\epsilon$: sharp, Gaussian, mean $\\to$ peak.\nmean field = the peak; corrections $\\propto \\epsilon$", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        t2 = prose("small $\\epsilon$: sharp, Gaussian, mean $\\to$ peak (Laplace's method).\nmean field = the peak; corrections $\\propto \\epsilon$", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
         self.play(m.FadeIn(t2))
         self.wait(HOLD)
         self.next_slide("narrow")
@@ -60,8 +71,8 @@ class Deck16(GeoDeck):
 
     def histories(self):
         self.steps("From one variable to whole histories", [
-            (r"\delta[G] = \int \mathcal D\tilde\eta\; e^{-\int\tilde\eta\,G}", "write the equations of motion as a delta functional"),
-            (r"P[\eta, s] \propto \int \mathcal D\tilde\eta\,\mathcal D\tilde s\; e^{-N\,S[\eta,\tilde\eta,s,\tilde s]}", "average over initial conditions: an action $\\times N$"),
+            (r"\delta[G] = \int \mathcal D\tilde\eta\; e^{-\int\tilde\eta\,G}", "determinism: a delta functional fixes each history"),
+            (r"P[\eta, s] \propto \int \mathcal D\tilde\eta\,\mathcal D\tilde s\; e^{-N\,S[\eta,\tilde\eta,s,\tilde s]}", "MSRJD response fields, average over initial conditions: action $\\times N$"),
             (r"\epsilon = 1/N", "a large population is a sharp mountain"),
             (r"\delta S = 0", "the most probable history solves the mean field equations"),
         ], eq_size=34)
@@ -69,6 +80,6 @@ class Deck16(GeoDeck):
     def gae(self):
         self.steps("Generalised activity equations (one loop)", [
             (r"\dot{\bar a} = F(\bar a) + \tfrac12F''(\bar a)\,C", "fluctuations push the mean through the curvature"),
-            (r"\dot C = 2F'(\bar a)\,C + G(\bar a)/N", "the covariance: contraction vs noise"),
+            (r"\dot C = 2F'(\bar a)\,C + G(\bar a)/N", "the covariance: contraction against noise"),
             (r"C \to 0:\; \dot{\bar a} = F(\bar a)", "mean field theory (Wilson–Cowan) is the $N\\to\\infty$ limit"),
         ], eq_size=36)

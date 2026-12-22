@@ -10,23 +10,28 @@ from deckkit import *  # noqa: F401,F403
 class Deck12(GeoDeck):
     chapter = "Chapter 12"
     title = "Short-Term Memory Models"
-    subtitle = "Grossberg, Cohen–Grossberg Lyapunov functions and Hopfield"
+    subtitle = "Grossberg, the Cohen–Grossberg theorem and Hopfield: memory as a landscape"
 
     def construct(self):
         self.title_card()
         self.steps("Grossberg's STM equations", [
-            (r"\tau\dot s_i = -s_i + \sum_j w_{ij}f_j(s_j) + I_i", "additive STM: the input form of Wilson–Cowan"),
-            (r"\dot x_i = -Ax_i + (B - x_i)[\text{exc}]_i - (x_i + C)[\text{inh}]_i", "shunting: activity bounded between $-C$ and $B$"),
+            (r"\tau\dot s_i = -s_i + \sum_j w_{ij}f_j(s_j) + I_i", "additive STM (Grossberg, 1967): the input form of Wilson–Cowan"),
+            (r"\dot x_i = -Ax_i + (B - x_i)[\text{exc}]_i - (x_i + C)[\text{inh}]_i", "shunting (Grossberg, 1973): activity bounded between $-C$ and $B$"),
         ], eq_size=34)
         self.landscape()
         self.derivation()
         self.asym()
         self.add_energy3d()
         self.hopfield()
-        self.recap(["Symmetric weights: an energy that never increases",
-                    "Every trajectory rolls into a valley: steady states only",
-                    "Hebbian weights put memories at valley bottoms",
-                    "Asymmetric E–I coupling: no landscape, rhythms are possible"])
+        self.bullets("Further reading", ["Cohen and Grossberg (1983); Hopfield (1984): the energy theorem",
+                                         "Amit, Gutfreund and Sompolinsky (1985): capacity, about 0.138 patterns per unit",
+                                         "Mongillo, Barak and Tsodyks (2008): memory in synaptic facilitation",
+                                         "Khona and Fiete (2022): attractor and integrator networks reviewed",
+                                         "Krotov and Hopfield (2016); Ramsauer et al. (2021): dense associative memories"])
+        self.recap(["Additive STM (12.1) is the input form of Wilson–Cowan; shunting (12.2) adds bounds",
+                    "Symmetric weights: an energy that never increases (Cohen and Grossberg; Hopfield)",
+                    "Hebbian weights put memories at valley bottoms: content-addressable memory",
+                    "Asymmetric E–I coupling: no energy round a closed orbit, so rhythms are possible"])
 
     def landscape(self):
         d = data("ch12_energy")
@@ -49,10 +54,10 @@ class Deck12(GeoDeck):
 
     def derivation(self):
         self.steps("Why the energy never increases (needs $w_{ij} = w_{ji}$)", [
-            (r"L = -\tfrac12\sum_{ij}w_{ij}a_ia_j - \sum_i I_ia_i + \sum_i\int_0^{a_i}f^{-1}", "the Cohen–Grossberg / Hopfield energy"),
+            (r"L = -\tfrac12\sum_{ij}w_{ij}a_ia_j - \sum_i I_ia_i + \sum_i\int_0^{a_i}f^{-1}", "the Cohen–Grossberg energy in Hopfield's form"),
             (r"\frac{\partial L}{\partial a_i} = -\sum_j w_{ij}a_j - I_i + u_i = -\tau\dot u_i", "symmetry joins the two halves of the double sum"),
             (r"\frac{dL}{dt} = \sum_i \frac{\partial L}{\partial a_i}\,f'(u_i)\,\dot u_i", "chain rule, $\\dot a_i = f'(u_i)\\dot u_i$"),
-            (r"\frac{dL}{dt} = -\tau\sum_i f'(u_i)\,\dot u_i^{\,2} \le 0", "$f' > 0$ and squares are positive"),
+            (r"\frac{dL}{dt} = -\tau\sum_i f'(u_i)\,\dot u_i^{\,2} \le 0", "$f' > 0$ and squares are non-negative"),
         ], eq_size=34)
 
     def asym(self):
@@ -64,7 +69,7 @@ class Deck12(GeoDeck):
         X = np.column_stack([d["ue"], d["ui"]])[::10]
         L = np.column_stack([d["t"], d["L"]])[::10]
         self.play(m.Create(curve(ax, X, color=MAGENTA, width=3)), m.Create(curve(ax2, L, color=BLUE, width=3)), run_time=4)
-        t = prose("$E$ excites $I$ ($+c_3$) but $I$ inhibits $E$ ($-c_2$):\nthe ‘energy’ rises and falls, so the flow can circulate", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        t = prose("$E$ excites $I$ ($+c_3$) but $I$ inhibits $E$ ($-c_2$):\nthe ‘energy’ rises and falls; no function can decrease round a cycle", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.15)
         self.play(m.FadeIn(t))
         self.wait(HOLD)
         self.next_slide("asymmetric")
@@ -73,7 +78,7 @@ class Deck12(GeoDeck):
     def hopfield(self):
         d = data("ch12_hopfield")
         t, U, xi, cue, ov = d["t"], d["U"], d["xi"], d["cue"], d["overlaps"]
-        h = heading("Hopfield: memories are valleys (64 units, XPPAUT)")
+        h = heading("Hopfield (1982, 1984): memories are valleys (64 units, XPPAUT)")
         mem = m.Group(*[image_from_array(xi[k].reshape(8, 8), cmap="Greys", vmin=-1, vmax=1, height=1.6, origin_lower=False) for k in range(3)]).arrange(m.RIGHT, buff=0.3).move_to(pt(-3.6, 1.6))
         lm = prose("stored patterns ($w_{ij} = \\frac1N\\sum_\\mu\\xi^\\mu_i\\xi^\\mu_j$)", font_size=22, color=MUTED).next_to(mem, m.DOWN, buff=0.15)
         self.play(m.FadeIn(h), m.FadeIn(mem), m.FadeIn(lm), run_time=1.0)
@@ -92,7 +97,7 @@ class Deck12(GeoDeck):
         self.add(ovc)
         self.next_slide("cue")
         self.play(k.animate.set_value(np.searchsorted(t, 4.0)), run_time=6, rate_func=m.linear)
-        msg = prose("the state rolls into the valley\nof pattern 1: overlap $\\to 1$", font_size=24, color=YELLOW).move_to(pt(3.6, -2.5))
+        msg = prose("the state rolls into the valley\nof pattern 1 and completes it:\noverlap $\\to 1$", font_size=24, color=YELLOW).move_to(pt(3.6, -2.5))
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("recall")

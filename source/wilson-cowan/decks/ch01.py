@@ -10,7 +10,7 @@ from deckkit import *  # noqa: F401,F403
 class Deck01(GeoDeck):
     chapter = "Chapter 1"
     title = "Why Populations?"
-    subtitle = "Coarse-graining, mean fields, and the population rate"
+    subtitle = "Coarse-graining, mean fields and the population rate"
 
     def construct(self):
         self.title_card()
@@ -20,11 +20,21 @@ class Deck01(GeoDeck):
         self.equation()
         self.relax()
         self.show_figure("ch01_raster", "The same network, as in the book",
-                         "Top: three neurons. Middle: the raster. Bottom: the coarse-grained population rate.")
-        self.recap(["A population's state can be summarised by one number: its activity (rate)",
-                    "Coarse-graining: count spikes over many neurons and a short window",
-                    "Mean field: each neuron feels only the average of the others",
-                    "Activity equation: $\\tau\\dot a = -a + f(\\sum_j w a_j + I)$, relax towards the gain of the input"])
+                         "(a) Three $\\theta$-neurons. (b) The raster, input on for $30 < t < 70$. (c) The population rate $a(t)$.")
+        self.bullets("Limits: what mean field theory throws away", [
+            "Timing: the onset overshoot is synchrony, which (1.1) cannot show (Knight 1972; Gerstner 1995)",
+            "Fluctuations: zero only as $N \\to \\infty$ (Ginzburg and Sompolinsky 1994; Buice and Cowan 2007)",
+            "Independence: shared inputs, but balanced E and I keep correlations weak (Renart et al. 2010)"], font_size=26)
+        self.bullets("Further reading", [
+            "Beurle (1956): a mass of excitable cells, described by the fraction active",
+            "Wilson and Cowan (1973); Amari (1977): neural fields add space",
+            "Deco et al. (2008): review of neural masses and cortical fields",
+            "Montbrió, Pazó and Roxin (2015): exact rate equations for spiking networks",
+            "Open: which population the equations describe, and so how large $N$ is"], font_size=26)
+        self.recap(["Population activity $a(t)$: spikes per neuron per unit time, in a short window",
+                    "Mean field: each neuron feels only the average of the others; fluctuations vanish for large $N$",
+                    "Heterogeneous thresholds turn sharp single-neuron corners into a smooth population gain",
+                    "$\\tau\\dot a = -a + f(\\sum_j w a_j + I)$ relaxes towards the gain; it loses synchrony and finite-size noise"])
 
     def raster(self):
         d = data("ch01_net")
@@ -46,7 +56,7 @@ class Deck01(GeoDeck):
         self.add(tk)
         self.play(k.animate.set_value(100), run_time=7, rate_func=m.linear)
         self.remove(tk); tk = ticks(); self.add(tk)
-        msg = prose("Individually: irregular. Together: the input clearly raises the activity.", font_size=26, color=YELLOW).to_edge(m.DOWN, buff=0.2)
+        msg = prose("Each row is irregular. The raster as a whole: the input clearly raises the activity.", font_size=26, color=YELLOW).to_edge(m.DOWN, buff=0.2)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("raster")
@@ -85,7 +95,7 @@ class Deck01(GeoDeck):
         t1 = prose("one neuron: silent, then\nfiring rate $\\sqrt{I}/\\pi$\n(a sharp corner)", font_size=24, color=TEAL).move_to(pt(4.6, 1.2))
         self.play(m.Create(one), m.FadeIn(t1), run_time=1.6)
         self.next_slide("single")
-        t2 = prose("many different neurons:\nthe corners are spread out,\nthe average is smooth: a sigmoid", font_size=24, color=MAGENTA).move_to(pt(4.6, -1.0))
+        t2 = prose("heterogeneous thresholds:\nthe corners are spread out,\nthe average is smooth: a sigmoid", font_size=24, color=MAGENTA).move_to(pt(4.6, -1.0))
         self.play(m.Create(pop), m.FadeIn(t2), run_time=1.6)
         self.wait(HOLD)
         self.next_slide("population")
@@ -93,7 +103,7 @@ class Deck01(GeoDeck):
 
     def equation(self):
         self.steps("The activity equation, read piece by piece", [
-            (r"\tau\,\dot a_i = -a_i + f\Big(\sum_j w_{ij}a_j + I_i\Big)", "the whole equation"),
+            (r"\tau\,\dot a_i = -a_i + f\Big(\sum_j w_{ij}a_j + I_i\Big)", "three ingredients (Chow and Karimipanah, 2020)"),
             (r"\sum_j w_{ij}a_j + I_i", "input: weighted sum of other populations' activity plus outside drive"),
             (r"f(\,\cdot\,)", "gain: turns input into the rate it would sustain"),
             (r"-a_i + f(\dots)", "relax: $a$ moves towards that target"),
@@ -113,7 +123,7 @@ class Deck01(GeoDeck):
         lab = prose("target $f(\\text{input})$", font_size=24, color=ORANGE).next_to(ax.c2p(4, 0.8), m.UP, buff=0.1)
         self.play(m.Create(tl), m.FadeIn(lab))
         self.trace(ax, np.column_stack([t, a]), color=MAGENTA, run_time=4)
-        msg = prose("exponential approach with time constant $\\tau$: no overshoot, no ringing", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.25)
+        msg = prose("exponential approach with time constant $\\tau$: no overshoot, so no synchrony", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.25)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("relaxation")

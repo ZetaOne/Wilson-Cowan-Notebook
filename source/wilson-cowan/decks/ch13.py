@@ -10,23 +10,28 @@ from deckkit import *  # noqa: F401,F403
 class Deck13(GeoDeck):
     chapter = "Chapter 13"
     title = "When Rate Models Fail"
-    subtitle = "Gerstner's spike-response formalism and fast transients"
+    subtitle = "Gerstner's spike-response model, dendritic kernels and fast transients"
 
     def construct(self):
         self.title_card()
         self.volleys()
         self.why()
         self.show_figure("ch13_srm", "Gerstner's spike-response model",
-                         "Potential = refractory kernel after own spike + sum of response kernels to input spikes.")
+                         "Potential = refractory kernel after its own spike + summed response kernels; the threshold is the only nonlinearity.")
         self.add_cable()
         self.add_rall()
         self.show_figure("ch13_cable", "A passive dendrite shapes the kernel",
-                         "Farther synapses: later, broader, smaller PSPs; a matched tree acts as one cylinder.")
+                         "Farther synapses: later, broader, smaller PSPs (Rall, 1967); a tree obeying Rall's rule acts as one cylinder.")
         self.validity()
-        self.recap(["Rate models assume quasi-stationarity",
-                    "After a sudden input, similar neurons fire in synchronous volleys",
-                    "Heterogeneity or noise dephases them into asynchronous firing",
-                    "Valid when $\\langle\\Delta t_{isi}\\rangle\\,\\dot A/A \\ll 1$"])
+        self.bullets("Further reading", ["Knight (1972): uncoupled populations can follow input almost instantly",
+                                         "Gerstner et al. (2014): spike-response model and integral equation",
+                                         "Ostojic and Brunel (2011): rate models with richer linear filters",
+                                         "Naud and Gerstner (2012); Schwalger, Deger and Gerstner (2017): adaptation, finite size",
+                                         "Open: accurate reductions for recurrent networks with dendrites"])
+        self.recap(["Rate models assume quasi-stationarity: activity changes slowly within one interspike interval",
+                    "After a sudden input, similar neurons fire in synchronous volleys no rate model can show",
+                    "Heterogeneity or noise dephases them; dendrites shape the response kernel",
+                    "Gerstner: valid when $\\langle\\Delta t_{isi}\\rangle\\,\\dot A/A \\ll 1$"])
 
     def volleys(self):
         d = data("ch13_transient")
@@ -46,7 +51,7 @@ class Deck13(GeoDeck):
         for col, ax in enumerate(axs):
             r = np.column_stack([d["tc"], np.minimum(d[f"r{col}"], 3.5 if col == 0 else 0.8)])
             self.play(m.Create(curve(ax, r, color=MAGENTA, width=3)), run_time=3)
-        t2 = prose("magenta: the spiking network. Identical neurons fire in volleys the rate model cannot show.", font_size=24, color=MAGENTA).to_edge(m.DOWN, buff=0.15)
+        t2 = prose("magenta: the spiking network. Both end at the same rate; only the network shows the volleys.", font_size=24, color=MAGENTA).to_edge(m.DOWN, buff=0.15)
         self.play(m.FadeIn(t2))
         self.wait(HOLD)
         self.next_slide("volleys")
@@ -96,8 +101,8 @@ class Deck13(GeoDeck):
     def validity(self):
         self.steps("Gerstner's validity condition for rate models", [
             (r"\langle\Delta t_{\rm isi}\rangle\;\frac{\dot A(t)}{A(t)} \ll 1", "activity must change little within one interspike interval"),
-            (r"\text{volleys: } \dot A/A \text{ huge}", "fails: rate models miss synchrony"),
-            (r"\text{asynchronous: } \dot A \approx 0", "holds: rate models are excellent"),
+            (r"\text{volleys: } \dot A/A \text{ huge}", "fails: rate models miss volleys and synchrony"),
+            (r"\text{asynchronous: } \dot A \approx 0", "holds: rate models describe asynchronous firing well"),
         ], eq_size=36)
 
     def add_cable(self):
@@ -137,7 +142,7 @@ class Deck13(GeoDeck):
             lab = prose(f"$X = {X:.1f}$", font_size=20, color=cols[k]).next_to(mk, m.UP, buff=0.08)
             self.play(m.FadeIn(mk), m.FadeIn(lab), run_time=0.4)
             self.trace(ax, np.column_stack([t[sel], d["psp_mV"][k][sel]])[::4], color=cols[k], run_time=1.6)
-        msg = prose("farther out: later, broader, smaller.\nThe kernel's shape is geometry plus $\\tau$.", font_size=26,
+        msg = prose("farther out: later, broader, smaller.\nThe kernel's shape is geometry plus $\\tau$ (Rall, 1967).", font_size=26,
                     color=YELLOW).move_to(pt(2.5, -3.1))
         self.play(m.FadeIn(msg), run_time=0.6)
         self.wait(HOLD)
@@ -147,7 +152,7 @@ class Deck13(GeoDeck):
     def add_rall(self):
         """Item 12: Rall's 3/2 rule -- a matched tree is electrically one cylinder."""
         d = data("ch13_cable")
-        h = heading("Rall's rule: a matched tree is one cable")
+        h = heading("Rall's rule (1959): a matched tree is one cable")
         self.play(m.FadeIn(h), run_time=0.6)
         o = pt(-5.8, 0.6)
         jn = o + np.array([1.0, 0, 0])

@@ -13,21 +13,29 @@ HY = dict(Wl.WC_HYST)
 class Deck08(GeoDeck):
     chapter = "Chapter 8"
     title = "Multistability and Two-Parameter Maps"
-    subtitle = "Hysteresis loops, cusps and Bogdanov–Takens points"
+    subtitle = "Hysteresis, memory, cusps and Bogdanov–Takens points"
 
     def construct(self):
         self.title_card()
         self.lift()
         self.slide()
         self.loop()
-        self.show_figure("ch08_fig67", "Wilson & Cowan's Figures 6 and 7: more folds",
-                         "Left: two separate loops. Right: overlapping loops, three stable states at once (shaded).")
+        self.show_figure("ch08_fig67", "Wilson and Cowan's Figures 6 and 7: four folds",
+                         "Left: two separate hysteresis loops. Right: the loops overlap, three stable states coexist (shaded).")
         self.show_figure("ch08_twopar", "Two inputs at once: the $(P, Q)$ map",
-                         "Blue: folds (crossings born or lost). Orange: Hopf (spiral turns outward). They meet at a cusp and Bogdanov–Takens points.")
-        self.recap(["Input $P$ lifts the $E$-nullcline by $P/c_2$; the $I$-nullcline stays put",
-                    "Crossings appear and vanish in pairs at tangencies: folds",
-                    "S-shaped steady-state curve: hysteresis, a memory of recent input",
-                    "Two-parameter maps: fold and Hopf curves divide the input plane into regions"])
+                         "Blue: fold curves (two steady states born or lost). Orange: Hopf curve (oscillation inside). Cusp and Bogdanov–Takens points.")
+        self.bullets("Limits", ["Noise carries the state across the saddle: memory lasts a mean escape time",
+                                "The 1972 active state sits near saturation; cortical delay activity is irregular",
+                                "One pair stores a few levels; a remembered position needs a continuum (Chapter 9)"])
+        self.bullets("Further reading", ["Fuster and Alexander (1971): persistent delay activity in prefrontal cortex",
+                                         "Borisyuk and Kirillov (1992): the two-parameter map of the E–I pair",
+                                         "Amit and Brunel (1997); Wang (2001): attractor models of persistent activity",
+                                         "Jercog et al. (2017): Up and Down states as a bistable E–I network",
+                                         "Kuznetsov (2004): normal forms of the cusp and Bogdanov–Takens points"])
+        self.recap(["Input $P$ lifts the $E$-nullcline by $P/c_2$; crossings appear and vanish in pairs at folds",
+                    "S-shaped steady-state curve: hysteresis, a memory of recent input (their Figure 5)",
+                    "More folds: two loops (Figure 6) or three coexisting stable states (Figure 7)",
+                    "In the $(P, Q)$ plane, fold and Hopf curves separate rest, bistability and oscillation"])
 
     def lift(self):
         self.steps("The one geometric move: $P$ lifts the $E$-nullcline", [
@@ -51,7 +59,7 @@ class Deck08(GeoDeck):
         self.add(sc, lab)
         self.next_slide("low P")
         self.play(P.animate.set_value(0.8), run_time=7, rate_func=m.linear)
-        t = prose("at each tangency two crossings\ncollide and vanish: a fold\n(saddle-node), exactly as\nfor one population", font_size=26, color=YELLOW).move_to(pt(3.6, -0.6))
+        t = prose("at each tangency two crossings\ncollide and vanish: a fold\n(saddle-node), as for one\npopulation in Chapter 3", font_size=26, color=YELLOW).move_to(pt(3.6, -0.6))
         self.play(m.FadeIn(t))
         self.play(P.animate.set_value(-0.8), run_time=7, rate_func=m.linear)
         self.wait(BEAT)
@@ -60,7 +68,7 @@ class Deck08(GeoDeck):
 
     def loop(self):
         d = data("ch08_fig5")
-        h = heading("Wilson & Cowan's Figure 5: a hysteresis loop")
+        h = heading("Wilson and Cowan's Figure 5: a hysteresis loop")
         # y from -0.1: the lower branch (E ~ 0) then runs above the P tick labels, not through them
         ax = plane((-0.8, 0.8, 0.4), (-0.1, 0.5, 0.1), width=8.4, height=4.4, at=pt(-1.4, -0.2), xlabel="P", ylabel="E^*")
         inside = lambda P: (P >= -0.8) & (P <= 0.8)          # only what lies in the window is drawn
@@ -83,7 +91,7 @@ class Deck08(GeoDeck):
         X = np.column_stack([d["P"], d["E"]])[::20]
         X = X[inside(X[:, 0])]
         self.trace(ax, X, color=MAGENTA, run_time=8, width=3)
-        t = prose("up: stay at rest until rest is destroyed (fold at $P = 0.30$), then jump.\ndown: stay active until the active state is destroyed ($P = -0.40$).", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
+        t = prose("up: stay at rest until the rest state is destroyed (fold at $P = 0.30$), then jump.\ndown: stay active until the active state is destroyed (fold at $P = -0.40$).", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.12)
         self.play(m.FadeIn(t))
         self.wait(HOLD)
         self.next_slide("hysteresis")

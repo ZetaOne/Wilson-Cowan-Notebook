@@ -50,16 +50,27 @@ class Deck03(GeoDeck):
         self.show_figure("ch03_switch", "A memory: a pulse switches the population on, and it stays on")
         self.add_cusp3d()
         self.show_figure("ch03_cusp", "Two knobs, $I$ and $w$: the cusp",
-                         "Inside the wedge: two stable states. The wedge closes at the cusp, $w = 4/\\beta$.")
-        self.recap(["One population: $\\dot a = -a + f(wa + I)$, a flow on a line",
-                    "Steady states: where $f(wa+I)$ crosses the diagonal $a$",
-                    "Stable where the curve crosses from above to below; stable and unstable alternate",
+                         "AUTO fold curves. Inside the wedge: two stable states. The wedge closes at the cusp, $w = 4/\\beta$, where the steepest slope of the gain curve equals 1.")
+        self.bullets("Limits of one population", [
+            "No oscillation: a flow on a line only moves monotonically to a fixed point",
+            "Excitation alone holds the high state near saturation; realistic rates need inhibition (Amit and Brunel 1997)",
+            "Noise near the folds can switch the state at random",
+            "Memory may also live in synaptic facilitation (Mongillo et al. 2008)"], font_size=26)
+        self.bullets("Further reading", [
+            "Strogatz (2015), chapters 2 and 3: flows on the line, saddle-nodes, the cusp",
+            "Amit and Brunel (1997); Wang (2001): delay activity as a bistable attractor",
+            "Inagaki et al. (2019): discrete end points of preparatory activity in mouse cortex",
+            "Wang (2021): fifty years of the working-memory debate",
+            "Open: how a circuit keeps its recurrence inside the bistable wedge"], font_size=26)
+        self.recap(["Steady states of $\\tau\\dot a = -a + f(wa+I)$: crossings of the gain curve with the diagonal",
+                    "Stable where the curve is less steep than the diagonal: $w f' < 1$",
+                    "Strong recurrence, $w > 4/\\beta$, gives two stable states and an unstable threshold",
                     "Changing $I$ slides the curve: pairs of steady states are born or die (saddle-node)",
-                    "S-shaped curve of steady states $\\Rightarrow$ hysteresis: a memory of past input"])
+                    "S-curve $\\Rightarrow$ hysteresis, a memory of past input; in $(I, w)$ a wedge ending at a cusp"])
 
     def equation(self):
         self.steps("One excitatory population talking to itself", [
-            (r"\dot a = -a + f(w\,a + I)", "self-excitation $w$, outside input $I$"),
+            (r"\dot a = -a + f(w\,a + I)", "self-excitation $w$, outside input $I$; one variable, one picture"),
             (r"\dot a = 0 \iff a = f(wa + I)", "steady state: activity reproduces itself"),
             (r"a \;=\; f(wa+I)", "intersection of a line and an S-curve: draw both"),
         ])
@@ -77,10 +88,10 @@ class Deck03(GeoDeck):
         dots = m.VGroup(*[m.Dot(ax.c2p(r, r), radius=0.11, color=YELLOW if st else m.BLACK, stroke_color=YELLOW, stroke_width=3)
                           for r, st in roots(0.0)])
         self.play(m.FadeIn(dots))
-        t = prose("three crossings at $I = 0$:\nlow, middle, high.\nWhich are stable?", font_size=28).move_to(pt(3.4, 1.2))
+        t = prose("three crossings at $I = 0$:\nlow, middle, high.\nOnly two are stable.", font_size=28).move_to(pt(3.4, 1.2))
         self.play(m.FadeIn(t))
         self.next_slide("three crossings")
-        t2 = prose("Above the diagonal: $f > a$, so $a$ grows.\nBelow: $a$ shrinks.\nFilled = stable, open = unstable.", font_size=26, color=YELLOW).move_to(pt(3.4, -1.4))
+        t2 = prose("Above the diagonal: $f > a$, so $a$ grows.\nBelow: $a$ shrinks.\nStable where $w f' < 1$ (filled).", font_size=26, color=YELLOW).move_to(pt(3.4, -1.4))
         self.play(m.FadeIn(t2))
         self.wait(HOLD)
         self.next_slide("stability rule")
@@ -147,7 +158,7 @@ class Deck03(GeoDeck):
         self.next_slide("S curve")
         X = np.column_stack([d["I"], d["A"]])[::10]
         self.trace(ax, X, color=MAGENTA, run_time=8, width=3)
-        t2 = prose("ramp $I$ up: stay low until the low state dies, then jump up.\nramp down: stay high until the high state dies.\nIn between, the state remembers the past.", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.1)
+        t2 = prose("ramp $I$ up: stay low until the low state dies, then jump up, just after the fold.\nramp down: stay high until the high state dies.\nIn between, the state remembers the past (Wilson and Cowan, 1972).", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.1)
         self.play(m.FadeIn(t2))
         self.wait(HOLD)
         self.next_slide("hysteresis")

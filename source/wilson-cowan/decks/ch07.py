@@ -22,14 +22,25 @@ class Deck07(GeoDeck):
         self.timecourse()
         self.hopf()
         self.show_figure("ch07_auto", "Where the rhythm lives: between a homoclinic and a Hopf bifurcation",
-                         "Black: steady states (exact). Magenta: max/min of $E$ on the cycle (AUTO). Right: frequency rises with input.")
+                         "Black: steady states, exact curve $P(E)$. Magenta: max and min of $E$ on the cycle (AUTO). Right: frequency rises with input.")
         self.show_figure("ch07_phase", "Phase: isochrons and phase response curves",
-                         "Isochrons wind around the cycle; the PRC is the phase gradient on the cycle.")
+                         "Isochrons wind round the cycle: weak attraction, fast spin. The PRC is the phase gradient on the cycle (XPPAUT adjoint).")
         self.add_helicoid()
-        self.recap(["One nullcline crossing on the rising branch of the hump: the steady state repels",
-                    "Bounded box + repelling centre: Poincaré–Bendixson gives a limit cycle",
-                    "Inhibition lags excitation: that lag is the rhythm",
-                    "Rhythm exists between a homoclinic ($T\\to\\infty$) and a Hopf ($A\\to 0$) point; frequency codes input"])
+        self.bullets("Where the description fails", [
+            "Phase reduction needs weak coupling and quick return; isostables help (Wilson and Ermentrout 2018)",
+            "Strong coupling can stop the rhythm: oscillator death (Ermentrout and Kopell 1990)",
+            "Gamma is paced by fast inhibition; adding synapses reconciles this (Keeley et al. 2019)",
+            "Rate equations miss rhythms built on spike synchrony (Devalle et al. 2017)"], font_size=26)
+        self.bullets("Further reading", [
+            "Kuznetsov (2004): Hopf, homoclinic and fold bifurcations",
+            "Winfree (1980); Kuramoto (1984); Guckenheimer (1975): phase and isochrons",
+            "Osinga and Moehlis (2010): computing global isochrons",
+            "Brown et al. (2004): how the bifurcation shapes the PRC",
+            "Breakspear (2017): Wilson–Cowan nodes in whole-brain models"], font_size=26)
+        self.recap(["One crossing on the rising branch of the hump: self-excitation makes the steady state repel",
+                    "Delayed inhibition closes the loop; bounded box + repelling centre: Poincaré–Bendixson gives a cycle",
+                    "Rhythm exists between a homoclinic ($T\\to\\infty$) and a Hopf ($A\\to 0$) point; frequency codes input",
+                    "A cycle has a phase: isochrons are curves of equal phase; the PRC is its sensitivity to kicks"])
 
     def loop(self):
         F, ke, ki = Wl.wc_rhs(OSC)
@@ -57,7 +68,7 @@ class Deck07(GeoDeck):
 
     def cycle(self):
         d = data("ch07_cycle")
-        h = heading("Wilson & Cowan's Figure 11: an unstable focus inside a limit cycle")
+        h = heading("Wilson and Cowan's Figure 11: an unstable focus inside a limit cycle")
         ax = plane((0, 0.5, 0.25), (0, 0.5, 0.25), width=5.8, height=5.8, at=pt(-2.8, -0.5), xlabel="E", ylabel="I")
         ce, ci = nullcline_curves(ax, OSC)
         self.play(m.FadeIn(h), m.Create(ax), m.FadeIn(ce), m.FadeIn(ci), m.FadeIn(fp_dots(ax, OSC)), run_time=1.0)
@@ -86,7 +97,7 @@ class Deck07(GeoDeck):
         self.play(m.Create(curve(ax, Ec, color=MAGENTA, width=4)), m.Create(curve(ax, Ic, color=BLUE, width=4)), run_time=3)
         lab = m.VGroup(prose("$E(t)$", font_size=28, color=MAGENTA), prose("$I(t)$", font_size=28, color=BLUE)).arrange(m.RIGHT, buff=0.6).next_to(ax, m.UP, buff=0.1)
         self.play(m.FadeIn(lab))
-        msg = prose("the lag of $I$ behind $E$ is the whole story: instant inhibition would close the loop at once", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.2)
+        msg = prose("the lag of $I$ behind $E$ makes the rhythm: instant inhibition would cancel each rise in $E$ at once", font_size=24, color=YELLOW).to_edge(m.DOWN, buff=0.2)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("lag")
@@ -130,7 +141,7 @@ class Deck07(GeoDeck):
         self.add(ball)
         self.play(k.animate.set_value(len(P) - 1), run_time=6, rate_func=m.linear)
         c = prose("One turn round the focus = one period. Isochrons are the treads (horizontal slices); "
-                  "the slope on the cycle is the PRC.", font_size=22, color=MUTED, width=12.6)
+                  "the slope on the cycle is the PRC, within 0.3 per cent of XPPAUT's adjoint.", font_size=22, color=MUTED, width=12.6)
         self.play(m.FadeIn(c.to_edge(m.DOWN, buff=0.15)))
         self.wait(HOLD)
         self.next_slide("isochrons are slices")

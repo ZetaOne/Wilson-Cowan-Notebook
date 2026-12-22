@@ -15,22 +15,33 @@ class Deck17(GeoDeck):
     def construct(self):
         self.title_card()
         self.bullets("Why a statistical description", [
-            "About 50 billion cortical neurons, 80% excitatory, 20% inhibitory",
+            "About 50 billion cortical neurons (direct counts: about 16 billion)",
             "About 7000 synaptic terminals each, effective input from about 80 neighbours",
             "Even as binary switches: about $10^{1.5 \\times 10^{10}}$ configurations",
-            "Random connections and random activity: statistics is unavoidable",
+            "Random connections and activity: statistics is unavoidable (Sholl, 1956)",
         ], font_size=27)
         self.lorentzian()
         self.show_figure("ch17_spectrum", "Resting activity: a rhythm on a Lorentzian",
-                         "Synthetic signal (XPPAUT): slow noise plus a noise-driven 10 Hz damped oscillator; spectrum $a/(b + f^2)$ plus an alpha peak.")
+                         "Synthetic signal (XPPAUT): an Ornstein–Uhlenbeck process plus a noise-driven 10 Hz damped oscillator; a peak on a Lorentzian $a/(b + f^2)$.")
         self.add_volume_conduction()
         self.show_figure("ch17_avalanches", "Avalanches: frames bounded by blank frames",
-                         "Synthetic $8 \\times 8$ array driven by a critical branching process; sizes follow $s^{-3/2}$ until the array cuts them off.")
+                         "Synthetic $8 \\times 8$ array, critical branching process; sizes follow $s^{-3/2}$ until the array cuts them off (after Beggs and Plenz, 2003).")
         self.stimuli()
-        self.recap(["Resting activity: mostly random (Lorentzian spectrum), with rhythms such as alpha",
-                    "Isolated cortex: avalanches with sizes distributed as $n^{-3/2}$",
-                    "Weak stimuli: travelling waves (25–30 cm/s) decaying over about 3 mm",
-                    "Strong stimuli: localised responses and shorter correlations: inhibition"])
+        self.bullets("Open questions", [
+            "Aperiodic background: one relaxation time, a mixture, or scale-free?",
+            "Power-law avalanches can arise without criticality (Touboul and Destexhe, 2010)",
+            "In vivo: slightly subcritical (Priesemann et al., 2014)",
+            "How much electrode correlation is coupling, how much volume conduction?"])
+        self.bullets("Further reading", [
+            "Nunez and Srinivasan (2006): the physics of EEG",
+            "Buzsáki, Anastassiou and Koch (2012): sources of extracellular fields",
+            "Einevoll et al. (2013): modelling local field potentials",
+            "Wilting and Priesemann (2019): criticality, established and disputed",
+            "Muller et al. (2018): cortical travelling waves"])
+        self.recap(["Rest: a Lorentzian (or power-law) background with rhythms such as alpha",
+                    "Electrodes filter: independent sources correlate neighbours; EEG sees only synchrony",
+                    "Isolated cortex: avalanches with sizes as $n^{-3/2}$, not proof of criticality",
+                    "Weak stimuli: travelling waves; strong: localised, decorrelated; suspect inhibition"])
 
     def lorentzian(self):
         h = heading("Where a Lorentzian comes from: noise through a low-pass filter")
@@ -45,7 +56,7 @@ class Deck17(GeoDeck):
         if eq.width > 5.0:
             eq.scale_to_fit_width(5.0)
         self.play(m.FadeIn(eq))
-        why = prose("flat below $f \\approx 1/2\\pi\\tau$,\nfalling as $f^{-2}$ above it:\nindependent fluctuations relaxing\nto a stable state (Brownian motion)", font_size=24, color=YELLOW).move_to(pt(3.8, -1.2))
+        why = prose("flat below $f \\approx 1/2\\pi\\tau$,\nfalling as $f^{-2}$ above it:\nindependent fluctuations relaxing\nto a stable state (Ornstein–Uhlenbeck)", font_size=24, color=YELLOW).move_to(pt(3.8, -1.2))
         self.play(m.FadeIn(why))
         self.next_slide("lorentzian")
         self.play(tau.animate.set_value(0.005), run_time=3)
@@ -66,7 +77,7 @@ class Deck17(GeoDeck):
         self.play(m.FadeIn(l1), m.FadeIn(l2))
         self.next_slide("weak")
         self.play(m.Create(curve(ax1, np.c_[d, np.exp(-d / 0.4)], color=MAGENTA, width=4)))
-        msg = prose("strong stimuli stay local (magenta) and decorrelate the network: something recruited only by strong input, inhibition.\nSchematic of the values reported by Nauhaus et al. (2009).", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
+        msg = prose("strong stimuli stay local (magenta) and decorrelate the network: inhibition, recruited only by strong input.\nSchematic of the values reported by Nauhaus, Busse, Carandini and Ringach (2009).", font_size=22, color=YELLOW).to_edge(m.DOWN, buff=0.15)
         self.play(m.FadeIn(msg))
         self.wait(HOLD)
         self.next_slide("strong")
@@ -122,4 +133,4 @@ class Deck17(GeoDeck):
                          "Scalp maps; FEM against the series (0.1% error); the spatial transfer function.")
         self.add_vc_transfer()
         self.show_figure("ch17_headfilter", "Patterns pushed through the head",
-                         "The ch21 wave and ch10 stripes reach the scalp at under 1% of a synchronous 6 cm² patch with the same peak density.")
+                         "The Chapter 21 wave (too small) and Chapter 10 stripes (they cancel) reach the scalp at under 1 per cent of a synchronous 6 cm² patch.")
